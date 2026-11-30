@@ -663,6 +663,14 @@ a { color: inherit; text-decoration: none; }
 .js .room .room-caption.is-shown { opacity: 1; transform: none; }
 /* After the reveal, drop the clip so the browser no longer has to clip the photo layer */
 .js .room.is-settled .room-figure { clip-path: none; transition: none; }
+/* Rooms shown by a nav jump: final state at once (no clip, no fade) */
+.js .room.is-direct .room-figure,
+.js .room.is-direct .room-scale,
+.js .room.is-direct .room-caption { transition: none !important; }
+.js .room.is-direct img[data-fade] { transition-duration: 0.25s; }
+.js .is-jumping img[data-fade] { transition-duration: 0.25s; }
+/* Language switch: the script holds the scroll position itself */
+html.no-anchor, html.no-anchor body { overflow-anchor: none; }
 
 /* Images fade in once decoded */
 .js img[data-fade] { opacity: 0; transition: opacity 0.9s var(--ease-soft); }
@@ -879,6 +887,7 @@ dialog { color: inherit; }
   width: min(1200px, 100%);
   max-height: calc(100svh - 64px);
   overflow-y: auto;
+  overflow-x: hidden; /* the room-switch slide must never create a horizontal scrollbar */
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   background: var(--paper);

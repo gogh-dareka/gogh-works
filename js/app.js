@@ -404,6 +404,9 @@
     img.src = url;
   }
 
+  /** Switch JP / EN without touching any photo: only text nodes change, in place.
+      The element at the top of the screen is used as an anchor so nothing on screen moves,
+      even when text above it gets longer or shorter. */
   function setLang(lang) {
     state.lang = lang;
     try {
@@ -411,13 +414,96 @@
     } catch {
       /* ignore */
     }
+    const anchor = findScrollAnchor();
+    const anchorTop = anchor ? anchor.getBoundingClientRect().top : 0;
+    document.documentElement.classList.add("no-anchor"); // we hold the position ourselves
+
     applyStaticText();
     renderSocial();
     updateHeroText(false);
-    renderRooms();
-    renderProjects();
+    updateRoomsText();
+    updateProjectsText();
     if ($("#roomDialog").open) renderDialog();
     if ($("#lightbox").open) renderLightbox();
+
+    if (anchor) {
+      const shift = anchor.getBoundingClientRect().top - anchorTop;
+      if (Math.abs(shift) >= 0.5) window.scrollTo({ top: window.scrollY + shift, behavior: "instant" });
+    }
+    measureScroll(); // positions may have moved by a few px: re-measure before the next paint
+    requestAnimationFrame(() => document.documentElement.classList.remove("no-anchor"));
+  }
+
+  /** First element (in reading order) whose top edge is visible under the header. */
+  function findScrollAnchor() {
+    const headerH = $("#siteHeader").offsetHeight;
+    const candidates = $$(".room-figure, .room-caption, .section-head, .project-featured, .project-row, .profile, .site-footer");
+    let best = null;
+    let bestTop = Infinity;
+    for (const el of candidates) {
+      const r = el.getBoundingClientRect();
+      if (r.bottom > headerH && r.top < window.innerHeight && r.top < bestTop) {
+        best = el;
+        bestTop = r.top;
+      }
+    }
+    return best;
+  }
+
+  /** Each caption / project text block reserves the height of its longer language,
+      so switching JP / EN never moves the photos below it. Measured synchronously
+      (both languages are laid out and restored before the browser paints). */
+  function lockTextHeights() {
+    const targets = $$(".room-caption, .project-featured-body, .project-row");
+    if (!targets.length) return;
+    targets.forEach((el) => (el.style.minHeight = ""));
+    const own = targets.map((el) => el.offsetHeight);
+    const current = state.lang;
+    state.lang = current === "jp" ? "en" : "jp";
+    updateRoomsText();
+    updateProjectsText();
+    const other = targets.map((el) => el.offsetHeight);
+    state.lang = current;
+    updateRoomsText();
+    updateProjectsText();
+    targets.forEach((el, i) => (el.style.minHeight = `${Math.max(own[i], other[i])}px`));
+  }
+
+  function setText(el, text) {
+    if (el && el.textContent !== text) el.textContent = text;
+  }
+
+  /** Language switch for the room list: same elements, new words. */
+  function updateRoomsText() {
+    const list = $("#roomsList");
+    if (!state.rooms.length) return renderRooms();
+    const t = L();
+    $$(".room", list).forEach((el) => {
+      const idx = state.rooms.findIndex((r) => r.id === el.dataset.id);
+      const room = state.rooms[idx];
+      if (!room) return;
+      const title = roomTitle(room);
+      setText($(".room-stamp", el), roomStamp(room, idx));
+      setText($(".room-name", el), title);
+      setText($(".room-summary", el), pick(room, "summary"));
+      setText($(".room-cta > span:first-child", el), t.viewDetails);
+      const img = $(".room-scale img", el);
+      if (img) img.alt = title;
+    });
+  }
+
+  /** Language switch for tools / projects: same elements, new words. */
+  function updateProjectsText() {
+    if (!state.projects.length) return renderProjects();
+    $$("[data-project]").forEach((el) => {
+      const p = state.projects.find((x) => x.id === el.dataset.project);
+      if (!p) return;
+      setText($("[data-field='title']", el), pick(p, "title"));
+      setText($("[data-field='summary']", el), pick(p, "summary"));
+      setText($(".project-action .label", el), pick(p, "linkLabel") || L().open);
+      const img = $(".project-featured-figure img", el);
+      if (img) img.alt = pick(p, "title");
+    });
   }
 
   /* ------------------------------------------------------------------------
@@ -742,6 +828,56 @@
     setupParallax();
   }
 
+  /** Reveal a room with no animation (used for rooms passed or landed on by a nav jump). */
+  function revealNow(room) {
+    room.classList.add("is-direct", "is-in", "is-settled");
+    $(".room-caption", room).classList.add("is-shown");
+    state.revealed.add(room.dataset.id);
+    if (state.io) state.io.unobserve(room);
+    if (state.captionIO) state.captionIO.unobserve($(".room-caption", room));
+  }
+
+  /* ---- Nav jumps ---------------------------------------------------------------
+     In-page links keep the native smooth scroll (its easing is unchanged). Before it starts,
+     every room between here and the landing screen is shown in its final state, and any room
+     reached while the jump is still moving is shown at once too. */
+  let jumpTimer = 0;
+  function startJump(target) {
+    const root = document.documentElement;
+    const headerH = $("#siteHeader").offsetHeight;
+    const from = window.scrollY;
+    const to = Math.max(0, target.getBoundingClientRect().top + from - headerH);
+    const lo = Math.min(from, to);
+    const hi = Math.max(from, to) + window.innerHeight;
+    $$(".room", $("#roomsList")).forEach((room) => {
+      if (room.classList.contains("is-in") && $(".room-caption", room).classList.contains("is-shown")) return;
+      const r = room.getBoundingClientRect();
+      const top = r.top + from;
+      if (top < hi && top + r.height > lo) revealNow(room);
+    });
+    root.classList.add("is-jumping");
+    const done = () => {
+      clearTimeout(jumpTimer);
+      jumpTimer = setTimeout(() => {
+        root.classList.remove("is-jumping");
+        window.removeEventListener("scroll", done);
+      }, 160);
+    };
+    window.addEventListener("scroll", done, { passive: true });
+    done();
+  }
+
+  function bindJumps() {
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest('a[href^="#"]');
+      if (!a || a.dataset.room || e.defaultPrevented) return;
+      const hash = a.getAttribute("href");
+      if (hash.length < 2 || hash.startsWith("#room-")) return;
+      const target = document.getElementById(hash.slice(1));
+      if (target) startJump(target);
+    });
+  }
+
   /** Photo reveal is triggered by the room; its caption fades in separately when the caption
       itself scrolls into the lower-middle of the screen, so the eye never has to go back up. */
   function observeRooms() {
@@ -764,6 +900,7 @@
         (entries) => {
           entries.forEach((entry) => {
             if (!entry.isIntersecting) return;
+            if (document.documentElement.classList.contains("is-jumping")) return revealNow(entry.target);
             reveal(entry.target);
             state.io.unobserve(entry.target);
           });
@@ -774,6 +911,7 @@
         (entries) => {
           entries.forEach((entry) => {
             if (!entry.isIntersecting) return;
+            if (document.documentElement.classList.contains("is-jumping")) return revealNow(entry.target.closest(".room"));
             entry.target.classList.add("is-shown");
             state.captionIO.unobserve(entry.target);
           });
@@ -820,12 +958,12 @@
     const featured = state.projects.find((p) => p.featured) || state.projects[0];
     const title = pick(featured, "title");
     featuredWrap.innerHTML = `
-      <article class="project-featured">
+      <article class="project-featured" data-project="${esc(featured.id)}">
         <div class="project-featured-figure">${visual(featured.image, { alt: title, tone: featured.tone })}</div>
         <div class="project-featured-body">
           ${projectMeta(featured)}
-          <h3 class="project-featured-title">${esc(title)}</h3>
-          ${pick(featured, "summary") ? `<p class="project-desc">${esc(pick(featured, "summary"))}</p>` : ""}
+          <h3 class="project-featured-title" data-field="title">${esc(title)}</h3>
+          ${pick(featured, "summary") ? `<p class="project-desc" data-field="summary">${esc(pick(featured, "summary"))}</p>` : ""}
           ${projectAction(featured)}
         </div>
       </article>`;
@@ -834,11 +972,11 @@
       .filter((p) => p !== featured)
       .map(
         (p) => `
-        <li class="project-row">
+        <li class="project-row" data-project="${esc(p.id)}">
           ${projectMeta(p)}
           <div class="project-row-main">
-            <h3 class="project-row-title">${esc(pick(p, "title"))}</h3>
-            ${pick(p, "summary") ? `<p class="project-desc">${esc(pick(p, "summary"))}</p>` : ""}
+            <h3 class="project-row-title" data-field="title">${esc(pick(p, "title"))}</h3>
+            ${pick(p, "summary") ? `<p class="project-desc" data-field="summary">${esc(pick(p, "summary"))}</p>` : ""}
           </div>
           <div class="project-row-end">${projectAction(p)}</div>
         </li>`
@@ -1318,13 +1456,18 @@
     } else {
       parallaxIO = new IntersectionObserver(
         (entries) => {
+          let added = false;
           entries.forEach((entry) => {
             const item = scrollCache.items.get(entry.target);
             if (!item) return;
-            if (entry.isIntersecting) scrollCache.live.add(item);
-            else scrollCache.live.delete(item);
+            if (entry.isIntersecting) {
+              scrollCache.live.add(item);
+              added = true;
+            } else scrollCache.live.delete(item);
             item.el.classList.toggle("is-live", entry.isIntersecting);
           });
+          // A photo that just came on screen gets its position now, not at the next scroll event
+          if (added) onScroll();
         },
         { rootMargin: "80px 0px" }
       );
@@ -1400,10 +1543,12 @@
     renderHero();
     renderRooms();
     renderProjects();
+    lockTextHeights();
 
     bindHero();
     bindDialogs();
     bindMenu();
+    bindJumps();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", queueMeasure, { passive: true });
     // Fonts, images and language changes can move things: re-measure only then
@@ -1411,9 +1556,12 @@
     let resizeTimer = 0;
     window.addEventListener("resize", () => {
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(refitHero, 120);
+      resizeTimer = setTimeout(() => {
+        refitHero();
+        lockTextHeights();
+      }, 120);
     });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { refitHero(); queueMeasure(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { refitHero(); lockTextHeights(); queueMeasure(); });
     measureScroll();
 
     // Shared link to a room: https://…/#room-room-id
