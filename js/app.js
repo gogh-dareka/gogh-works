@@ -1,6 +1,6 @@
 /* ==========================================================================
    dareka / gogh works
-   Static site script for GitHub Pages + Pages CMS (no build step).
+   Static site script for GitHub Pages (no build step). Content lives in data/*.json.
    Data: ./data/site.json, ./data/rooms.json, ./data/projects.json
    ========================================================================== */
 (() => {
@@ -45,7 +45,7 @@
       copyFailed: "コピーできませんでした。IDを選択状態にしたので、長押し（PCは Ctrl / ⌘ + C）でコピーしてください。",
       backToDetails: "詳細に戻る",
       open: "開く",
-      noRooms: "まだルームがありません。Pages CMS の「ルーム一覧」から追加できます。",
+      noRooms: "まだルームがありません。",
       noProjects: "まだ項目がありません。",
       loadError: "データを読み込めませんでした。ローカルで確認する場合は README の「手元で確認する」の手順でサーバーを起動してください。",
       untitled: "名称未設定",
@@ -92,7 +92,7 @@
       copyFailed: "Couldn't copy automatically. The ID is now selected — press and hold (or Ctrl / ⌘ + C) to copy it.",
       backToDetails: "Back to details",
       open: "Open",
-      noRooms: "No rooms yet. Add one from “Rooms” in Pages CMS.",
+      noRooms: "No rooms yet.",
       noProjects: "Nothing here yet.",
       loadError: "Couldn't load the data files. To preview locally, start a server as described in README.",
       untitled: "Untitled",
@@ -300,7 +300,7 @@
     return id;
   }
 
-  /** Items switched off in Pages CMS ("公開する" = false) never reach the page. */
+  /** Items marked "published": false (drafts) never reach the page. */
   const isPublished = (item) => toBool(item.published, true);
 
   function normalizeRooms(list) {
