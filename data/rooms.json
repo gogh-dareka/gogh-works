@@ -1,0 +1,72 @@
+{
+  "items": [
+    {
+      "id": "botamochi-observatory",
+      "showInHero": true,
+      "date": "Feb 2026",
+      "titleJp": "ボタモチ高原天文台",
+      "titleEn": "Botamochi Highland Observatory",
+      "summaryJp": "高原の夜空と天体観測をテーマにしたマルチルーム。",
+      "summaryEn": "A quiet highland observatory built for late-night focus sessions.",
+      "descriptionJp": "高原の小さな天文台をイメージして組んだマルチルームです。観測室と作業デスク、星図や書籍を並べたスペースをゆるやかにつなげています。",
+      "descriptionEn": "A multiplayer coworking room inspired by a small highland observatory, pairing quiet desk corners with stargazing decks.",
+      "coverImage": "",
+      "gallery": [],
+      "roomId": "",
+      "workshopId": "",
+      "workshopUrl": "",
+      "playlistUrl": "",
+      "specs": [
+        "Multi Room",
+        "Night Sky",
+        "Focus Space"
+      ],
+      "tone": "night"
+    },
+    {
+      "id": "molentje-cafe",
+      "showInHero": true,
+      "date": "May 2026",
+      "titleJp": "Molentje 風車カフェ",
+      "titleEn": "Molentje Windmill Cafe",
+      "summaryJp": "7つのモジュールで構成した風車カフェ。Steam Workshop公開中。",
+      "summaryEn": "A modular seven-part windmill cafe published on Steam Workshop.",
+      "descriptionJp": "7つのパーツに分けて設計した風車カフェのルームです。光が差し込む窓辺の席や、テラス席など、気分に合わせて座る場所を選べます。",
+      "descriptionEn": "Designed as seven modular builds, this windmill cafe offers sunlit window counters and open terrace seating.",
+      "coverImage": "",
+      "gallery": [],
+      "roomId": "",
+      "workshopId": "",
+      "workshopUrl": "",
+      "playlistUrl": "",
+      "specs": [
+        "Multi Room",
+        "Steam Workshop",
+        "7 Modules"
+      ],
+      "tone": "breeze"
+    },
+    {
+      "id": "dawn-archive-room",
+      "showInHero": true,
+      "date": "Coming Soon",
+      "titleJp": "新しいルーム（準備中）",
+      "titleEn": "Upcoming Room",
+      "summaryJp": "管理画面（Pages CMS）から自由に書き換え・追加できます。",
+      "summaryEn": "Placeholder entry. Easily editable or removable from Pages CMS.",
+      "descriptionJp": "この項目はサンプルです。Pages CMSの管理画面から写真やルームIDを入れてそのまま書き換えるか、不要であれば削除して使えます。",
+      "descriptionEn": "Sample entry ready to be replaced with your next room build via Pages CMS.",
+      "coverImage": "",
+      "gallery": [],
+      "roomId": "",
+      "workshopId": "",
+      "workshopUrl": "",
+      "playlistUrl": "",
+      "specs": [
+        "Multi Room",
+        "Work in Progress"
+      ],
+      "tone": "dawn"
+    }
+  ]
+}
