@@ -42,7 +42,8 @@
       copy: "コピー",
       copied: "コピー済み",
       copiedToast: (label, v) => `${label}をコピーしました（${v}）`,
-      copyFailed: "コピーできませんでした。IDを長押しして選択してください。",
+      copyFailed: "コピーできませんでした。IDを選択状態にしたので、長押し（PCは Ctrl / ⌘ + C）でコピーしてください。",
+      backToDetails: "詳細に戻る",
       open: "開く",
       noRooms: "まだルームがありません。Pages CMS の「ルーム一覧」から追加できます。",
       noProjects: "まだ項目がありません。",
@@ -81,7 +82,8 @@
       copy: "Copy",
       copied: "Copied",
       copiedToast: (label, v) => `${label} copied: ${v}`,
-      copyFailed: "Couldn't copy. Press and hold the ID to select it.",
+      copyFailed: "Couldn't copy automatically. The ID is now selected — press and hold (or Ctrl / ⌘ + C) to copy it.",
+      backToDetails: "Back to details",
       open: "Open",
       noRooms: "No rooms yet. Add one from “Rooms” in Pages CMS.",
       noProjects: "Nothing here yet.",
@@ -94,7 +96,9 @@
   const TONES = ["night", "breeze", "dawn", "mist"];
   const POSITIONS = { center: "50% 50%", top: "50% 18%", bottom: "50% 82%", left: "22% 50%", right: "78% 50%" };
   const PATTERNS = 5;
-  const SLIDE_MS = 6500;
+  const SLIDE_MS = 7000; // time each slide stays
+  const FADE_MS = 1800; // crossfade
+  const ZOOM_MS = 11000; // > SLIDE_MS + FADE_MS, so the zoom never comes to rest on screen
   const LANG_KEY = "gogh-works-lang";
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -160,11 +164,34 @@
 
   /** Only http(s)/mailto links. "x.com/abc" (no scheme) becomes "https://x.com/abc". */
   function safeUrl(u) {
-    const s = str(u);
+    const s = str(u)
+      .replace(/^[<"'「『（(]+|[>"'」』）)]+$/g, "") // stray brackets / quotes from copy-paste
+      .replace(/\s+/g, "")
+      .replace(/^(https?)(?::|：)?\/\/?/i, "$1://") // "https//", "https:/", full-width colon
+      .replace(/^ttps?:\/\//i, (m) => "h" + m);
     if (!s) return "";
     if (/^https?:\/\//i.test(s) || /^mailto:/i.test(s)) return s;
     if (/^[\w-]+(\.[\w-]+)+([/?#]|$)/.test(s)) return "https://" + s;
     return "";
+  }
+
+  /** SNS field: a full URL, a bare domain URL, or just "@handle" (turned into a profile URL). */
+  function socialUrl(value, base) {
+    const v = str(value);
+    if (!v) return "";
+    if (/^@[\w.-]+$/.test(v)) return base + v.slice(1);
+    return safeUrl(v);
+  }
+
+  /** "https://github.com/gogh-dareka" → "@gogh-dareka" (used when the display name is empty) */
+  function handleFromUrl(u) {
+    try {
+      const url = new URL(u);
+      const last = url.pathname.split("/").filter(Boolean).pop();
+      return last ? `@${decodeURIComponent(last).replace(/^@/, "")}` : url.hostname.replace(/^www\./, "");
+    } catch {
+      return u;
+    }
   }
 
   function hostOf(u) {
@@ -254,10 +281,13 @@
     return id;
   }
 
+  /** Items switched off in Pages CMS ("公開する" = false) never reach the page. */
+  const isPublished = (item) => toBool(item.published, true);
+
   function normalizeRooms(list) {
     const used = new Set();
     return list
-      .filter((r) => r && typeof r === "object" && (str(r.titleJp) || str(r.titleEn)))
+      .filter((r) => r && typeof r === "object" && (str(r.titleJp) || str(r.titleEn)) && isPublished(r))
       .map((r, i) => {
         const workshopId = str(r.workshopId);
         return {
@@ -288,7 +318,7 @@
   function normalizeProjects(list) {
     const used = new Set();
     return list
-      .filter((p) => p && typeof p === "object" && (str(p.titleJp) || str(p.titleEn)))
+      .filter((p) => p && typeof p === "object" && (str(p.titleJp) || str(p.titleEn)) && isPublished(p))
       .map((p, i) => ({
         id: uniqueId(p.id, used, `project-${i + 1}`),
         featured: toBool(p.featured, false),
@@ -344,7 +374,34 @@
     $$("[data-count='projects']").forEach((el) => (el.textContent = pad2(state.projects.length)));
     $$("[data-lang-opt]").forEach((el) => el.classList.toggle("is-active", el.dataset.langOpt === state.lang));
     $("#footerYear").textContent = String(new Date().getFullYear());
+    renderAvatar();
     updatePauseButton();
+  }
+
+  /** Profile icon: shown only when an image is set; otherwise the frame is removed entirely. */
+  function renderAvatar() {
+    const box = $("#profileAvatar");
+    const url = assetUrl(state.site.avatar);
+    if (!url) {
+      box.hidden = true;
+      box.innerHTML = "";
+      return;
+    }
+    if (box.dataset.src === url) return;
+    box.dataset.src = url;
+    const img = new Image();
+    img.alt = str(state.site.creatorName) || "";
+    img.decoding = "async";
+    img.onload = () => {
+      box.innerHTML = "";
+      box.appendChild(img);
+      box.hidden = false;
+    };
+    img.onerror = () => {
+      box.hidden = true;
+      console.warn("[gogh works] avatar not found:", url);
+    };
+    img.src = url;
   }
 
   function setLang(lang) {
@@ -375,6 +432,8 @@
     state.hero.index = 0;
     hero.dataset.count = String(state.hero.slides.length);
     hero.style.setProperty("--slide-ms", `${SLIDE_MS}ms`);
+    hero.style.setProperty("--fade-ms", `${FADE_MS}ms`);
+    hero.style.setProperty("--zoom-ms", `${ZOOM_MS}ms`);
 
     const slides = state.hero.slides.length ? state.hero.slides : [{ tone: "mist", coverImage: "" }];
     $("#heroStage").innerHTML = slides
@@ -386,6 +445,7 @@
       )
       .join("");
     markLoaded(hero);
+    startZoom($(".hero-slide", hero));
 
     if (!reduceMotion.matches) {
       hero.classList.add("is-intro");
@@ -397,28 +457,91 @@
     updatePauseState();
   }
 
+  /** Restart the slow 1.00 → 1.04 zoom on a slide. The zoom lasts longer than the slide is visible
+      (SLIDE_MS + FADE_MS < ZOOM_MS), so the outgoing image keeps moving while it fades out. */
+  function startZoom(slide) {
+    if (!slide || reduceMotion.matches) return;
+    clearTimeout(slide._zoomTimer);
+    slide.classList.remove("is-zoom");
+    void slide.offsetWidth;
+    slide.classList.add("is-zoom");
+  }
+
+  function stopZoomLater(slide) {
+    if (!slide) return;
+    clearTimeout(slide._zoomTimer);
+    slide._zoomTimer = setTimeout(() => {
+      if (!slide.classList.contains("is-active")) slide.classList.remove("is-zoom");
+    }, FADE_MS + 200);
+  }
+
+  /** Vertical title markup: Latin runs set sideways in the display face, 1–2 digit numbers upright. */
+  function titleMarkup(text) {
+    if (state.lang === "en") return esc(text);
+    return str(text)
+      .split(/([A-Za-z0-9][A-Za-z0-9 .,'’&:!?\-]*[A-Za-z0-9.!?]|[A-Za-z0-9])/)
+      .map((part) => {
+        if (!part) return "";
+        if (/^\d{1,2}$/.test(part)) return `<span class="tcy">${esc(part)}</span>`;
+        if (/^[A-Za-z0-9]/.test(part)) return `<span class="latin">${esc(part)}</span>`;
+        // a plain space between Latin and Japanese becomes a small fixed gap
+        return part.replace(/\s+/g, " ").split(" ").map(esc).join('<span class="gap"></span>');
+      })
+      .join("");
+  }
+
+  /** Keep the vertical title on one column: shrink the font until it fits the available height. */
+  function fitHeroTitle() {
+    const title = $("#heroTitle");
+    title.style.fontSize = "";
+    title.style.maxHeight = "";
+    title.classList.remove("is-wrapped");
+    if (state.lang === "en") return;
+    const caption = $("#heroCaption");
+    const meta = $(".hero-meta", caption);
+    const link = $("#heroLink");
+    const gap = parseFloat(getComputedStyle(link).rowGap) || 24;
+    const available = caption.clientHeight - meta.offsetHeight - gap;
+    if (available <= 0) return;
+    const MIN = 17;
+    let size = parseFloat(getComputedStyle(title).fontSize);
+    // shrink step by step (letter-spacing and margins don't scale perfectly linearly)
+    for (let i = 0; i < 12 && title.scrollHeight > available && size > MIN; i++) {
+      size = Math.max(MIN, Math.floor(size * (available / title.scrollHeight) * 10) / 10 - 0.2);
+      title.style.fontSize = `${size}px`;
+    }
+    // Very long names on very small screens: two evenly balanced columns instead of one cut-off column
+    if (title.scrollHeight > available) {
+      title.classList.add("is-wrapped");
+      title.style.maxHeight = `${available}px`;
+    }
+  }
+
   function updateHeroText(animate = true) {
     const caption = $("#heroCaption");
+    const link = $("#heroLink");
     const write = () => {
       const room = state.hero.slides[state.hero.index];
       const title = $("#heroTitle");
       const stamp = $("#heroStamp");
-      const cta = $(".hero-cta", caption);
+      const cta = $("#heroCta");
       if (!room) {
-        title.textContent = state.site.siteTitle || "dareka / gogh works";
+        title.innerHTML = titleMarkup(state.site.siteTitle || "dareka / gogh works");
         stamp.textContent = "";
         cta.hidden = true;
-        caption.href = "#rooms";
-        caption.removeAttribute("aria-label");
+        link.href = "#rooms";
+        delete link.dataset.room;
+        link.removeAttribute("aria-label");
       } else {
         const idx = state.rooms.indexOf(room);
-        title.textContent = roomTitle(room);
+        title.innerHTML = titleMarkup(roomTitle(room));
         stamp.textContent = roomStamp(room, idx);
         cta.hidden = false;
-        caption.href = `#room-${room.id}`;
-        caption.dataset.room = room.id;
-        caption.setAttribute("aria-label", `${roomTitle(room)} — ${L().viewDetails}`);
+        link.href = `#room-${room.id}`;
+        link.dataset.room = room.id;
+        link.setAttribute("aria-label", `${roomTitle(room)} — ${L().viewDetails}`);
       }
+      fitHeroTitle();
       $("#heroCounter").textContent = state.hero.slides.length
         ? `${pad2(state.hero.index + 1)} / ${pad2(state.hero.slides.length)}`
         : "";
@@ -426,7 +549,7 @@
     };
     if (animate && !reduceMotion.matches) {
       caption.classList.add("is-changing");
-      setTimeout(write, 450);
+      setTimeout(write, 600);
     } else {
       write();
     }
@@ -438,8 +561,11 @@
     state.hero.index = (i + n) % n;
     $$(".hero-slide").forEach((el, k) => {
       const active = k === state.hero.index;
+      const wasActive = el.classList.contains("is-active");
       el.classList.toggle("is-active", active);
       el.setAttribute("aria-hidden", active ? "false" : "true");
+      if (active) startZoom(el);
+      else if (wasActive) stopZoomLater(el);
     });
     updateHeroText(true);
     restartProgress();
@@ -475,7 +601,7 @@
       state.hero.userPaused = !state.hero.userPaused;
       updatePauseState();
     });
-    $("#heroCaption").addEventListener("click", (e) => {
+    $("#heroLink").addEventListener("click", (e) => {
       const id = e.currentTarget.dataset.room;
       if (!id || !state.hero.slides.length) return;
       e.preventDefault();
@@ -573,12 +699,10 @@
      Projects & profile
      ------------------------------------------------------------------------ */
   function projectAction(p) {
-    const t = L();
-    // No URL yet → show "準備中 / Coming soon" instead of a dead link label
-    const label = p.url ? pick(p, "linkLabel") || t.open : t.comingSoon;
-    return p.url
-      ? `<a class="project-action" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer"><span>${esc(label)}</span><span class="ext" aria-hidden="true">↗</span></a>`
-      : `<span class="project-action project-action--idle">${esc(label)}</span>`;
+    // No URL → no link at all (an empty or broken URL never becomes a button)
+    if (!p.url) return "";
+    const label = pick(p, "linkLabel") || L().open;
+    return `<a class="project-action" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer"><span class="label">${esc(label)}</span><span class="ext" aria-hidden="true">↗</span></a>`;
   }
 
   function projectMeta(p) {
@@ -628,18 +752,18 @@
   function renderSocial() {
     const s = state.site;
     const links = [
-      ["X", s.xHandle, s.xUrl],
-      ["Bluesky", s.bskyHandle, s.bskyUrl],
-      ["GitHub", s.githubHandle, s.githubUrl]
+      ["X", s.xHandle, s.xUrl, "https://x.com/"],
+      ["Bluesky", s.bskyHandle, s.bskyUrl, "https://bsky.app/profile/"],
+      ["GitHub", s.githubHandle, s.githubUrl, "https://github.com/"]
     ]
-      .map(([service, handle, url]) => [service, str(handle), safeUrl(url)])
+      .map(([service, handle, url, base]) => [service, str(handle), socialUrl(url, base)])
       .filter(([, , url]) => url);
     $("#socialList").innerHTML = links
       .map(
         ([service, handle, url]) => `
         <li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer me">
           <span class="link-service">${esc(service)}</span>
-          <span class="link-handle">${esc(handle || hostOf(url))}</span>
+          <span class="link-handle">${esc(handle || handleFromUrl(url))}</span>
           <span class="ext" aria-hidden="true">↗</span>
         </a></li>`
       )
@@ -740,8 +864,7 @@
 
   function linkRow(label, url) {
     return `<div class="data-row"><dt>${esc(label)}</dt>
-      <dd class="is-link"><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(hostOf(url))}</a></dd>
-      <span class="ext" aria-hidden="true">↗</span></div>`;
+      <dd class="is-link"><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(hostOf(url))}<span class="ext" aria-hidden="true">↗</span></a></dd></div>`;
   }
 
   function renderDialogMedia() {
@@ -762,11 +885,24 @@
     figure.setAttribute("aria-label", has ? `${L().enlarge}: ${title}` : title);
     markLoaded(figure);
 
-    const bar = $("#dialogGalleryBar");
-    bar.hidden = d.images.length < 2;
+    const many = d.images.length > 1;
+    $("#dialogGalleryBar").hidden = !many;
+    $("#mediaPrev").hidden = !many;
+    $("#mediaNext").hidden = !many;
     $("#dialogGalleryCount").textContent = `${pad2(d.imageIndex + 1)} / ${pad2(d.images.length)}`;
-    $("#dialogThumbs").innerHTML =
-      d.images.length < 2
+
+    // Thumbnails are built once per room; switching images only moves the marker
+    const thumbs = $("#dialogThumbs");
+    const key = `${room.id}|${d.images.join("|")}`;
+    if (thumbs.dataset.key === key) {
+      $$(".dialog-thumb", thumbs).forEach((el, i) => el.setAttribute("aria-current", String(i === d.imageIndex)));
+      const active = $$(".dialog-thumb", thumbs)[d.imageIndex];
+      if (active) thumbs.scrollTo({ left: Math.max(0, active.offsetLeft - thumbs.clientWidth / 2 + active.offsetWidth / 2), behavior: reduceMotion.matches ? "auto" : "smooth" });
+      return;
+    }
+    thumbs.dataset.key = key;
+    thumbs.scrollLeft = 0;
+    thumbs.innerHTML = !many
         ? ""
         : d.images
             .map(
@@ -803,6 +939,23 @@
     $("#lightboxClose").focus();
   }
 
+  function swipe(el, onStep) {
+    let sx = 0;
+    let sy = 0;
+    el.addEventListener("touchstart", (e) => {
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+    }, { passive: true });
+    el.addEventListener("touchend", (e) => {
+      const dx = e.changedTouches[0].clientX - sx;
+      const dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        el._swiped = Date.now();
+        onStep(dx < 0 ? 1 : -1);
+      }
+    }, { passive: true });
+  }
+
   function renderLightbox() {
     const d = state.dialog;
     const room = state.rooms[d.index];
@@ -826,7 +979,13 @@
     dialog.addEventListener("click", (e) => {
       if (e.target === dialog) requestCloseRoom();
     });
-    $("#dialogFigure").addEventListener("click", openLightbox);
+    $("#dialogFigure").addEventListener("click", () => {
+      if (Date.now() - ($(".dialog-figure-wrap")._swiped || 0) < 400) return; // a swipe is not a tap
+      openLightbox();
+    });
+    $("#mediaPrev").addEventListener("click", () => setDialogImage(state.dialog.imageIndex - 1));
+    $("#mediaNext").addEventListener("click", () => setDialogImage(state.dialog.imageIndex + 1));
+    swipe($(".dialog-figure-wrap"), (step) => setDialogImage(state.dialog.imageIndex + step));
     $("#dialogThumbs").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-thumb]");
       if (btn) setDialogImage(Number(btn.dataset.thumb));
@@ -845,21 +1004,21 @@
 
     // Lightbox
     $("#lightboxClose").addEventListener("click", () => lb.close());
+    // Back in the detail view: same image, focus on the photo that was enlarged
+    lb.addEventListener("close", () => {
+      if (dialog.open) $("#dialogFigure").focus({ preventScroll: true });
+    });
     $("#lightboxPrev").addEventListener("click", () => setDialogImage(state.dialog.imageIndex - 1));
     $("#lightboxNext").addEventListener("click", () => setDialogImage(state.dialog.imageIndex + 1));
     lb.addEventListener("click", (e) => {
+      if (Date.now() - (lb._swiped || 0) < 400) return;
       if (e.target === lb || e.target.id === "lightboxStage") lb.close();
     });
     lb.addEventListener("keydown", (e) => {
       if (e.key === "ArrowRight") setDialogImage(state.dialog.imageIndex + 1);
       if (e.key === "ArrowLeft") setDialogImage(state.dialog.imageIndex - 1);
     });
-    let sx = 0;
-    lb.addEventListener("touchstart", (e) => (sx = e.touches[0].clientX), { passive: true });
-    lb.addEventListener("touchend", (e) => {
-      const dx = e.changedTouches[0].clientX - sx;
-      if (Math.abs(dx) > 50) setDialogImage(state.dialog.imageIndex + (dx < 0 ? 1 : -1));
-    }, { passive: true });
+    swipe(lb, (step) => setDialogImage(state.dialog.imageIndex + step));
 
     // Room links (delegated, survives re-render)
     $("#roomsList").addEventListener("click", (e) => {
@@ -928,22 +1087,36 @@
         btn.classList.remove("is-done");
       }, 1800);
     } else {
-      showToast(L().copyFailed);
+      // Select the value so it can be copied by hand
+      const row = btn.closest(".data-row");
+      const dd = row && $("dd", row);
+      if (dd) {
+        const range = document.createRange();
+        range.selectNodeContents(dd);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        row.classList.add("is-selected");
+        setTimeout(() => row.classList.remove("is-selected"), 4000);
+      }
+      showToast(L().copyFailed, { error: true, duration: 5200 });
     }
   }
 
   let toastTimer = 0;
-  function showToast(msg) {
+  function showToast(msg, { error = false, duration = 2600 } = {}) {
     const toast = $("#toast");
     // Dialogs render in the top layer; keep the toast above them.
     const host = $$("dialog[open]").pop() || document.body;
     if (toast.parentElement !== host) host.appendChild(toast);
     toast.textContent = msg;
+    toast.classList.toggle("is-error", error);
+    toast.setAttribute("role", error ? "alert" : "status");
     toast.classList.remove("is-show");
     void toast.offsetWidth;
     toast.classList.add("is-show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove("is-show"), 2600);
+    toastTimer = setTimeout(() => toast.classList.remove("is-show"), duration);
   }
 
   /* ------------------------------------------------------------------------
@@ -1036,6 +1209,12 @@
     bindMenu();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
+    let resizeTimer = 0;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(fitHeroTitle, 120);
+    });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitHeroTitle);
     onScroll();
 
     // Shared link to a room: https://…/#room-room-id
