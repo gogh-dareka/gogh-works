@@ -669,6 +669,25 @@ a { color: inherit; text-decoration: none; }
 .js .room.is-direct .room-caption { transition: none !important; }
 .js .room.is-direct img[data-fade] { transition-duration: 0.25s; }
 .js .is-jumping img[data-fade] { transition-duration: 0.25s; }
+/* Room switch in the detail view: a still copy of the old room fades out over the new one */
+.room-dialog-panel.dialog-ghost {
+  position: fixed;
+  z-index: 5;
+  margin: 0;
+  max-height: none;
+  overflow: hidden;
+  pointer-events: none;
+  animation: none !important;
+}
+.dialog-ghost * { animation: none !important; transition: none !important; }
+
+/* Nav jump arrival: content on the landing screen rises in quietly near the end of the scroll */
+.js .arrive-wait { opacity: 0; transform: translate3d(0, 14px, 0); transition: none; }
+.js .arrive-go {
+  opacity: 1;
+  transform: none;
+  transition: opacity 1.2s var(--ease-soft) var(--arrive-delay, 0ms), transform 1.5s var(--ease) var(--arrive-delay, 0ms);
+}
 /* Language switch: the script holds the scroll position itself */
 html.no-anchor, html.no-anchor body { overflow-anchor: none; }
 

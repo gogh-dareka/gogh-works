@@ -838,44 +838,150 @@
   }
 
   /* ---- Nav jumps ---------------------------------------------------------------
-     In-page links keep the native smooth scroll (its easing is unchanged). Before it starts,
-     every room between here and the landing screen is shown in its final state, and any room
-     reached while the jump is still moving is shown at once too. */
-  let jumpTimer = 0;
-  function startJump(target) {
+     In-page links (nav, menu, "ページ上部へ", skip link) use our own eased scroll:
+     a soft start and a long, slow settle — cubic-bezier(0.45, 0, 0.12, 1).
+     Content the scroll merely flies past is shown in its final state; the content that
+     will be on screen when the scroll stops rises in quietly during the last part of
+     the move (opacity + 14px, staggered), so the arrival keeps an afterglow. */
+  const JUMP_EASE = [0.45, 0, 0.12, 1];
+  const ARRIVAL_AT = 0.58; // fraction of the scroll after which the landing content starts to rise
+
+  function cubicBezier([x1, y1, x2, y2]) {
+    const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+    const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+    const sx = (t) => ((ax * t + bx) * t + cx) * t;
+    const sy = (t) => ((ay * t + by) * t + cy) * t;
+    const dsx = (t) => (3 * ax * t + 2 * bx) * t + cx;
+    return (x) => {
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      let t = x;
+      for (let i = 0; i < 8; i++) {
+        const d = dsx(t);
+        if (Math.abs(d) < 1e-6) break;
+        const nt = t - (sx(t) - x) / d;
+        if (Math.abs(nt - t) < 1e-6) { t = nt; break; }
+        t = Math.min(1, Math.max(0, nt));
+      }
+      return sy(t);
+    };
+  }
+  const jumpEase = cubicBezier(JUMP_EASE);
+  const jump = { raf: 0, arrivals: [], arrivalTimer: 0, cleanupTimer: 0 };
+
+  /** Elements that can "arrive". Rooms move as one block (their inner reveal state is set final). */
+  const ARRIVAL_SELECTOR = ".hero-bar, .intro-inner, .section-head, .room, .project-featured, .project-row, .profile-head, .profile-body, .footer-inner";
+
+  function cancelJump() {
+    if (!jump.raf) return;
+    cancelAnimationFrame(jump.raf);
+    jump.raf = 0;
+    finishArrivals(false); // whatever was waiting rises in now, softly
+    document.documentElement.classList.remove("is-jumping");
+  }
+
+  function finishArrivals(immediate) {
+    clearTimeout(jump.arrivalTimer);
+    clearTimeout(jump.cleanupTimer);
+    jump.arrivals.forEach((el) => {
+      if (immediate) el.classList.remove("arrive-wait", "arrive-go");
+      else if (el.classList.contains("arrive-wait")) {
+        el.classList.add("arrive-go");
+        el.classList.remove("arrive-wait");
+      }
+    });
+    if (immediate) jump.arrivals = [];
+  }
+
+  function startJump(target, hash) {
+    cancelJump();
     const root = document.documentElement;
     const headerH = $("#siteHeader").offsetHeight;
+    const vh = window.innerHeight;
     const from = window.scrollY;
-    const to = Math.max(0, target.getBoundingClientRect().top + from - headerH);
-    const lo = Math.min(from, to);
-    const hi = Math.max(from, to) + window.innerHeight;
+    const maxY = document.documentElement.scrollHeight - vh;
+    const to = Math.min(maxY, Math.max(0, Math.round(target.getBoundingClientRect().top + from - (target.id === "top" ? 0 : headerH))));
+    const distance = to - from;
+
+    if (reduceMotion.matches || Math.abs(distance) < 2) {
+      window.scrollTo({ top: to, behavior: "instant" });
+      afterJump(target, hash);
+      return;
+    }
+
+    // 1. Rooms the scroll only passes: final state now (nobody can watch them reveal at speed)
+    const landLo = to, landHi = to + vh;
+    const passLo = Math.min(from, to), passHi = Math.max(from, to) + vh;
     $$(".room", $("#roomsList")).forEach((room) => {
-      if (room.classList.contains("is-in") && $(".room-caption", room).classList.contains("is-shown")) return;
       const r = room.getBoundingClientRect();
-      const top = r.top + from;
-      if (top < hi && top + r.height > lo) revealNow(room);
+      const top = r.top + from, bottom = top + r.height;
+      if (top < passHi && bottom > passLo) revealNow(room);
     });
+
+    // 2. Content on the landing screen that is not visible now: hold it low and transparent
+    jump.arrivals = [];
+    $$(ARRIVAL_SELECTOR).forEach((el) => {
+      const r = el.getBoundingClientRect();
+      const top = r.top + from, bottom = top + r.height;
+      const visibleNow = r.bottom > 0 && r.top < vh;
+      if (!visibleNow && top < landHi && bottom > landLo) jump.arrivals.push(el);
+    });
+    jump.arrivals
+      .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)
+      .forEach((el, i) => {
+        el.style.setProperty("--arrive-delay", `${Math.min(i, 5) * 90}ms`);
+        el.classList.add("arrive-wait");
+      });
+
+    // 3. Eased scroll; duration grows gently with distance
+    const duration = Math.min(1900, Math.max(900, 620 + Math.sqrt(Math.abs(distance)) * 14));
     root.classList.add("is-jumping");
-    const done = () => {
-      clearTimeout(jumpTimer);
-      jumpTimer = setTimeout(() => {
+    jump.arrivalTimer = setTimeout(() => finishArrivals(false), duration * ARRIVAL_AT);
+    const t0 = performance.now();
+    const frame = (now) => {
+      const p = Math.min(1, (now - t0) / duration);
+      window.scrollTo({ top: Math.round(from + distance * jumpEase(p)), behavior: "instant" });
+      if (p < 1) {
+        jump.raf = requestAnimationFrame(frame);
+      } else {
+        jump.raf = 0;
         root.classList.remove("is-jumping");
-        window.removeEventListener("scroll", done);
-      }, 160);
+        afterJump(target, hash);
+        // tidy up once the last arrival has finished
+        jump.cleanupTimer = setTimeout(() => {
+          jump.arrivals.forEach((el) => el.classList.remove("arrive-go"));
+          jump.arrivals = [];
+        }, 2400);
+      }
     };
-    window.addEventListener("scroll", done, { passive: true });
-    done();
+    jump.raf = requestAnimationFrame(frame);
+  }
+
+  function afterJump(target, hash) {
+    if (location.hash !== hash) history.pushState(null, "", hash);
+    // move keyboard focus to the destination, as a native anchor jump would
+    if (!target.hasAttribute("tabindex") && !/^(A|BUTTON|INPUT|SELECT|TEXTAREA)$/.test(target.tagName)) {
+      target.setAttribute("tabindex", "-1");
+    }
+    target.focus({ preventScroll: true });
   }
 
   function bindJumps() {
+    if ("scrollRestoration" in history) history.scrollRestoration = "auto";
     document.addEventListener("click", (e) => {
       const a = e.target.closest('a[href^="#"]');
-      if (!a || a.dataset.room || e.defaultPrevented) return;
+      if (!a || a.dataset.room || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
       const hash = a.getAttribute("href");
       if (hash.length < 2 || hash.startsWith("#room-")) return;
       const target = document.getElementById(hash.slice(1));
-      if (target) startJump(target);
+      if (!target) return;
+      e.preventDefault();
+      startJump(target, hash);
     });
+    // The visitor takes over: stop our scroll at once and show everything that was waiting
+    ["wheel", "touchstart", "keydown", "mousedown"].forEach((type) =>
+      window.addEventListener(type, () => cancelJump(), { passive: true })
+    );
   }
 
   /** Photo reveal is triggered by the room; its caption fades in separately when the caption
@@ -1055,6 +1161,15 @@
     const dialog = $("#roomDialog");
     if ($("#lightbox").open) $("#lightbox").close();
     if (!dialog.open) return;
+    if (ghost) {
+      ghost.remove();
+      ghost = null;
+    }
+    if (panelResize) {
+      panelResize.cancel();
+      panelResize = null;
+    }
+    $(".room-dialog-panel").style.height = "";
     dialog.close();
     lockScroll(false);
     state.dialog.pushed = false;
@@ -1159,43 +1274,82 @@
     if ($("#lightbox").open) renderLightbox();
   }
 
-  /** Previous / next room inside the detail view: the current content slides out a few pixels
-      and fades (180ms), the panel returns to the top, and the next room fades in from the other side. */
-  let stepping = false;
-  async function stepRoom(delta) {
+  /** Previous / next room inside the detail view: a quiet cross-dissolve in place.
+      A still copy of the current panel is laid exactly over the real one, the next room is
+      rendered underneath at full opacity, and only the copy fades out (420ms). Because the
+      new room is fully visible beneath, there is never an empty or white moment. */
+  const DISSOLVE_MS = 420;
+  const RESIZE_MS = 360;
+  let ghost = null;
+  let panelResize = null;
+
+  function stepRoom(delta) {
     const next = state.rooms[state.dialog.index + delta];
-    if (!next || stepping) return;
-    stepping = true;
-    const parts = [$(".dialog-media"), $(".dialog-info"), $("#dialogStamp")];
+    if (!next) return;
+    const panel = $(".room-dialog-panel");
     const animate = !reduceMotion.matches && typeof Element.prototype.animate === "function";
-    const dx = 14 * delta;
-    if (animate) {
-      await Promise.all(
-        parts.map((el) =>
-          el.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateX(${-dx}px)` }], {
-            duration: 180,
-            easing: "cubic-bezier(0.4, 0, 1, 1)",
-            fill: "forwards"
-          }).finished.catch(() => {})
-        )
-      );
+
+    if (ghost) ghost.remove(); // a quick second click: drop the previous copy at once
+    ghost = null;
+    if (panelResize) {
+      panelResize.cancel();
+      panelResize = null;
     }
+    panel.style.height = "";
+    const oldH = panel.offsetHeight;
+    if (animate) {
+      const r = panel.getBoundingClientRect();
+      const copy = panel.cloneNode(true);
+      copy.classList.add("dialog-ghost");
+      copy.removeAttribute("id");
+      $$("[id]", copy).forEach((el) => el.removeAttribute("id"));
+      copy.setAttribute("aria-hidden", "true");
+      copy.inert = true;
+      Object.assign(copy.style, { top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px`, height: `${r.height}px` });
+      panel.parentElement.appendChild(copy);
+      copy.scrollTop = panel.scrollTop;
+      ghost = copy;
+    }
+
     history.replaceState(state.dialog.pushed ? { room: next.id } : null, "", `#room-${next.id}`);
     state.dialog.imageIndex = 0;
     openRoom(next.id);
-    if (animate) {
-      parts.forEach((el) => {
-        el.getAnimations().forEach((a) => a.cancel());
-        el.animate([{ opacity: 0, transform: `translateX(${dx}px)` }, { opacity: 1, transform: "none" }], {
-          duration: 420,
-          easing: "cubic-bezier(0.22, 1, 0.36, 1)"
-        });
-      });
+    // The new photo must not run its own fade-in (it would dip after the copy is gone)
+    if (ghost) {
+      const img = $(".dialog-figure-inner img", panel);
+      if (img) img.style.animation = "none";
     }
-    // keep keyboard users on the same control (it may have just been hidden at the first/last room)
+    // Keep the panel exactly where it was while the rooms dissolve; resize gently afterwards
+    const newH = panel.offsetHeight;
+    if (ghost && Math.abs(newH - oldH) > 1) panel.style.height = `${oldH}px`;
+
+    if (ghost) {
+      const copy = ghost;
+      copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DISSOLVE_MS, easing: "cubic-bezier(0.33, 0, 0.2, 1)", fill: "forwards" })
+        .finished.catch(() => {})
+        .then(() => {
+          copy.remove();
+          if (ghost !== copy) return;
+          ghost = null;
+          if (!panel.style.height) return;
+          panelResize = panel.animate([{ height: `${oldH}px` }, { height: `${newH}px` }], {
+            duration: RESIZE_MS,
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+            fill: "forwards"
+          });
+          panelResize.finished
+            .then(() => {
+              panel.style.height = "";
+              panelResize.cancel();
+              panelResize = null;
+            })
+            .catch(() => {});
+        });
+    }
+
+    // Only if the focused button was just hidden (first / last room): move focus to the other one
     const btn = delta > 0 ? $("#dialogNext") : $("#dialogPrev");
-    (btn.hidden ? (delta > 0 ? $("#dialogPrev") : $("#dialogNext")) : btn).focus({ preventScroll: true });
-    stepping = false;
+    if (btn.hidden && document.activeElement === btn) (delta > 0 ? $("#dialogPrev") : $("#dialogNext")).focus({ preventScroll: true });
   }
 
   /* Lightbox */
