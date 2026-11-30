@@ -35,7 +35,7 @@ content:
             default: true
           - name: titleJp
             label: 部屋名（日本語）
-            description: 英字と日本語が混ざっていても大丈夫です（例：Molentje 風車カフェ）。トップでは縦書きになり、長い場合は自動で文字が小さくなります。
+            description: 英字と日本語が混ざっていても大丈夫です（例：Molentje 風車カフェ）。トップでは1行で表示し、長い場合は自動で文字が小さくなります。
             type: string
             required: true
           - name: titleEn
@@ -58,7 +58,7 @@ content:
             default: true
           - name: summaryJp
             label: 一言紹介（日本語）
-            description: 一覧に出る1文。40字程度まで。
+            description: 一覧とトップのスライドに出る1文。トップでは1行に収まらない分が「…」になるので、30字程度までがおすすめです。
             type: string
           - name: summaryEn
             label: 一言紹介（英語）

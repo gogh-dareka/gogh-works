@@ -22,7 +22,7 @@
 
   --display: "Cormorant Garamond", "Shippori Mincho", "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif JP", "Noto Serif CJK JP", serif;
   --mincho: "Shippori Mincho", "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif JP", "Noto Serif CJK JP", serif;
-  --sans: "Zen Kaku Gothic New", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
+  --sans: "Zen Kaku Gothic New", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", "Meiryo", sans-serif;
 
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-soft: cubic-bezier(0.33, 0, 0.2, 1);
@@ -330,97 +330,111 @@ a { color: inherit; text-decoration: none; }
   background:
     linear-gradient(to bottom, rgba(9, 13, 21, 0.52) 0%, rgba(9, 13, 21, 0.24) 10%, rgba(9, 13, 21, 0.06) 20%, rgba(9, 13, 21, 0) 28%),
     linear-gradient(to top, rgba(9, 13, 21, 0.64) 0%, rgba(9, 13, 21, 0.3) 16%, rgba(9, 13, 21, 0.08) 30%, rgba(9, 13, 21, 0) 40%),
-    radial-gradient(34% 78% at 100% 56%, rgba(9, 13, 21, 0.5) 0%, rgba(9, 13, 21, 0.22) 45%, rgba(9, 13, 21, 0) 78%);
+    radial-gradient(48% 46% at 100% 100%, rgba(9, 13, 21, 0.46) 0%, rgba(9, 13, 21, 0.18) 50%, rgba(9, 13, 21, 0) 80%);
 }
 
-/* Caption: vertical room name at the right edge */
-.hero-caption {
+/* ---- Bottom row ------------------------------------------------------------
+   Controls on the left and the caption on the right sit on one row. The last line of
+   the caption ("詳細を見る") and the controls share the same 44px line, so the eye
+   travels across the bottom of the photo in a straight line.
+   Every line in the caption has a fixed height, so the block never changes size
+   between slides or between JP / EN. */
+.hero-bar {
   position: absolute;
   z-index: 4;
+  left: max(var(--gutter), env(safe-area-inset-left));
   right: max(var(--gutter), env(safe-area-inset-right));
-  bottom: calc(var(--gutter) + 6px + env(safe-area-inset-bottom));
-  top: calc(var(--header-h) + 40px);
+  bottom: calc(var(--gutter) - 4px + env(safe-area-inset-bottom));
   display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
   align-items: flex-end;
-  gap: 26px;
-  max-width: calc(100% - var(--gutter) * 2);
-  text-align: right;
+  justify-content: space-between;
+  gap: 40px;
   pointer-events: none;
 }
-.hero-caption > * { pointer-events: auto; }
-.hero-title {
-  --title-size: clamp(24px, 2.5vw, 36px);
-  display: block;
-  font-family: var(--mincho);
-  font-weight: 400;
-  font-size: var(--title-size);
-  line-height: 1.5;
-  letter-spacing: 0.2em;
-  writing-mode: vertical-rl;
-  text-orientation: mixed;
-  white-space: nowrap;      /* never break off a single trailing character */
-  text-shadow: 0 0 22px rgba(9, 13, 21, 0.45), 0 0 3px rgba(9, 13, 21, 0.35);
-  font-feature-settings: "vert" 1, "vkna" 1;
-}
-/* Latin runs inside a vertical title: set sideways in the display face with tight tracking */
-.hero-title.is-wrapped { white-space: normal; text-wrap: balance; }
-.hero-title .latin {
-  font-family: var(--display);
-  font-size: 1.08em;
-  letter-spacing: 0.04em;
-  margin-inline: 0.1em 0.14em;
-}
-.hero-title .tcy { text-combine-upright: all; -webkit-text-combine: horizontal; letter-spacing: 0; }
-.hero-title .gap { display: inline-block; inline-size: 0.32em; }
+.hero-bar > * { pointer-events: auto; }
 
-html[lang="en"] .hero-title {
-  writing-mode: horizontal-tb;
-  white-space: normal;
-  max-width: 12em;
-  font-family: var(--display);
-  font-size: clamp(30px, 3.4vw, 50px);
-  line-height: 1.12;
-  letter-spacing: 0.01em;
-  text-wrap: balance;
-}
-html[lang="en"] .hero-title .latin { font-size: 1em; margin: 0; letter-spacing: inherit; }
-
-.hero-meta {
+.hero-caption {
+  --cap-w: clamp(300px, 33vw, 500px);
+  width: var(--cap-w);
+  max-width: 100%;
   display: flex;
-  align-items: center;
-  gap: 22px;
-  font-size: 13px;
-  letter-spacing: 0.1em;
-  text-shadow: 0 0 16px rgba(9, 13, 21, 0.4);
+  flex-direction: column;
+  text-shadow: 0 0 18px rgba(9, 13, 21, 0.4);
 }
+/* Old and new caption text are stacked in the same cell and cross-faded */
+.hero-text { display: grid; }
+.hero-text-layer {
+  grid-area: 1 / 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.hero-text-layer.is-enter { animation: cap-in 0.9s var(--ease-soft) 0.25s both; }
+.hero-text-layer.is-leave { animation: cap-out 0.55s var(--ease-soft) both; pointer-events: none; }
+@keyframes cap-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes cap-out { from { opacity: 1; } to { opacity: 0; } }
+
 .hero-stamp {
+  display: block;
+  height: 24px;
+  margin-bottom: 10px;
   font-family: var(--display);
-  font-size: 16px;
+  font-size: 15px;
+  line-height: 24px;
   font-variant-numeric: lining-nums tabular-nums;
   font-feature-settings: "lnum" 1, "tnum" 1;
+  letter-spacing: 0.12em;
+  opacity: 0.88;
+}
+/* Same face, size, tracking and line height in JP and EN */
+.hero-title {
+  --title-size: clamp(26px, 2.3vw, 34px);
+  display: block;
+  height: calc(var(--title-size) * 1.45);
+  font-family: var(--mincho);
+  font-weight: 400;
+  font-size: var(--fit-size, var(--title-size));
+  line-height: calc(var(--title-size) * 1.45);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hero-summary {
+  display: block;
+  height: 24px;
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 24px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0.84;
+}
+.hero-cta {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 12px;
+  height: 44px;
+  margin-top: 10px;
+  font-size: 12.5px;
   letter-spacing: 0.1em;
 }
-.hero-cta { display: inline-flex; align-items: center; gap: 12px; padding: 10px 0; }
-.hero-caption a:hover .cta-line { width: 40px; opacity: 1; }
-.hero-link { display: flex; flex-direction: column; align-items: flex-end; gap: 26px; }
+.hero-caption:hover .cta-line, .hero-caption:focus-visible .cta-line { width: 40px; opacity: 1; }
 
-.hero-caption.is-changing .hero-title,
-.hero-caption.is-changing .hero-stamp { opacity: 0; }
-.hero-title, .hero-stamp { transition: opacity 0.7s var(--ease-soft); }
-
-/* Controls: thin, low-contrast; the photo and title lead */
+/* Controls: thin, low-contrast; the photo and caption lead */
 .hero-controls {
-  position: absolute;
-  z-index: 4;
-  left: max(calc(var(--gutter) - 12px), env(safe-area-inset-left));
-  bottom: calc(var(--gutter) - 6px + env(safe-area-inset-bottom));
   display: flex;
   align-items: center;
+  height: 44px;
+  margin-left: -12px;
   color: rgba(255, 255, 255, 0.86);
 }
 .hero-counter {
+  display: inline-flex;
+  align-items: baseline;
   padding-left: 12px;
   margin-right: 14px;
   font-family: var(--display);
@@ -430,6 +444,15 @@ html[lang="en"] .hero-title .latin { font-size: 1em; margin: 0; letter-spacing: 
   letter-spacing: 0.14em;
   opacity: 0.85;
 }
+/* Current number: old and new digits cross-fade in place */
+.hero-index { display: inline-grid; }
+.hero-index > span { grid-area: 1 / 1; }
+.hero-index > .is-enter { animation: num-in 0.6s var(--ease-soft) both; }
+.hero-index > .is-leave { animation: num-out 0.45s var(--ease-soft) both; }
+@keyframes num-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes num-out { from { opacity: 1; } to { opacity: 0; } }
+.hero-total { white-space: pre; opacity: 0.7; }
+
 .hero-progress {
   position: relative;
   width: 48px; height: 1px;
@@ -437,6 +460,7 @@ html[lang="en"] .hero-title .latin { font-size: 1em; margin: 0; letter-spacing: 
   background: rgba(255, 255, 255, 0.24);
   overflow: hidden;
 }
+/* Driven frame-by-frame from JS so the bar, the number and the fade change on the same frame */
 .hero-progress span {
   position: absolute;
   inset: 0;
@@ -444,14 +468,11 @@ html[lang="en"] .hero-title .latin { font-size: 1em; margin: 0; letter-spacing: 
   transform-origin: 0 50%;
   transform: scaleX(0);
 }
-.hero-progress span.is-running { animation: progress var(--slide-ms, 7000ms) linear forwards; }
-.hero.is-paused .hero-progress span.is-running { animation-play-state: paused; }
-@keyframes progress { to { transform: scaleX(1); } }
 .hero-controls .icon-button { opacity: 0.6; }
 .hero-controls .icon-button:hover, .hero-controls .icon-button:focus-visible { opacity: 1; }
 
 .hero[data-count="1"] .hero-controls,
-.hero[data-count="0"] .hero-controls { display: none; }
+.hero[data-count="0"] .hero-controls { visibility: hidden; }
 
 /* Scroll cue: a single thin line, desktop only */
 .scroll-cue {
@@ -517,7 +538,6 @@ html[lang="en"] .hero-title .latin { font-size: 1em; margin: 0; letter-spacing: 
   line-height: 1.2;
   letter-spacing: 0.16em;
 }
-html[lang="en"] .section-title { font-family: var(--display); letter-spacing: 0.02em; font-size: clamp(34px, 4vw, 54px); }
 .section-count {
   margin-left: 0.8em;
   font-family: var(--display);
@@ -575,7 +595,6 @@ html[lang="en"] .section-title { font-family: var(--display); letter-spacing: 0.
   line-height: 1.55;
   letter-spacing: 0.1em;
 }
-html[lang="en"] .room-name { font-family: var(--display); font-size: clamp(23px, 2vw, 29px); line-height: 1.2; letter-spacing: 0.01em; }
 .room-summary { margin-bottom: 22px; font-size: 14px; line-height: 1.95; color: var(--ink-soft); }
 .room-cta { display: inline-flex; align-items: center; gap: 12px; padding: 6px 0; font-size: 13px; letter-spacing: 0.1em; color: var(--ink-soft); transition: color 0.6s ease; }
 
@@ -739,7 +758,6 @@ html[lang="en"] .room-name { font-family: var(--display); font-size: clamp(23px,
   letter-spacing: 0.1em;
   line-height: 1.55;
 }
-html[lang="en"] .project-row-title { font-family: var(--display); font-size: 25px; letter-spacing: 0.01em; line-height: 1.25; }
 .project-row-end { grid-column: 10 / 13; justify-self: end; }
 
 /* ==========================================================================
@@ -962,7 +980,6 @@ dialog { color: inherit; }
   line-height: 1.5;
   letter-spacing: 0.1em;
 }
-html[lang="en"] .dialog-title { font-family: var(--display); font-size: clamp(28px, 2.4vw, 34px); line-height: 1.15; letter-spacing: 0.01em; }
 .dialog-subtitle {
   font-family: var(--display);
   font-style: italic;
@@ -970,7 +987,6 @@ html[lang="en"] .dialog-title { font-family: var(--display); font-size: clamp(28
   line-height: 1.4;
   color: var(--ink-soft);
 }
-html[lang="en"] .dialog-subtitle { font-family: var(--mincho); font-style: normal; font-size: 14px; letter-spacing: 0.1em; }
 .dialog-subtitle:empty { display: none; }
 .dialog-desc { margin-top: 32px; font-size: 14.5px; line-height: 2.05; white-space: pre-line; }
 .dialog-desc:empty { display: none; }
@@ -1211,14 +1227,21 @@ html[lang="en"] .dialog-subtitle { font-family: var(--mincho); font-style: norma
 
 @media (max-width: 600px) {
   .brand-sub { display: none; }
-  .hero-caption { bottom: calc(var(--gutter) + 58px + env(safe-area-inset-bottom)); top: calc(var(--header-h) + 28px); gap: 20px; }
+  /* Phone: caption spans the width with "詳細を見る" on the right of its first line;
+     the controls get their own quiet row underneath */
+  .hero-bar { flex-direction: column; align-items: stretch; gap: 12px; }
+  .hero-caption { order: 1; width: 100%; position: relative; }
+  .hero-controls { order: 2; }
+  .hero-cta { position: absolute; top: -10px; right: 0; margin: 0; }
   .hero-title { --title-size: 24px; }
-  html[lang="en"] .hero-title { font-size: 31px; }
-  .hero-meta { gap: 14px; }
   .hero-progress { width: 32px; }
   .lightbox-stage { inset: 8px 0 calc(72px + env(safe-area-inset-bottom)); }
   .lightbox-step { top: auto; bottom: calc(14px + env(safe-area-inset-bottom)); margin-top: 0; height: 52px; width: 56px; }
   .link-list { flex-direction: column; gap: 0; }
+}
+
+@media (max-width: 380px) {
+  .hero-cta .cta-line { width: 18px; }
 }
 
 @media (hover: none) {

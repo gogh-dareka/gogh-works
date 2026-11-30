@@ -453,7 +453,7 @@
     }
     state.hero.userPaused = reduceMotion.matches;
     updateHeroText(false);
-    restartProgress();
+    resetProgress();
     updatePauseState();
   }
 
@@ -475,90 +475,108 @@
     }, FADE_MS + 200);
   }
 
-  /** Vertical title markup: Latin runs set sideways in the display face, 1–2 digit numbers upright. */
-  function titleMarkup(text) {
-    if (state.lang === "en") return esc(text);
-    return str(text)
-      .split(/([A-Za-z0-9][A-Za-z0-9 .,'’&:!?\-]*[A-Za-z0-9.!?]|[A-Za-z0-9])/)
-      .map((part) => {
-        if (!part) return "";
-        if (/^\d{1,2}$/.test(part)) return `<span class="tcy">${esc(part)}</span>`;
-        if (/^[A-Za-z0-9]/.test(part)) return `<span class="latin">${esc(part)}</span>`;
-        // a plain space between Latin and Japanese becomes a small fixed gap
-        return part.replace(/\s+/g, " ").split(" ").map(esc).join('<span class="gap"></span>');
-      })
-      .join("");
+  /* ---- Caption ---------------------------------------------------------------
+     The same structure in JP and EN: stamp / title / one-line summary / "詳細を見る".
+     Each line has a fixed height (CSS), so nothing moves when slides or languages change. */
+  function captionLayer(room) {
+    const layer = document.createElement("span");
+    layer.className = "hero-text-layer";
+    const title = room ? roomTitle(room) : state.site.siteTitle || "dareka / gogh works";
+    const stamp = room ? roomStamp(room, state.rooms.indexOf(room)) : "";
+    const summary = room ? pick(room, "summary") : pick(state.site, "intro");
+    layer.innerHTML =
+      `<span class="hero-stamp">${esc(stamp)}</span>` +
+      `<span class="hero-title" title="${esc(title)}">${esc(title)}</span>` +
+      `<span class="hero-summary">${esc(summary)}</span>`;
+    return layer;
   }
 
-  /** Keep the vertical title on one column: shrink the font until it fits the available height. */
-  function fitHeroTitle() {
-    const title = $("#heroTitle");
-    title.style.fontSize = "";
-    title.style.maxHeight = "";
-    title.classList.remove("is-wrapped");
-    if (state.lang === "en") return;
-    const caption = $("#heroCaption");
-    const meta = $(".hero-meta", caption);
-    const link = $("#heroLink");
-    const gap = parseFloat(getComputedStyle(link).rowGap) || 24;
-    const available = caption.clientHeight - meta.offsetHeight - gap;
-    if (available <= 0) return;
-    const MIN = 17;
-    let size = parseFloat(getComputedStyle(title).fontSize);
-    // shrink step by step (letter-spacing and margins don't scale perfectly linearly)
-    for (let i = 0; i < 12 && title.scrollHeight > available && size > MIN; i++) {
-      size = Math.max(MIN, Math.floor(size * (available / title.scrollHeight) * 10) / 10 - 0.2);
-      title.style.fontSize = `${size}px`;
+  /** Long titles stay on one line: the font shrinks (the line height does not); below 18px it ends with "…".
+      The size is worked out from BOTH the JP and EN titles of the room and the smaller one is used,
+      so switching languages never changes the title size. */
+  function fitTitle(layer) {
+    const t = layer && $(".hero-title", layer);
+    if (!t) return;
+    t.style.removeProperty("--fit-size");
+    const avail = t.clientWidth;
+    if (!avail) return;
+    const room = state.hero.slides[state.hero.index];
+    const shown = t.textContent;
+    const variants = room ? [room.titleJp || room.titleEn, room.titleEn || room.titleJp] : [shown];
+    let widest = 0;
+    for (const text of variants) {
+      t.textContent = text;
+      widest = Math.max(widest, t.scrollWidth);
     }
-    // Very long names on very small screens: two evenly balanced columns instead of one cut-off column
-    if (title.scrollHeight > available) {
-      title.classList.add("is-wrapped");
-      title.style.maxHeight = `${available}px`;
-    }
+    t.textContent = shown; // measured and restored before the browser paints
+    if (widest <= avail) return;
+    const base = parseFloat(getComputedStyle(t).fontSize);
+    const size = Math.max(18, Math.floor(((base * avail) / widest) * 10) / 10 - 0.2);
+    t.style.setProperty("--fit-size", `${size}px`);
   }
 
+  function refitHero() {
+    fitTitle($$("#heroText .hero-text-layer:not(.is-leave)").pop());
+  }
+
+  /** Replace the caption text. animate=true cross-fades old → new starting on this very frame. */
   function updateHeroText(animate = true) {
+    const room = state.hero.slides[state.hero.index];
+    const holder = $("#heroText");
+    const crossfade = animate && !reduceMotion.matches && holder.children.length > 0;
+    $$(".hero-text-layer", holder).forEach((old) => {
+      if (!crossfade) return old.remove();
+      if (old.classList.contains("is-leave")) return;
+      old.classList.remove("is-enter");
+      old.classList.add("is-leave");
+      old.setAttribute("aria-hidden", "true");
+      setTimeout(() => old.remove(), 700);
+    });
+    const layer = captionLayer(room);
+    if (crossfade) layer.classList.add("is-enter");
+    holder.appendChild(layer);
+    fitTitle(layer);
+
     const caption = $("#heroCaption");
-    const link = $("#heroLink");
-    const write = () => {
-      const room = state.hero.slides[state.hero.index];
-      const title = $("#heroTitle");
-      const stamp = $("#heroStamp");
-      const cta = $("#heroCta");
-      if (!room) {
-        title.innerHTML = titleMarkup(state.site.siteTitle || "dareka / gogh works");
-        stamp.textContent = "";
-        cta.hidden = true;
-        link.href = "#rooms";
-        delete link.dataset.room;
-        link.removeAttribute("aria-label");
-      } else {
-        const idx = state.rooms.indexOf(room);
-        title.innerHTML = titleMarkup(roomTitle(room));
-        stamp.textContent = roomStamp(room, idx);
-        cta.hidden = false;
-        link.href = `#room-${room.id}`;
-        link.dataset.room = room.id;
-        link.setAttribute("aria-label", `${roomTitle(room)} — ${L().viewDetails}`);
-      }
-      fitHeroTitle();
-      $("#heroCounter").textContent = state.hero.slides.length
-        ? `${pad2(state.hero.index + 1)} / ${pad2(state.hero.slides.length)}`
-        : "";
-      caption.classList.remove("is-changing");
-    };
-    if (animate && !reduceMotion.matches) {
-      caption.classList.add("is-changing");
-      setTimeout(write, 600);
+    $("#heroCta").hidden = !room;
+    if (room) {
+      caption.href = `#room-${room.id}`;
+      caption.dataset.room = room.id;
+      caption.setAttribute("aria-label", `${roomTitle(room)} — ${L().viewDetails}`);
     } else {
-      write();
+      caption.href = "#rooms";
+      delete caption.dataset.room;
+      caption.removeAttribute("aria-label");
     }
+    setCounter(animate);
   }
 
-  function goToSlide(i) {
+  /** "01 / 03": the current number cross-fades in place (old and new digits share one grid cell). */
+  function setCounter(animate) {
+    const n = state.hero.slides.length;
+    const box = $("#heroIndex");
+    $("#heroTotal").textContent = n ? ` / ${pad2(n)}` : "";
+    const next = document.createElement("span");
+    next.textContent = n ? pad2(state.hero.index + 1) : "";
+    if (animate && !reduceMotion.matches && box.children.length) {
+      $$("span", box).forEach((old) => {
+        if (old.classList.contains("is-leave")) return;
+        old.classList.remove("is-enter");
+        old.classList.add("is-leave");
+        setTimeout(() => old.remove(), 500);
+      });
+      next.classList.add("is-enter");
+    } else {
+      box.textContent = "";
+    }
+    box.appendChild(next);
+  }
+
+  function goToSlide(i, { announce = false } = {}) {
     const n = state.hero.slides.length;
     if (n < 2) return;
     state.hero.index = (i + n) % n;
+    // Everything below happens in one frame: slide fade, zoom, caption, number, progress bar.
     $$(".hero-slide").forEach((el, k) => {
       const active = k === state.hero.index;
       const wasActive = el.classList.contains("is-active");
@@ -568,15 +586,40 @@
       else if (wasActive) stopZoomLater(el);
     });
     updateHeroText(true);
-    restartProgress();
+    resetProgress();
+    if (announce) $("#heroStatus").textContent = `${state.hero.index + 1} / ${n}`;
   }
 
-  function restartProgress() {
-    const bar = $("#heroProgress");
-    bar.classList.remove("is-running");
-    if (state.hero.slides.length < 2) return;
-    void bar.offsetWidth; // restart CSS animation
-    bar.classList.add("is-running");
+  /* ---- Progress ----------------------------------------------------------------
+     One requestAnimationFrame loop draws the bar. On the frame the bar reaches 100%,
+     the same loop switches the slide — there is no gap between "bar full" and "next". */
+  const progress = { elapsed: 0, last: 0, raf: 0 };
+
+  function tick(now) {
+    progress.raf = 0;
+    if (heroEl().classList.contains("is-paused") || state.hero.slides.length < 2) {
+      progress.last = 0;
+      return;
+    }
+    if (progress.last) progress.elapsed += Math.min(100, now - progress.last);
+    progress.last = now;
+    if (progress.elapsed >= SLIDE_MS) {
+      goToSlide(state.hero.index + 1);
+    } else {
+      $("#heroProgress").style.transform = `scaleX(${(progress.elapsed / SLIDE_MS).toFixed(4)})`;
+    }
+    progress.raf = requestAnimationFrame(tick);
+  }
+
+  function resetProgress() {
+    progress.elapsed = 0;
+    $("#heroProgress").style.transform = "scaleX(0)";
+  }
+
+  function runProgress() {
+    if (progress.raf || heroEl().classList.contains("is-paused") || state.hero.slides.length < 2) return;
+    progress.last = 0;
+    progress.raf = requestAnimationFrame(tick);
   }
 
   function updatePauseState() {
@@ -584,6 +627,7 @@
       state.hero.userPaused || !state.hero.visible || document.hidden || $("#roomDialog").open || $("#menu").open;
     heroEl().classList.toggle("is-paused", paused);
     updatePauseButton();
+    runProgress();
   }
 
   function updatePauseButton() {
@@ -594,14 +638,13 @@
   }
 
   function bindHero() {
-    $("#heroProgress").addEventListener("animationend", () => goToSlide(state.hero.index + 1));
-    $("#heroPrev").addEventListener("click", () => goToSlide(state.hero.index - 1));
-    $("#heroNext").addEventListener("click", () => goToSlide(state.hero.index + 1));
+    $("#heroPrev").addEventListener("click", () => goToSlide(state.hero.index - 1, { announce: true }));
+    $("#heroNext").addEventListener("click", () => goToSlide(state.hero.index + 1, { announce: true }));
     $("#heroPause").addEventListener("click", () => {
       state.hero.userPaused = !state.hero.userPaused;
       updatePauseState();
     });
-    $("#heroLink").addEventListener("click", (e) => {
+    $("#heroCaption").addEventListener("click", (e) => {
       const id = e.currentTarget.dataset.room;
       if (!id || !state.hero.slides.length) return;
       e.preventDefault();
@@ -619,7 +662,7 @@
     hero.addEventListener("touchend", (e) => {
       const dx = e.changedTouches[0].clientX - sx;
       const dy = e.changedTouches[0].clientY - sy;
-      if (Math.abs(dx) > 50 && Math.abs(dy) < 60) goToSlide(state.hero.index + (dx < 0 ? 1 : -1));
+      if (Math.abs(dx) > 50 && Math.abs(dy) < 60) goToSlide(state.hero.index + (dx < 0 ? 1 : -1), { announce: true });
     }, { passive: true });
 
     if ("IntersectionObserver" in window) {
@@ -1212,9 +1255,9 @@
     let resizeTimer = 0;
     window.addEventListener("resize", () => {
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(fitHeroTitle, 120);
+      resizeTimer = setTimeout(refitHero, 120);
     });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitHeroTitle);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(refitHero);
     onScroll();
 
     // Shared link to a room: https://…/#room-room-id

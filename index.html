@@ -93,31 +93,32 @@
       <div class="hero-stage" id="heroStage"></div>
       <div class="hero-shade" aria-hidden="true"></div>
 
-      <div class="hero-caption" id="heroCaption">
-        <a class="hero-link" id="heroLink" href="#rooms">
-          <span class="hero-title" id="heroTitle"></span>
-          <span class="hero-meta">
-            <span class="hero-stamp" id="heroStamp"></span>
-            <span class="hero-cta" id="heroCta"><span data-i18n="viewDetails">詳細を見る</span><span class="cta-line" aria-hidden="true"></span></span>
+      <!-- Bottom row: controls (left) and caption (right) share one baseline -->
+      <div class="hero-bar">
+        <div class="hero-controls" id="heroControls">
+          <span class="visually-hidden" id="heroStatus" aria-live="polite"></span>
+          <span class="hero-counter" aria-hidden="true">
+            <span class="hero-index" id="heroIndex"></span><span class="hero-total" id="heroTotal"></span>
           </span>
-        </a>
-      </div>
+          <span class="hero-progress" aria-hidden="true"><span id="heroProgress"></span></span>
+          <button type="button" class="icon-button" id="heroPause" aria-pressed="false">
+            <span class="icon-pause" aria-hidden="true"></span>
+            <span class="visually-hidden" data-i18n="pause">スライドを一時停止</span>
+          </button>
+          <button type="button" class="icon-button" id="heroPrev">
+            <span class="icon-arrow icon-arrow--prev" aria-hidden="true"></span>
+            <span class="visually-hidden" data-i18n="prevSlide">前のスライド</span>
+          </button>
+          <button type="button" class="icon-button" id="heroNext">
+            <span class="icon-arrow" aria-hidden="true"></span>
+            <span class="visually-hidden" data-i18n="nextSlide">次のスライド</span>
+          </button>
+        </div>
 
-      <div class="hero-controls" id="heroControls">
-        <span class="hero-counter" id="heroCounter" aria-live="polite"></span>
-        <span class="hero-progress" aria-hidden="true"><span id="heroProgress"></span></span>
-        <button type="button" class="icon-button" id="heroPause" aria-pressed="false">
-          <span class="icon-pause" aria-hidden="true"></span>
-          <span class="visually-hidden" data-i18n="pause">スライドを一時停止</span>
-        </button>
-        <button type="button" class="icon-button" id="heroPrev">
-          <span class="icon-arrow icon-arrow--prev" aria-hidden="true"></span>
-          <span class="visually-hidden" data-i18n="prevSlide">前のスライド</span>
-        </button>
-        <button type="button" class="icon-button" id="heroNext">
-          <span class="icon-arrow" aria-hidden="true"></span>
-          <span class="visually-hidden" data-i18n="nextSlide">次のスライド</span>
-        </button>
+        <a class="hero-caption" id="heroCaption" href="#rooms">
+          <span class="hero-text" id="heroText"></span>
+          <span class="hero-cta" id="heroCta"><span data-i18n="viewDetails">詳細を見る</span><span class="cta-line" aria-hidden="true"></span></span>
+        </a>
       </div>
 
       <span class="scroll-cue" aria-hidden="true"></span>
