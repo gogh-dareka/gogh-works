@@ -116,6 +116,10 @@
   const LANG_KEY = "gogh-works-lang";
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  // Phones and tablets: the browser scrolls on its own thread and its toolbars resize the
+  // viewport mid-scroll, so photos moved from script would lag a frame and jump. No parallax there.
+  const touchScreen = window.matchMedia("(hover: none) and (pointer: coarse)");
+  const parallaxOff = () => reduceMotion.matches || touchScreen.matches;
 
   const state = {
     lang: "jp",
@@ -472,22 +476,30 @@
     return best;
   }
 
-  /** Each caption / project text block reserves the height of its longer language,
-      so switching JP / EN never moves the photos below it. Measured synchronously
-      (both languages are laid out and restored before the browser paints). */
+  /** Every text block whose length differs between JP and EN reserves the height of its
+      longer language, so switching never changes the page height: nothing below it moves,
+      and nothing jumps when the switch happens at the very bottom of the page.
+      Measured synchronously (both languages are laid out and restored before the browser paints). */
+  const LOCKED_TEXT = ".intro-text, .section-head, .room-caption, .project-featured-body, .project-row, .profile-head, .profile-text, .footer-note";
+
+  function applyLangText() {
+    applyStaticText();
+    updateRoomsText();
+    updateProjectsText();
+  }
+
   function lockTextHeights() {
-    const targets = $$(".room-caption, .project-featured-body, .project-row");
+    const targets = $$(LOCKED_TEXT);
     if (!targets.length) return;
     targets.forEach((el) => (el.style.minHeight = ""));
-    const own = targets.map((el) => el.offsetHeight);
+    const height = (el) => Math.ceil(el.getBoundingClientRect().height); // whole pixels: no sub-pixel drift between languages
+    const own = targets.map(height);
     const current = state.lang;
     state.lang = current === "jp" ? "en" : "jp";
-    updateRoomsText();
-    updateProjectsText();
-    const other = targets.map((el) => el.offsetHeight);
+    applyLangText();
+    const other = targets.map(height);
     state.lang = current;
-    updateRoomsText();
-    updateProjectsText();
+    applyLangText();
     targets.forEach((el, i) => (el.style.minHeight = `${Math.max(own[i], other[i])}px`));
   }
 
@@ -1721,7 +1733,7 @@
      Positions are measured once (and again only when the layout really changes), so a
      scroll frame does nothing but a few additions and, only when a value changed, a
      transform write. Parallax runs only for photos that are currently on screen. */
-  const scrollCache = { heroH: 0, projectsTop: 0, headerH: 0, items: new Map(), live: new Set(), heroShift: null, solid: null, dark: null };
+  const scrollCache = { heroH: 0, projectsTop: 0, headerH: 0, vh: 0, items: new Map(), live: new Set(), heroShift: null, solid: null, dark: null };
   let ticking = false;
   let measureQueued = false;
 
@@ -1730,6 +1742,7 @@
     const y = window.scrollY;
     scrollCache.heroH = heroEl().offsetHeight;
     scrollCache.headerH = $("#siteHeader").offsetHeight;
+    scrollCache.vh = window.innerHeight;
     scrollCache.projectsTop = $("#projects").getBoundingClientRect().top + y;
     scrollCache.items.forEach((item) => {
       const r = item.fig.getBoundingClientRect();
@@ -1750,7 +1763,13 @@
     scrollCache.items.clear();
     scrollCache.live.clear();
     if (parallaxIO) parallaxIO.disconnect();
-    if (reduceMotion.matches) return;
+    state.parallaxEls.forEach((el) => {
+      el.classList.remove("is-live");
+      el.style.transform = "";
+    });
+    $("#heroStage").style.transform = "";
+    scrollCache.heroShift = null;
+    if (parallaxOff()) return;
     state.parallaxEls.forEach((el) => scrollCache.items.set(el.parentElement, { el, fig: el.parentElement, top: 0, h: 0, last: null }));
     if (!("IntersectionObserver" in window)) {
       scrollCache.items.forEach((item) => scrollCache.live.add(item));
@@ -1784,7 +1803,7 @@
       ticking = false;
       const c = scrollCache;
       const y = window.scrollY;
-      const vh = window.innerHeight;
+      const vh = c.vh; // measured with the layout, not read per frame
 
       const solid = y > c.heroH - c.headerH;
       const dark = y + c.headerH + 1 >= c.projectsTop;
@@ -1795,7 +1814,7 @@
         c.solid = solid;
         c.dark = dark;
       }
-      if (reduceMotion.matches) return;
+      if (parallaxOff()) return;
 
       if (y < c.heroH) {
         const shift = Math.round(y * 0.22 * 2) / 2;
@@ -1851,18 +1870,26 @@
     bindMenu();
     bindJumps();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", queueMeasure, { passive: true });
-    // Fonts, images and language changes can move things: re-measure only then
-    if ("ResizeObserver" in window) new ResizeObserver(queueMeasure).observe(document.body);
+    // Mobile toolbars change only the height while scrolling. That needs a cheap re-measure,
+    // never the text re-layout below, which runs only when the width really changes.
+    let lastWidth = window.innerWidth;
     let resizeTimer = 0;
     window.addEventListener("resize", () => {
+      if (!parallaxOff()) queueMeasure();
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
+        if ($("#roomDialog").open) sizeDialogPanel();
+        if (window.innerWidth === lastWidth) return;
+        lastWidth = window.innerWidth;
         refitHero();
         lockTextHeights();
-        if ($("#roomDialog").open) sizeDialogPanel();
+        queueMeasure();
       }, 120);
-    });
+    }, { passive: true });
+    // Fonts, images and language changes can move things: re-measure only then
+    if ("ResizeObserver" in window) new ResizeObserver(queueMeasure).observe(document.body);
+    const onMotionPref = () => setupParallax();
+    [reduceMotion, touchScreen].forEach((mq) => mq.addEventListener && mq.addEventListener("change", onMotionPref));
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { refitHero(); lockTextHeights(); queueMeasure(); });
     measureScroll();
 

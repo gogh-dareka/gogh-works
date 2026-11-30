@@ -256,7 +256,7 @@ a { color: inherit; text-decoration: none; }
 }
 .menu-head { height: var(--header-h); display: flex; align-items: center; justify-content: space-between; }
 .menu-head .icon-button { margin-right: -12px; }
-.menu-list { margin-top: 10vh; display: flex; flex-direction: column; gap: 6px; }
+.menu-list { margin-top: 10vh; margin-top: 10svh; display: flex; flex-direction: column; gap: 6px; }
 .menu-list a {
   display: flex;
   align-items: baseline;
@@ -820,7 +820,7 @@ html[lang="en"] :is(.section-title, .room-name, .dialog-title, .project-row-titl
   background: var(--night-raised);
 }
 .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.profile-label { font-size: 12.5px; letter-spacing: 0.1em; color: var(--moon-soft); margin-bottom: 10px; }
+.profile-label { font-size: 12.5px; letter-spacing: 0.1em; color: var(--moon-soft); margin-bottom: 10px; line-height: 24px; }
 .profile-name {
   margin: 0;
   font-family: var(--display);
