@@ -186,13 +186,8 @@ a { color: inherit; text-decoration: none; }
   color: #fff;
   transition: background-color 0.6s var(--ease-soft), color 0.6s var(--ease-soft);
 }
-.site-header.is-solid {
-  background: rgba(245, 246, 248, 0.9);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-  color: var(--ink);
-}
-.site-header.is-solid.is-dark { background: rgba(19, 26, 36, 0.9); color: var(--moon); }
+.site-header.is-solid { background: rgba(245, 246, 248, 0.96); color: var(--ink); }
+.site-header.is-solid.is-dark { background: rgba(19, 26, 36, 0.96); color: var(--moon); }
 
 .brand { display: inline-flex; align-items: baseline; gap: 12px; justify-self: start; padding: 8px 0; }
 .brand-name {
@@ -291,7 +286,8 @@ a { color: inherit; text-decoration: none; }
   color: #fff;
 }
 
-.hero-stage { position: absolute; inset: 0; will-change: transform; }
+.hero-stage { position: absolute; inset: 0; }
+.hero:not(.is-offscreen) .hero-stage { will-change: transform; }
 
 .hero-slide {
   position: absolute;
@@ -390,6 +386,7 @@ a { color: inherit; text-decoration: none; }
 .hero-title {
   --title-size: clamp(26px, 2.3vw, 34px);
   display: block;
+  min-width: 0;
   height: calc(var(--title-size) * 1.45);
   font-family: var(--mincho);
   font-weight: 400;
@@ -400,6 +397,27 @@ a { color: inherit; text-decoration: none; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Title rules (set from JS, shared by JP and EN of the same room):
+   1. one line at the base size
+   2. one line, shrunk down to 72% of the base size
+   3. two balanced lines at that minimum size (block grows upward; bottom row never moves)
+   4. still too long: two lines, ending with "…" — full title in the tooltip */
+.hero-title.is-two {
+  height: auto;
+  line-height: 1.32;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  white-space: normal;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  padding-block: 0.12em;
+}
+.hero-title.is-measuring { -webkit-line-clamp: unset; line-clamp: none; display: block; }
+.hero-text-layer { align-self: end; }
 .hero-summary {
   display: block;
   height: 24px;
@@ -492,6 +510,7 @@ a { color: inherit; text-decoration: none; }
   background: rgba(255, 255, 255, 0.5);
   animation: cue 2.8s var(--ease-soft) infinite;
 }
+.hero.is-paused .scroll-cue::after { animation-play-state: paused; }
 @keyframes cue {
   0% { transform: translateY(-100%); }
   55%, 100% { transform: translateY(100%); }
@@ -572,7 +591,8 @@ a { color: inherit; text-decoration: none; }
 .room-link:focus-visible { outline: none; }
 
 .room-figure { position: relative; overflow: hidden; background: var(--paper-deep); grid-row: 1; }
-.room-parallax { position: absolute; inset: -6% 0; will-change: transform; }
+.room-parallax { position: absolute; inset: -6% 0; }
+.room-parallax.is-live { will-change: transform; }
 .room-scale { position: absolute; inset: 0; transform-origin: 50% 60%; }
 .room-scale img, .room-scale .ph { width: 100%; height: 100%; object-fit: cover; }
 
@@ -616,11 +636,11 @@ a { color: inherit; text-decoration: none; }
 
 /* p0 — wide landscape left, caption low right */
 .room--p0 .room-figure { grid-column: 1 / 9; aspect-ratio: 3 / 2; }
-.room--p0 .room-caption { grid-column: 10 / 13; align-self: end; }
+.room--p0 .room-caption { grid-column: 10 / 13; align-self: end; margin-bottom: 2%; }
 
 /* p1 — portrait right, caption high left */
 .room--p1 .room-figure { grid-column: 7 / 12; aspect-ratio: 4 / 5; }
-.room--p1 .room-caption { grid-column: 2 / 6; align-self: start; margin-top: 16%; }
+.room--p1 .room-caption { grid-column: 2 / 6; align-self: end; margin-bottom: 9%; }
 
 /* p2 — 16:9 slightly right, caption below */
 .room--p2 .room-figure { grid-column: 3 / 12; aspect-ratio: 16 / 9; }
@@ -628,7 +648,7 @@ a { color: inherit; text-decoration: none; }
 
 /* p3 — small square left, caption centred right */
 .room--p3 .room-figure { grid-column: 1 / 6; aspect-ratio: 1 / 1; }
-.room--p3 .room-caption { grid-column: 7 / 11; align-self: center; }
+.room--p3 .room-caption { grid-column: 7 / 11; align-self: end; margin-bottom: 7%; }
 
 /* p4 — full-width panorama, caption below right */
 .room--p4 .room-figure { grid-column: 1 / 13; aspect-ratio: 21 / 9; }
@@ -637,10 +657,12 @@ a { color: inherit; text-decoration: none; }
 /* Reveal (JS + motion only) */
 .js .room .room-figure { clip-path: inset(100% 0 0 0); transition: clip-path 1.5s var(--ease); }
 .js .room .room-scale { transform: scale(1.1); transition: transform 2s var(--ease); }
-.js .room .room-caption { opacity: 0; transition: opacity 1.2s var(--ease-soft) 0.4s; }
+.js .room .room-caption { opacity: 0; transform: translateY(12px); transition: opacity 1s var(--ease-soft), transform 1.2s var(--ease); }
 .js .room.is-in .room-figure { clip-path: inset(0 0 0 0); }
 .js .room.is-in .room-scale { transform: scale(1); }
-.js .room.is-in .room-caption { opacity: 1; }
+.js .room .room-caption.is-shown { opacity: 1; transform: none; }
+/* After the reveal, drop the clip so the browser no longer has to clip the photo layer */
+.js .room.is-settled .room-figure { clip-path: none; transition: none; }
 
 /* Images fade in once decoded */
 .js img[data-fade] { opacity: 0; transition: opacity 0.9s var(--ease-soft); }
@@ -1262,7 +1284,7 @@ dialog { color: inherit; }
   .scroll-cue { display: none; }
   .js .room .room-figure { clip-path: none; }
   .js .room .room-scale { transform: none; }
-  .js .room .room-caption { opacity: 1; }
+  .js .room .room-caption { opacity: 1; transform: none; }
   .hero-stage, .room-parallax { transform: none !important; }
 }
 
@@ -1275,3 +1297,6 @@ dialog { color: inherit; }
   line-break: strict;
 }
 html[lang="ja"] :is(.intro-text, .room-summary, .project-desc, .profile-text, .dialog-desc, .room-name, .dialog-title, .project-row-title) { word-break: auto-phrase; }
+
+/* Long names in the list, detail view and tools: balanced lines, no overflow from very long words */
+.room-name, .dialog-title, .project-row-title, .project-featured-title { text-wrap: balance; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }

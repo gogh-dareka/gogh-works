@@ -35,7 +35,7 @@ content:
             default: true
           - name: titleJp
             label: 部屋名（日本語）
-            description: 英字と日本語が混ざっていても大丈夫です（例：Molentje 風車カフェ）。トップでは1行で表示し、長い場合は自動で文字が小さくなります。
+            description: 英字と日本語が混ざっていても大丈夫です（例：Molentje 風車カフェ）。トップでは1行が基本で、長い場合は文字が小さくなり、さらに長ければ2行に折り返します（2行に収まらない分は「…」）。
             type: string
             required: true
           - name: titleEn

@@ -491,28 +491,57 @@
     return layer;
   }
 
-  /** Long titles stay on one line: the font shrinks (the line height does not); below 18px it ends with "…".
-      The size is worked out from BOTH the JP and EN titles of the room and the smaller one is used,
-      so switching languages never changes the title size. */
+  /** Title rules — decided from BOTH the JP and EN title of the room, so switching language never
+      changes the size or the number of lines:
+        1. one line at the base size
+        2. one line, shrunk down to 72% of the base size (never below 18px)
+        3. two balanced lines, from that size down to 18px (16px on phones) if needed (long English words are
+           hyphenated; the block grows upward; the bottom row never moves)
+        4. still too long: two lines ending with "…" (the full title is in the tooltip) */
   function fitTitle(layer) {
     const t = layer && $(".hero-title", layer);
     if (!t) return;
+    t.classList.remove("is-two");
     t.style.removeProperty("--fit-size");
     const avail = t.clientWidth;
     if (!avail) return;
     const room = state.hero.slides[state.hero.index];
     const shown = t.textContent;
     const variants = room ? [room.titleJp || room.titleEn, room.titleEn || room.titleJp] : [shown];
-    let widest = 0;
-    for (const text of variants) {
+    const widthOf = (text) => {
       t.textContent = text;
-      widest = Math.max(widest, t.scrollWidth);
-    }
+      return t.scrollWidth;
+    };
+    const widest = Math.max(...variants.map(widthOf));
     t.textContent = shown; // measured and restored before the browser paints
-    if (widest <= avail) return;
+    if (widest <= avail) return; // rule 1
+
     const base = parseFloat(getComputedStyle(t).fontSize);
-    const size = Math.max(18, Math.floor(((base * avail) / widest) * 10) / 10 - 0.2);
+    const min = Math.max(18, Math.round(base * 0.72 * 10) / 10);
+    const shrunk = Math.floor(((base * avail) / widest) * 10) / 10 - 0.2;
+    if (shrunk >= min) {
+      t.style.setProperty("--fit-size", `${shrunk}px`); // rule 2
+      return;
+    }
+    // rules 3–4: two balanced lines. Start at the minimum size; if either language still needs a
+    // third line, step down (never below 18px). Anything left over is clamped with "…".
+    const FLOOR = window.innerWidth <= 600 ? 16 : 18; // phones may go a little smaller to keep the whole name
+    let size = min;
+    t.classList.add("is-two", "is-measuring");
+    const fitsTwoLines = () =>
+      variants.every((text) => {
+        t.textContent = text;
+        const cs = getComputedStyle(t);
+        const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+        return t.scrollHeight <= parseFloat(cs.lineHeight) * 2 + pad + 1;
+      });
     t.style.setProperty("--fit-size", `${size}px`);
+    while (!fitsTwoLines() && size > FLOOR) {
+      size = Math.max(FLOOR, Math.round((size - 1) * 10) / 10);
+      t.style.setProperty("--fit-size", `${size}px`);
+    }
+    t.textContent = shown;
+    t.classList.remove("is-measuring");
   }
 
   function refitHero() {
@@ -668,6 +697,7 @@
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(([entry]) => {
         state.hero.visible = entry.isIntersecting;
+        hero.classList.toggle("is-offscreen", !entry.isIntersecting);
         updatePauseState();
       }, { threshold: 0.15 }).observe(hero);
     }
@@ -688,7 +718,7 @@
       .map((room, idx) => {
         const title = roomTitle(room);
         const summary = pick(room, "summary");
-        const seen = state.revealed.has(room.id) ? " is-in" : "";
+        const seen = state.revealed.has(room.id) ? " is-in is-settled" : "";
         return `
         <article class="room room--p${idx % PATTERNS}${seen}" data-id="${esc(room.id)}">
           <a class="room-link" href="#room-${esc(room.id)}" data-room="${esc(room.id)}">
@@ -709,15 +739,23 @@
     markLoaded(list);
     observeRooms();
     state.parallaxEls = $$(".room-parallax", list);
-    onScroll();
+    setupParallax();
   }
 
+  /** Photo reveal is triggered by the room; its caption fades in separately when the caption
+      itself scrolls into the lower-middle of the screen, so the eye never has to go back up. */
   function observeRooms() {
     const rooms = $$(".room", $("#roomsList"));
+    const reveal = (room) => {
+      room.classList.add("is-in");
+      state.revealed.add(room.dataset.id);
+      // the clip is only needed during the reveal
+      setTimeout(() => room.classList.add("is-settled"), 1600);
+    };
     if (!("IntersectionObserver" in window) || reduceMotion.matches) {
       rooms.forEach((el) => {
-        el.classList.add("is-in");
-        state.revealed.add(el.dataset.id);
+        reveal(el);
+        $(".room-caption", el).classList.add("is-shown");
       });
       return;
     }
@@ -726,16 +764,33 @@
         (entries) => {
           entries.forEach((entry) => {
             if (!entry.isIntersecting) return;
-            entry.target.classList.add("is-in");
-            state.revealed.add(entry.target.dataset.id);
+            reveal(entry.target);
             state.io.unobserve(entry.target);
           });
         },
-        { threshold: 0.18, rootMargin: "0px 0px -6% 0px" }
+        { threshold: 0.12, rootMargin: "0px 0px -4% 0px" }
+      );
+      state.captionIO = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            entry.target.classList.add("is-shown");
+            state.captionIO.unobserve(entry.target);
+          });
+        },
+        { threshold: 0.35, rootMargin: "0px 0px -10% 0px" }
       );
     }
     state.io.disconnect();
-    rooms.filter((el) => !el.classList.contains("is-in")).forEach((el) => state.io.observe(el));
+    state.captionIO.disconnect();
+    rooms.forEach((el) => {
+      const caption = $(".room-caption", el);
+      if (el.classList.contains("is-in")) caption.classList.add("is-shown");
+      else {
+        state.io.observe(el);
+        state.captionIO.observe(caption);
+      }
+    });
   }
 
   /* ------------------------------------------------------------------------
@@ -966,12 +1021,43 @@
     if ($("#lightbox").open) renderLightbox();
   }
 
-  function stepRoom(delta) {
+  /** Previous / next room inside the detail view: the current content slides out a few pixels
+      and fades (180ms), the panel returns to the top, and the next room fades in from the other side. */
+  let stepping = false;
+  async function stepRoom(delta) {
     const next = state.rooms[state.dialog.index + delta];
-    if (!next) return;
+    if (!next || stepping) return;
+    stepping = true;
+    const parts = [$(".dialog-media"), $(".dialog-info"), $("#dialogStamp")];
+    const animate = !reduceMotion.matches && typeof Element.prototype.animate === "function";
+    const dx = 14 * delta;
+    if (animate) {
+      await Promise.all(
+        parts.map((el) =>
+          el.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateX(${-dx}px)` }], {
+            duration: 180,
+            easing: "cubic-bezier(0.4, 0, 1, 1)",
+            fill: "forwards"
+          }).finished.catch(() => {})
+        )
+      );
+    }
     history.replaceState(state.dialog.pushed ? { room: next.id } : null, "", `#room-${next.id}`);
     state.dialog.imageIndex = 0;
     openRoom(next.id);
+    if (animate) {
+      parts.forEach((el) => {
+        el.getAnimations().forEach((a) => a.cancel());
+        el.animate([{ opacity: 0, transform: `translateX(${dx}px)` }, { opacity: 1, transform: "none" }], {
+          duration: 420,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)"
+        });
+      });
+    }
+    // keep keyboard users on the same control (it may have just been hidden at the first/last room)
+    const btn = delta > 0 ? $("#dialogNext") : $("#dialogPrev");
+    (btn.hidden ? (delta > 0 ? $("#dialogPrev") : $("#dialogNext")) : btn).focus({ preventScroll: true });
+    stepping = false;
   }
 
   /* Lightbox */
@@ -1192,30 +1278,98 @@
     );
   }
 
+  /* ---- Scroll ------------------------------------------------------------------
+     Positions are measured once (and again only when the layout really changes), so a
+     scroll frame does nothing but a few additions and, only when a value changed, a
+     transform write. Parallax runs only for photos that are currently on screen. */
+  const scrollCache = { heroH: 0, projectsTop: 0, headerH: 0, items: new Map(), live: new Set(), heroShift: null, solid: null, dark: null };
   let ticking = false;
+  let measureQueued = false;
+
+  function measureScroll() {
+    measureQueued = false;
+    const y = window.scrollY;
+    scrollCache.heroH = heroEl().offsetHeight;
+    scrollCache.headerH = $("#siteHeader").offsetHeight;
+    scrollCache.projectsTop = $("#projects").getBoundingClientRect().top + y;
+    scrollCache.items.forEach((item) => {
+      const r = item.fig.getBoundingClientRect();
+      item.top = r.top + y;
+      item.h = r.height;
+    });
+    onScroll();
+  }
+
+  function queueMeasure() {
+    if (measureQueued) return;
+    measureQueued = true;
+    requestAnimationFrame(measureScroll);
+  }
+
+  let parallaxIO = null;
+  function setupParallax() {
+    scrollCache.items.clear();
+    scrollCache.live.clear();
+    if (parallaxIO) parallaxIO.disconnect();
+    if (reduceMotion.matches) return;
+    state.parallaxEls.forEach((el) => scrollCache.items.set(el.parentElement, { el, fig: el.parentElement, top: 0, h: 0, last: null }));
+    if (!("IntersectionObserver" in window)) {
+      scrollCache.items.forEach((item) => scrollCache.live.add(item));
+    } else {
+      parallaxIO = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            const item = scrollCache.items.get(entry.target);
+            if (!item) return;
+            if (entry.isIntersecting) scrollCache.live.add(item);
+            else scrollCache.live.delete(item);
+            item.el.classList.toggle("is-live", entry.isIntersecting);
+          });
+        },
+        { rootMargin: "80px 0px" }
+      );
+      scrollCache.items.forEach((item) => parallaxIO.observe(item.fig));
+    }
+    queueMeasure();
+  }
+
   function onScroll() {
     if (ticking) return;
     ticking = true;
     requestAnimationFrame(() => {
       ticking = false;
-      const header = $("#siteHeader");
-      const hero = heroEl();
+      const c = scrollCache;
       const y = window.scrollY;
       const vh = window.innerHeight;
-      const headerH = header.offsetHeight;
-      header.classList.toggle("is-solid", y > hero.offsetHeight - headerH);
-      header.classList.toggle("is-dark", $("#projects").getBoundingClientRect().top <= headerH + 1);
 
-      if (reduceMotion.matches) return;
-      if (y < hero.offsetHeight) $("#heroStage").style.transform = `translate3d(0, ${(y * 0.22).toFixed(1)}px, 0)`;
-
-      for (const el of state.parallaxEls) {
-        const fig = el.parentElement;
-        const r = fig.getBoundingClientRect();
-        if (r.bottom < -50 || r.top > vh + 50) continue;
-        const progress = Math.max(-1, Math.min(1, (r.top + r.height / 2 - vh / 2) / (vh / 2 + r.height / 2)));
-        el.style.transform = `translate3d(0, ${(progress * r.height * 0.06).toFixed(1)}px, 0)`;
+      const solid = y > c.heroH - c.headerH;
+      const dark = y + c.headerH + 1 >= c.projectsTop;
+      if (solid !== c.solid || dark !== c.dark) {
+        const header = $("#siteHeader");
+        header.classList.toggle("is-solid", solid);
+        header.classList.toggle("is-dark", dark);
+        c.solid = solid;
+        c.dark = dark;
       }
+      if (reduceMotion.matches) return;
+
+      if (y < c.heroH) {
+        const shift = Math.round(y * 0.22 * 2) / 2;
+        if (shift !== c.heroShift) {
+          $("#heroStage").style.transform = `translate3d(0, ${shift}px, 0)`;
+          c.heroShift = shift;
+        }
+      }
+      c.live.forEach((item) => {
+        if (!item.h) return;
+        const centre = item.top - y + item.h / 2;
+        const progress = Math.max(-1, Math.min(1, (centre - vh / 2) / (vh / 2 + item.h / 2)));
+        const shift = Math.round(progress * item.h * 0.06 * 2) / 2; // half-pixel steps: skip no-op writes
+        if (shift !== item.last) {
+          item.el.style.transform = `translate3d(0, ${shift}px, 0)`;
+          item.last = shift;
+        }
+      });
     });
   }
 
@@ -1251,14 +1405,16 @@
     bindDialogs();
     bindMenu();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
+    window.addEventListener("resize", queueMeasure, { passive: true });
+    // Fonts, images and language changes can move things: re-measure only then
+    if ("ResizeObserver" in window) new ResizeObserver(queueMeasure).observe(document.body);
     let resizeTimer = 0;
     window.addEventListener("resize", () => {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(refitHero, 120);
     });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(refitHero);
-    onScroll();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { refitHero(); queueMeasure(); });
+    measureScroll();
 
     // Shared link to a room: https://…/#room-room-id
     const id = roomIdFromHash();
