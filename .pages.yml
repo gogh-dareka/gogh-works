@@ -1,0 +1,192 @@
+media:
+  input: assets/images
+  output: assets/images
+
+content:
+  - name: rooms
+    label: ルーム一覧 (Rooms)
+    type: file
+    path: data/rooms.json
+    fields:
+      - name: items
+        label: ルーム
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{fields.date} — {fields.titleJp}"
+        fields:
+          - name: id
+            label: 識別ID（半角英数字・ハイフン）
+            type: string
+            required: true
+          - name: showInHero
+            label: トップのスライドショーに表示する
+            type: boolean
+            default: true
+          - name: date
+            label: 公開年月（例：Feb 2026）
+            type: string
+            required: true
+          - name: titleJp
+            label: 部屋名（日本語）
+            type: string
+            required: true
+          - name: titleEn
+            label: 部屋名（英語）
+            type: string
+          - name: summaryJp
+            label: ひとこと紹介（日本語・トップ画面に表示）
+            type: string
+          - name: summaryEn
+            label: ひとこと紹介（英語・トップ画面に表示）
+            type: string
+          - name: descriptionJp
+            label: 詳しい説明（日本語・モーダル内に表示）
+            type: text
+          - name: descriptionEn
+            label: 詳しい説明（英語・モーダル内に表示）
+            type: text
+          - name: coverImage
+            label: メイン画像（トップ＆ヒーロー用）
+            type: image
+          - name: gallery
+            label: ギャラリー画像（詳細モーダル用・複数可）
+            type: image
+            list: true
+          - name: roomId
+            label: gogh ルームID（任意・コピーボタンが出ます）
+            type: string
+          - name: workshopId
+            label: Steam Workshop ID（任意）
+            type: string
+          - name: workshopUrl
+            label: Steam Workshop URL（任意）
+            type: string
+          - name: playlistUrl
+            label: BGMプレイリストURL（任意）
+            type: string
+          - name: specs
+            label: スペックタグ（例：Multi Room, Workshop, 7 Modules）
+            type: string
+            list: true
+          - name: tone
+            label: 画像未設定時の雰囲気カラー（night / dawn / breeze / mist）
+            type: select
+            options:
+              values:
+                - value: night
+                  label: Night（夜・天文台）
+                - value: breeze
+                  label: Breeze（風・カフェ）
+                - value: dawn
+                  label: Dawn（夜明け・パステル）
+                - value: mist
+                  label: Mist（霧・静か）
+            default: mist
+
+  - name: projects
+    label: ツール・企画 (Tools & Projects)
+    type: file
+    path: data/projects.json
+    fields:
+      - name: items
+        label: プロジェクト
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{fields.category} — {fields.titleJp}"
+        fields:
+          - name: id
+            label: 識別ID（半角英数字・ハイフン）
+            type: string
+            required: true
+          - name: featured
+            label: 特集枠として大きく表示する（最初の1件におすすめ）
+            type: boolean
+            default: false
+          - name: category
+            label: カテゴリ（例：Obsidian Plugin / Playlist / Notion）
+            type: string
+            required: true
+          - name: status
+            label: ステータス（例：v7.0 / Curated / Public）
+            type: string
+          - name: titleJp
+            label: タイトル（日本語）
+            type: string
+            required: true
+          - name: titleEn
+            label: タイトル（英語）
+            type: string
+          - name: summaryJp
+            label: 説明（日本語）
+            type: text
+          - name: summaryEn
+            label: 説明（英語）
+            type: text
+          - name: image
+            label: プレビュー画像（特集枠用・任意）
+            type: image
+          - name: url
+            label: リンクURL（任意）
+            type: string
+          - name: linkLabelJp
+            label: リンク文字（日本語・例：詳しく見る）
+            type: string
+            default: 詳しく見る
+          - name: linkLabelEn
+            label: リンク文字（英語・例：View Project）
+            type: string
+            default: View Project
+
+  - name: site
+    label: サイト全体・プロフィール (Site Info)
+    type: file
+    path: data/site.json
+    fields:
+      - name: siteTitle
+        label: サイトタイトル
+        type: string
+        required: true
+      - name: creatorName
+        label: 制作者名
+        type: string
+        required: true
+      - name: introJp
+        label: イントロの一言（日本語）
+        type: string
+      - name: introEn
+        label: イントロの一言（英語）
+        type: string
+      - name: aboutJp
+        label: プロフィール文（日本語）
+        type: text
+      - name: aboutEn
+        label: プロフィール文（英語）
+        type: text
+      - name: xHandle
+        label: X 表示名（例：@gogh_dareka）
+        type: string
+      - name: xUrl
+        label: X URL
+        type: string
+      - name: bskyHandle
+        label: Bluesky 表示名
+        type: string
+      - name: bskyUrl
+        label: Bluesky URL
+        type: string
+      - name: githubHandle
+        label: GitHub 表示名（任意）
+        type: string
+      - name: githubUrl
+        label: GitHub URL（任意）
+        type: string
+      - name: noteJp
+        label: フッター注記（日本語）
+        type: string
+      - name: noteEn
+        label: フッター注記（英語）
+        type: string
