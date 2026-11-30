@@ -423,7 +423,10 @@
     updateHeroText(false);
     updateRoomsText();
     updateProjectsText();
-    if ($("#roomDialog").open) renderDialog();
+    if ($("#roomDialog").open) {
+      renderDialog();
+      sizeDialogPanel();
+    }
     if ($("#lightbox").open) renderLightbox();
 
     if (anchor) {
@@ -1140,6 +1143,7 @@
     if (!dialog.open) {
       d.returnFocus = document.activeElement;
       dialog.showModal();
+      sizeDialogPanel();
       lockScroll(true);
       $("#dialogClose").focus();
       updatePauseState();
@@ -1161,15 +1165,7 @@
     const dialog = $("#roomDialog");
     if ($("#lightbox").open) $("#lightbox").close();
     if (!dialog.open) return;
-    if (ghost) {
-      ghost.remove();
-      ghost = null;
-    }
-    if (panelResize) {
-      panelResize.cancel();
-      panelResize = null;
-    }
-    $(".room-dialog-panel").style.height = "";
+    finishSwitch();
     dialog.close();
     lockScroll(false);
     state.dialog.pushed = false;
@@ -1178,17 +1174,23 @@
     updatePauseState();
   }
 
+  const imagesOf = (room) => [room.coverImage, ...room.gallery].filter((v, i, a) => v && a.indexOf(v) === i);
+
   function renderDialog() {
     const d = state.dialog;
     const room = state.rooms[d.index];
     if (!room) return;
+    d.images = imagesOf(room);
+    if (d.imageIndex >= d.images.length) d.imageIndex = 0;
+    renderDialogText(room, d.index);
+    renderDialogMedia();
+  }
+
+  /** Text side of the detail view (no images are touched). */
+  function renderDialogText(room, index) {
     const t = L();
     const title = roomTitle(room);
-
-    d.images = [room.coverImage, ...room.gallery].filter((v, i, a) => v && a.indexOf(v) === i);
-    if (d.imageIndex >= d.images.length) d.imageIndex = 0;
-
-    $("#dialogStamp").textContent = roomStamp(room, d.index);
+    $("#dialogStamp").textContent = roomStamp(room, index);
     $("#dialogTitle").textContent = title;
     const other = state.lang === "en" ? room.titleJp : room.titleEn;
     $("#dialogSubtitle").textContent = other && other !== title ? other : "";
@@ -1202,10 +1204,33 @@
     if (room.playlistUrl) rows.push(linkRow(t.playlist, room.playlistUrl));
     $("#dialogData").innerHTML = rows.join("");
 
-    $("#dialogPrev").hidden = d.index <= 0;
-    $("#dialogNext").hidden = d.index >= state.rooms.length - 1;
+    $("#dialogPrev").hidden = index <= 0;
+    $("#dialogNext").hidden = index >= state.rooms.length - 1;
+  }
 
-    renderDialogMedia();
+  /** PC: one shared panel height = the tallest room (text laid out for each room, no images loaded),
+      capped by the window. Every room then sits in the same frame, so switching never resizes it.
+      Phones / tablets use a full-screen sheet and need nothing. */
+  function sizeDialogPanel() {
+    const panel = $(".room-dialog-panel");
+    panel.style.height = "";
+    if (window.innerWidth <= 900 || !state.rooms.length) return;
+    const d = state.dialog;
+    const bar = $("#dialogGalleryBar");
+    const barHidden = bar.hidden;
+    panel.style.height = "auto";
+    panel.style.maxHeight = "none";
+    let tallest = 0;
+    state.rooms.forEach((room, i) => {
+      renderDialogText(room, i);
+      bar.hidden = imagesOf(room).length < 2;
+      tallest = Math.max(tallest, panel.offsetHeight);
+    });
+    // restore the room on screen
+    renderDialogText(state.rooms[d.index], d.index);
+    bar.hidden = barHidden;
+    panel.style.maxHeight = "";
+    panel.style.height = `${Math.min(tallest, window.innerHeight - 64)}px`;
   }
 
   function copyRow(label, value) {
@@ -1274,77 +1299,122 @@
     if ($("#lightbox").open) renderLightbox();
   }
 
-  /** Previous / next room inside the detail view: a quiet cross-dissolve in place.
-      A still copy of the current panel is laid exactly over the real one, the next room is
-      rendered underneath at full opacity, and only the copy fades out (420ms). Because the
-      new room is fully visible beneath, there is never an empty or white moment. */
-  const DISSOLVE_MS = 420;
-  const RESIZE_MS = 360;
-  let ghost = null;
-  let panelResize = null;
+  /** Previous / next room inside the detail view.
+      - The frame never changes size: on PC the panel has one fixed height for every room
+        (phones and tablets use a full-screen sheet), so nothing stretches or jumps.
+      - Photos dissolve into each other (photo over photo looks natural, 460ms).
+      - Text never overlaps: the old words fade out first (160ms), then the new words rise in
+        (300ms, lightly staggered). Old and new text are never visible at the same time.
+      - The "前のルーム / 次のルーム" buttons stay still, so the control you pressed doesn't flicker. */
+  const SWITCH = { out: 160, in: 300, photo: 460, stagger: 35 };
+  let switching = null;
+
+  function finishSwitch() {
+    if (!switching) return;
+    switching.parts.forEach((el) => el.remove());
+    switching.anims.forEach((a) => a.finish());
+    cancelAnimationFrame(switching.scrollRaf);
+    switching = null;
+  }
+
+  function stripIds(el) {
+    el.removeAttribute("id");
+    $$("[id]", el).forEach((x) => x.removeAttribute("id"));
+    el.setAttribute("aria-hidden", "true");
+    el.inert = true;
+    return el;
+  }
 
   function stepRoom(delta) {
     const next = state.rooms[state.dialog.index + delta];
     if (!next) return;
+    finishSwitch(); // a quick second click completes the previous switch at once
     const panel = $(".room-dialog-panel");
     const animate = !reduceMotion.matches && typeof Element.prototype.animate === "function";
 
-    if (ghost) ghost.remove(); // a quick second click: drop the previous copy at once
-    ghost = null;
-    if (panelResize) {
-      panelResize.cancel();
-      panelResize = null;
-    }
-    panel.style.height = "";
-    const oldH = panel.offsetHeight;
-    if (animate) {
-      const r = panel.getBoundingClientRect();
-      const copy = panel.cloneNode(true);
-      copy.classList.add("dialog-ghost");
-      copy.removeAttribute("id");
-      $$("[id]", copy).forEach((el) => el.removeAttribute("id"));
-      copy.setAttribute("aria-hidden", "true");
-      copy.inert = true;
-      Object.assign(copy.style, { top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px`, height: `${r.height}px` });
-      panel.parentElement.appendChild(copy);
-      copy.scrollTop = panel.scrollTop;
-      ghost = copy;
-    }
+    const go = () => {
+      history.replaceState(state.dialog.pushed ? { room: next.id } : null, "", `#room-${next.id}`);
+      state.dialog.imageIndex = 0;
+      openRoom(next.id);
+    };
+    if (!animate) return go();
 
-    history.replaceState(state.dialog.pushed ? { room: next.id } : null, "", `#room-${next.id}`);
-    state.dialog.imageIndex = 0;
-    openRoom(next.id);
-    // The new photo must not run its own fade-in (it would dip after the copy is gone)
-    if (ghost) {
-      const img = $(".dialog-figure-inner img", panel);
-      if (img) img.style.animation = "none";
-    }
-    // Keep the panel exactly where it was while the rooms dissolve; resize gently afterwards
-    const newH = panel.offsetHeight;
-    if (ghost && Math.abs(newH - oldH) > 1) panel.style.height = `${oldH}px`;
+    const sw = { parts: [], anims: [], scrollRaf: 0 };
+    switching = sw;
+    const pr = panel.getBoundingClientRect();
+    const fromScroll = panel.scrollTop;
 
-    if (ghost) {
-      const copy = ghost;
-      copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DISSOLVE_MS, easing: "cubic-bezier(0.33, 0, 0.2, 1)", fill: "forwards" })
-        .finished.catch(() => {})
-        .then(() => {
-          copy.remove();
-          if (ghost !== copy) return;
-          ghost = null;
-          if (!panel.style.height) return;
-          panelResize = panel.animate([{ height: `${oldH}px` }, { height: `${newH}px` }], {
-            duration: RESIZE_MS,
-            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-            fill: "forwards"
-          });
-          panelResize.finished
-            .then(() => {
-              panel.style.height = "";
-              panelResize.cancel();
-              panelResize = null;
-            })
-            .catch(() => {});
-        });
+    // 1. Still copy of the old text, clipped to the panel, laid exactly over the old position
+    const textLayer = document.createElement("div");
+    textLayer.className = "dialog-text-ghost";
+    Object.assign(textLayer.style, { top: `${pr.top}px`, left: `${pr.left}px`, width: `${pr.width}px`, height: `${pr.height}px` });
+    ["#dialogStamp", ".dialog-info", "#dialogGalleryBar"].forEach((sel) => {
+      const el = $(sel, panel);
+      if (!el || el.hidden) return;
+      const r = el.getBoundingClientRect();
+      const copy = stripIds(el.cloneNode(true));
+      Object.assign(copy.style, {
+        position: "absolute", margin: "0", top: `${r.top - pr.top}px`, left: `${r.left - pr.left}px`,
+        width: `${r.width}px`, height: `${r.height}px`, minHeight: "0"
+      });
+      const pager = $(".dialog-pager", copy);
+      if (pager) pager.style.visibility = "hidden"; // the real buttons stay on screen
+      textLayer.appendChild(copy);
+    });
+    panel.parentElement.appendChild(textLayer);
+    sw.parts.push(textLayer);
+
+    // 2. Copy of the old photo inside the photo frame (moves with the panel)
+    const oldPhoto = stripIds($("#dialogVisual").cloneNode(true));
+    oldPhoto.classList.add("figure-ghost");
+    $("#dialogFigure").appendChild(oldPhoto);
+    sw.parts.push(oldPhoto);
+
+    // 3. Render the next room underneath (keep the scroll where it is for now)
+    go();
+    panel.scrollTop = fromScroll;
+    const img = $(".dialog-figure-inner img", panel);
+    if (img) img.style.animation = "none"; // the dissolve is the photo's entrance
+
+    // 4. New text: hidden until the old text is gone, then rises in (lightly staggered)
+    const incoming = [
+      $("#dialogStamp"),
+      ...$$(".dialog-info > :not(.dialog-pager)", panel).filter((el) => getComputedStyle(el).display !== "none"),
+      $("#dialogGalleryBar")
+    ].filter((el) => el && !el.hidden);
+    incoming.forEach((el, i) => {
+      sw.anims.push(
+        el.animate([{ opacity: 0, transform: "translate3d(0, 6px, 0)" }, { opacity: 1, transform: "none" }], {
+          duration: SWITCH.in,
+          delay: SWITCH.out + Math.min(i, 5) * SWITCH.stagger,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          fill: "backwards"
+        })
+      );
+    });
+
+    // 5. Old text fades out first; old photo dissolves over the new one
+    const textOut = textLayer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SWITCH.out, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" });
+    const photoOut = oldPhoto.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SWITCH.photo, easing: "cubic-bezier(0.33, 0, 0.2, 1)", fill: "forwards" });
+    sw.anims.push(textOut, photoOut);
+    textOut.finished.then(() => textLayer.remove()).catch(() => {});
+    photoOut.finished
+      .then(() => {
+        oldPhoto.remove();
+        if (switching === sw) switching = null;
+      })
+      .catch(() => {});
+
+    // 6. If the panel was scrolled (phones), glide back to the top while the text is invisible / rising
+    if (fromScroll > 0) {
+      const t0 = performance.now();
+      const ease = cubicBezier([0.33, 0, 0.2, 1]);
+      const glide = (now) => {
+        const p = Math.min(1, (now - t0) / SWITCH.photo);
+        panel.scrollTop = Math.round(fromScroll * (1 - ease(p)));
+        if (p < 1) sw.scrollRaf = requestAnimationFrame(glide);
+      };
+      sw.scrollRaf = requestAnimationFrame(glide);
     }
 
     // Only if the focused button was just hidden (first / last room): move focus to the other one
@@ -1713,6 +1783,7 @@
       resizeTimer = setTimeout(() => {
         refitHero();
         lockTextHeights();
+        if ($("#roomDialog").open) sizeDialogPanel();
       }, 120);
     });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { refitHero(); lockTextHeights(); queueMeasure(); });

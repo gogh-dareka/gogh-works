@@ -669,17 +669,10 @@ a { color: inherit; text-decoration: none; }
 .js .room.is-direct .room-caption { transition: none !important; }
 .js .room.is-direct img[data-fade] { transition-duration: 0.25s; }
 .js .is-jumping img[data-fade] { transition-duration: 0.25s; }
-/* Room switch in the detail view: a still copy of the old room fades out over the new one */
-.room-dialog-panel.dialog-ghost {
-  position: fixed;
-  z-index: 5;
-  margin: 0;
-  max-height: none;
-  overflow: hidden;
-  pointer-events: none;
-  animation: none !important;
-}
-.dialog-ghost * { animation: none !important; transition: none !important; }
+/* Room switch in the detail view: copies of the old text / photo (see stepRoom in app.js) */
+.dialog-text-ghost { position: fixed; z-index: 5; overflow: hidden; pointer-events: none; color: var(--ink); }
+.dialog-text-ghost *, .figure-ghost, .figure-ghost * { animation: none !important; transition: none !important; }
+.figure-ghost { z-index: 1; pointer-events: none; }
 
 /* Nav jump arrival: content on the landing screen rises in quietly near the end of the scroll */
 .js .arrive-wait { opacity: 0; transform: translate3d(0, 14px, 0); transition: none; }
@@ -904,9 +897,11 @@ dialog { color: inherit; }
 .room-dialog-panel {
   position: relative;
   width: min(1200px, 100%);
+  /* PC: the script gives every room the same height (the tallest room, capped by the window),
+     so switching rooms never resizes the frame */
   max-height: calc(100svh - 64px);
   overflow-y: auto;
-  overflow-x: hidden; /* the room-switch slide must never create a horizontal scrollbar */
+  overflow-x: hidden; /* never a horizontal scrollbar */
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   background: var(--paper);
