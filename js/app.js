@@ -1184,6 +1184,29 @@
     if (d.imageIndex >= d.images.length) d.imageIndex = 0;
     renderDialogText(room, d.index);
     renderDialogMedia();
+    preloadNeighbours(d.index);
+  }
+
+  /** Warm the cache with the previous / next room's main photo so a switch can dissolve at once. */
+  const preloaded = new Map();
+  function preloadPhoto(src) {
+    const url = assetUrl(src);
+    if (!url) return Promise.resolve();
+    if (!preloaded.has(url)) {
+      const img = new Image();
+      img.decoding = "async";
+      preloaded.set(url, new Promise((done) => {
+        img.onload = img.onerror = () => done();
+      }));
+      img.src = url;
+    }
+    return preloaded.get(url);
+  }
+  function preloadNeighbours(index) {
+    [index - 1, index + 1].forEach((i) => {
+      const r = state.rooms[i];
+      if (r) preloadPhoto(r.coverImage);
+    });
   }
 
   /** Text side of the detail view (no images are touched). */
@@ -1204,8 +1227,15 @@
     if (room.playlistUrl) rows.push(linkRow(t.playlist, room.playlistUrl));
     $("#dialogData").innerHTML = rows.join("");
 
-    $("#dialogPrev").hidden = index <= 0;
-    $("#dialogNext").hidden = index >= state.rooms.length - 1;
+    setPagerButton($("#dialogPrev"), index > 0);
+    setPagerButton($("#dialogNext"), index < state.rooms.length - 1);
+  }
+
+  /** Buttons never leave the layout: at the first / last room the unavailable one just fades out. */
+  function setPagerButton(btn, available) {
+    btn.classList.toggle("is-unavailable", !available);
+    btn.disabled = !available;
+    btn.setAttribute("aria-hidden", String(!available));
   }
 
   /** PC: one shared panel height = the tallest room (text laid out for each room, no images loaded),
@@ -1217,20 +1247,20 @@
     if (window.innerWidth <= 900 || !state.rooms.length) return;
     const d = state.dialog;
     const bar = $("#dialogGalleryBar");
-    const barHidden = bar.hidden;
+    const barEmpty = bar.classList.contains("is-empty");
     panel.style.height = "auto";
     panel.style.maxHeight = "none";
     let tallest = 0;
     state.rooms.forEach((room, i) => {
       renderDialogText(room, i);
-      bar.hidden = imagesOf(room).length < 2;
+      bar.classList.toggle("is-empty", imagesOf(room).length < 2);
       tallest = Math.max(tallest, panel.offsetHeight);
     });
     // restore the room on screen
     renderDialogText(state.rooms[d.index], d.index);
-    bar.hidden = barHidden;
+    bar.classList.toggle("is-empty", barEmpty);
     panel.style.maxHeight = "";
-    panel.style.height = `${Math.min(tallest, window.innerHeight - 64)}px`;
+    panel.style.height = `${Math.min(tallest + 2, window.innerHeight - 64)}px`;
   }
 
   function copyRow(label, value) {
@@ -1262,7 +1292,7 @@
     markLoaded(figure);
 
     const many = d.images.length > 1;
-    $("#dialogGalleryBar").hidden = !many;
+    $("#dialogGalleryBar").classList.toggle("is-empty", !many);
     $("#mediaPrev").hidden = !many;
     $("#mediaNext").hidden = !many;
     $("#dialogGalleryCount").textContent = `${pad2(d.imageIndex + 1)} / ${pad2(d.images.length)}`;
@@ -1299,18 +1329,23 @@
     if ($("#lightbox").open) renderLightbox();
   }
 
-  /** Previous / next room inside the detail view.
-      - The frame never changes size: on PC the panel has one fixed height for every room
-        (phones and tablets use a full-screen sheet), so nothing stretches or jumps.
-      - Photos dissolve into each other (photo over photo looks natural, 460ms).
-      - Text never overlaps: the old words fade out first (160ms), then the new words rise in
-        (300ms, lightly staggered). Old and new text are never visible at the same time.
-      - The "前のルーム / 次のルーム" buttons stay still, so the control you pressed doesn't flicker. */
-  const SWITCH = { out: 160, in: 300, photo: 460, stagger: 35 };
+  /** Previous / next room inside the detail view — one continuous, quiet change.
+      - The frame never moves: on PC every room shares one height, the gallery row always keeps
+        its place, and the scrollbar space is reserved, so no width or position can change.
+      - One timeline for everything, opacity only (no movement):
+          old text      1 → 0   0–220ms (eases out quickly)
+          new text      0 → 1   140–400ms (eases in)
+        The two only cross while both are faint (≈25%), so the words never "collide",
+        and there is never an empty moment.
+      - The photo dissolves over the same 400ms as soon as the new photo is ready
+        (neighbours are preloaded, so normally at once).
+      - The buttons stay in place; at the first / last room the unavailable one fades out. */
+  const SWITCH = { out: 220, inDelay: 140, in: 260, photo: 400 };
   let switching = null;
 
   function finishSwitch() {
     if (!switching) return;
+    switching.cancelled = true;
     switching.parts.forEach((el) => el.remove());
     switching.anims.forEach((a) => a.finish());
     cancelAnimationFrame(switching.scrollRaf);
@@ -1339,18 +1374,18 @@
     };
     if (!animate) return go();
 
-    const sw = { parts: [], anims: [], scrollRaf: 0 };
+    const sw = { parts: [], anims: [], scrollRaf: 0, cancelled: false };
     switching = sw;
     const pr = panel.getBoundingClientRect();
     const fromScroll = panel.scrollTop;
 
-    // 1. Still copy of the old text, clipped to the panel, laid exactly over the old position
+    // 1. Still copy of the old text, clipped to the panel, exactly over the old position
     const textLayer = document.createElement("div");
     textLayer.className = "dialog-text-ghost";
     Object.assign(textLayer.style, { top: `${pr.top}px`, left: `${pr.left}px`, width: `${pr.width}px`, height: `${pr.height}px` });
     ["#dialogStamp", ".dialog-info", "#dialogGalleryBar"].forEach((sel) => {
       const el = $(sel, panel);
-      if (!el || el.hidden) return;
+      if (!el || el.classList.contains("is-empty")) return;
       const r = el.getBoundingClientRect();
       const copy = stripIds(el.cloneNode(true));
       Object.assign(copy.style, {
@@ -1364,62 +1399,77 @@
     panel.parentElement.appendChild(textLayer);
     sw.parts.push(textLayer);
 
-    // 2. Copy of the old photo inside the photo frame (moves with the panel)
+    // 2. Copy of the old photo inside the photo frame
     const oldPhoto = stripIds($("#dialogVisual").cloneNode(true));
     oldPhoto.classList.add("figure-ghost");
     $("#dialogFigure").appendChild(oldPhoto);
     sw.parts.push(oldPhoto);
 
-    // 3. Render the next room underneath (keep the scroll where it is for now)
+    // 3. Render the next room underneath (keep the scroll position for now)
     go();
     panel.scrollTop = fromScroll;
     const img = $(".dialog-figure-inner img", panel);
-    if (img) img.style.animation = "none"; // the dissolve is the photo's entrance
+    if (img) {
+      img.style.animation = "none";
+      img.style.transition = "none"; // the dissolve is the photo's entrance
+    }
 
-    // 4. New text: hidden until the old text is gone, then rises in (lightly staggered)
-    const incoming = [
-      $("#dialogStamp"),
-      ...$$(".dialog-info > :not(.dialog-pager)", panel).filter((el) => getComputedStyle(el).display !== "none"),
-      $("#dialogGalleryBar")
-    ].filter((el) => el && !el.hidden);
-    incoming.forEach((el, i) => {
-      sw.anims.push(
-        el.animate([{ opacity: 0, transform: "translate3d(0, 6px, 0)" }, { opacity: 1, transform: "none" }], {
-          duration: SWITCH.in,
-          delay: SWITCH.out + Math.min(i, 5) * SWITCH.stagger,
-          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-          fill: "backwards"
-        })
-      );
-    });
-
-    // 5. Old text fades out first; old photo dissolves over the new one
-    const textOut = textLayer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SWITCH.out, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" });
-    const photoOut = oldPhoto.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SWITCH.photo, easing: "cubic-bezier(0.33, 0, 0.2, 1)", fill: "forwards" });
-    sw.anims.push(textOut, photoOut);
+    // 4. Text: old out / new in on one timeline, same easing family, opacity only
+    const ease = { out: "cubic-bezier(0.4, 0, 0.6, 1)", in: "cubic-bezier(0.25, 0.1, 0.25, 1)" };
+    const textOut = textLayer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SWITCH.out, easing: ease.out, fill: "forwards" });
+    sw.anims.push(textOut);
     textOut.finished.then(() => textLayer.remove()).catch(() => {});
-    photoOut.finished
-      .then(() => {
-        oldPhoto.remove();
-        if (switching === sw) switching = null;
-      })
-      .catch(() => {});
+    [$("#dialogStamp"), ...$$(".dialog-info > :not(.dialog-pager)", panel), $("#dialogGalleryBar")]
+      .filter((el) => el && getComputedStyle(el).display !== "none")
+      .forEach((el) => {
+        sw.anims.push(
+          el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: SWITCH.in, delay: SWITCH.inDelay, easing: ease.in, fill: "backwards" })
+        );
+      });
 
-    // 6. If the panel was scrolled (phones), glide back to the top while the text is invisible / rising
+    // 5. Photo: dissolve as soon as the new one can be shown (it is usually preloaded already)
+    const dissolve = () => {
+      if (sw.cancelled) return;
+      const photoOut = oldPhoto.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SWITCH.photo, easing: "cubic-bezier(0.45, 0, 0.55, 1)", fill: "forwards" });
+      sw.anims.push(photoOut);
+      photoOut.finished
+        .then(() => {
+          oldPhoto.remove();
+          if (switching === sw) switching = null;
+        })
+        .catch(() => {});
+    };
+    const ready = !img || (img.complete && img.naturalWidth > 0);
+    if (ready) dissolve();
+    else {
+      // wait for the photo, but never longer than 600ms (then the copy dissolves anyway)
+      let started = false;
+      const start = () => {
+        if (started) return;
+        started = true;
+        if (img) img.classList.add("is-loaded");
+        dissolve();
+      };
+      img.addEventListener("load", start, { once: true });
+      img.addEventListener("error", start, { once: true });
+      setTimeout(start, 600);
+    }
+
+    // 6. Phones: if the sheet was scrolled, glide back to the top on the same timeline
     if (fromScroll > 0) {
       const t0 = performance.now();
-      const ease = cubicBezier([0.33, 0, 0.2, 1]);
+      const glideEase = cubicBezier([0.45, 0, 0.55, 1]);
       const glide = (now) => {
         const p = Math.min(1, (now - t0) / SWITCH.photo);
-        panel.scrollTop = Math.round(fromScroll * (1 - ease(p)));
+        panel.scrollTop = Math.round(fromScroll * (1 - glideEase(p)));
         if (p < 1) sw.scrollRaf = requestAnimationFrame(glide);
       };
       sw.scrollRaf = requestAnimationFrame(glide);
     }
 
-    // Only if the focused button was just hidden (first / last room): move focus to the other one
+    // If the pressed button just became unavailable (first / last room), keep focus on the other one
     const btn = delta > 0 ? $("#dialogNext") : $("#dialogPrev");
-    if (btn.hidden && document.activeElement === btn) (delta > 0 ? $("#dialogPrev") : $("#dialogNext")).focus({ preventScroll: true });
+    if (btn.disabled && document.activeElement === btn) (delta > 0 ? $("#dialogPrev") : $("#dialogNext")).focus({ preventScroll: true });
   }
 
   /* Lightbox */

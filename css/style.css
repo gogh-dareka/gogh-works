@@ -902,6 +902,7 @@ dialog { color: inherit; }
   max-height: calc(100svh - 64px);
   overflow-y: auto;
   overflow-x: hidden; /* never a horizontal scrollbar */
+  scrollbar-gutter: stable; /* a scrollbar appearing can never change the width or move the photo */
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   background: var(--paper);
@@ -980,7 +981,9 @@ dialog { color: inherit; }
 .dialog-figure-wrap:hover .media-step, .media-step:focus-visible { opacity: 1; }
 .media-step:hover { background: rgba(19, 26, 36, 0.55); }
 
-.dialog-gallery-bar { display: flex; align-items: center; gap: 22px; }
+.dialog-gallery-bar { display: flex; align-items: center; gap: 22px; min-height: 66px; }
+/* PC: the gallery row always keeps its place, so photo and text never shift between rooms */
+.dialog-gallery-bar.is-empty { visibility: hidden; }
 .dialog-gallery-count {
   flex: none;
   min-width: 4.2em;
@@ -1115,6 +1118,9 @@ dialog { color: inherit; }
   transition: color 0.3s ease;
 }
 .pager-btn:hover { color: var(--ink); }
+/* At the first / last room the unavailable button fades out in place (layout never changes) */
+.pager-btn { transition: color 0.3s ease, opacity 0.4s cubic-bezier(0.25, 0.1, 0.25, 1); }
+.pager-btn.is-unavailable { opacity: 0; pointer-events: none; cursor: default; }
 .pager-btn--next { margin-left: auto; }
 
 /* ==========================================================================
@@ -1243,6 +1249,7 @@ dialog { color: inherit; }
   .dialog-bar { padding: calc(6px + env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 6px var(--gutter); }
   .dialog-media { padding: 0; gap: 16px; }
   .dialog-gallery-bar { padding: 0 var(--gutter); }
+  .dialog-gallery-bar.is-empty { display: none; } /* phones: no empty row under the photo */
   .dialog-info { padding: 36px var(--gutter) calc(28px + env(safe-area-inset-bottom)); }
   .media-step { opacity: 1; width: 44px; height: 44px; margin-top: -22px; background: rgba(19, 26, 36, 0.28); }
 }
