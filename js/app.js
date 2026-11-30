@@ -356,7 +356,8 @@
   }
 
   const roomTitle = (room) => pick(room, "title") || L().untitled;
-  const roomStamp = (room, idx) => `${formatDate(room.date)} / ${pad2(idx + 1)}`;
+  /** Meta line under each room: the date only (a trailing "/ 01" read like a day of the month). */
+  const roomStamp = (room) => formatDate(room.date);
 
   /* ------------------------------------------------------------------------
      Language
@@ -517,7 +518,7 @@
       const room = state.rooms[idx];
       if (!room) return;
       const title = roomTitle(room);
-      setText($(".room-stamp", el), roomStamp(room, idx));
+      setText($(".room-stamp", el), roomStamp(room));
       setText($(".room-name", el), title);
       setText($(".room-summary", el), pick(room, "summary"));
       setText($(".room-cta > span:first-child", el), t.viewDetails);
@@ -595,13 +596,13 @@
   }
 
   /* ---- Caption ---------------------------------------------------------------
-     The same structure in JP and EN: stamp / title / one-line summary / "詳細を見る".
+     The same structure in JP and EN: date / title / one-line summary / "詳細を見る".
      Each line has a fixed height (CSS), so nothing moves when slides or languages change. */
   function captionLayer(room) {
     const layer = document.createElement("span");
     layer.className = "hero-text-layer";
     const title = room ? roomTitle(room) : state.site.siteTitle || "dareka / gogh works";
-    const stamp = room ? roomStamp(room, state.rooms.indexOf(room)) : "";
+    const stamp = room ? roomStamp(room) : "";
     const summary = room ? pick(room, "summary") : pick(state.site, "intro");
     layer.innerHTML =
       `<span class="hero-stamp">${esc(stamp)}</span>` +
@@ -845,7 +846,7 @@
               ${visual(room.coverImage, { alt: title, tone: room.tone, position: room.coverPosition })}
             </div></div></div>
             <div class="room-caption">
-              <span class="room-stamp">${esc(roomStamp(room, idx))}</span>
+              <span class="room-stamp">${esc(roomStamp(room))}</span>
               <h3 class="room-name">${esc(title)}</h3>
               ${summary ? `<p class="room-summary">${esc(summary)}</p>` : ""}
               <span class="room-cta"><span>${esc(t.viewDetails)}</span><span class="cta-line" aria-hidden="true"></span></span>
@@ -1250,7 +1251,7 @@
   function renderDialogText(room, index) {
     const t = L();
     const title = roomTitle(room);
-    $("#dialogStamp").textContent = roomStamp(room, index);
+    $("#dialogStamp").textContent = roomStamp(room);
     $("#dialogTitle").textContent = title;
     const other = state.lang === "en" ? room.titleJp : room.titleEn;
     const subtitle = $("#dialogSubtitle");
