@@ -47,14 +47,14 @@
       <span class="brand-sub">gogh works</span>
     </a>
 
-    <nav class="site-nav" aria-label="Main">
+    <nav class="site-nav" aria-label="メインメニュー" data-i18n-label="ariaMain">
       <a href="#rooms" class="nav-link"><span data-i18n="navRooms">ルーム</span><span class="count" data-count="rooms">0</span></a>
       <a href="#projects" class="nav-link"><span data-i18n="navProjects">ツール・企画</span><span class="count" data-count="projects">0</span></a>
       <a href="#profile" class="nav-link"><span data-i18n="navProfile">プロフィール</span></a>
     </nav>
 
     <div class="header-tools">
-      <button type="button" class="lang-toggle" data-lang-toggle aria-label="Switch language / 言語切替">
+      <button type="button" class="lang-toggle" data-lang-toggle aria-label="言語を切り替える（JP / EN）" data-i18n-label="ariaLang">
         <span data-lang-opt="jp" class="is-active">JP</span><span class="lang-sep" aria-hidden="true">/</span><span data-lang-opt="en">EN</span>
       </button>
       <button type="button" class="menu-button" id="menuOpen" aria-haspopup="dialog" aria-controls="menu">
@@ -65,7 +65,7 @@
   </header>
 
   <!-- Mobile menu -->
-  <dialog class="menu" id="menu" aria-label="Menu">
+  <dialog class="menu" id="menu" aria-label="メニュー" data-i18n-label="ariaMenu">
     <div class="menu-inner">
       <div class="menu-head">
         <span class="brand-name" data-site="creatorName">dareka</span>
@@ -79,7 +79,7 @@
         <li><a href="#projects" data-close-menu><span data-i18n="navProjects">ツール・企画</span><span class="count" data-count="projects">0</span></a></li>
         <li><a href="#profile" data-close-menu><span data-i18n="navProfile">プロフィール</span></a></li>
       </ul>
-      <button type="button" class="lang-toggle lang-toggle--menu" data-lang-toggle aria-label="Switch language / 言語切替">
+      <button type="button" class="lang-toggle lang-toggle--menu" data-lang-toggle aria-label="言語を切り替える（JP / EN）" data-i18n-label="ariaLang">
         <span data-lang-opt="jp" class="is-active">JP</span><span class="lang-sep" aria-hidden="true">/</span><span data-lang-opt="en">EN</span>
       </button>
     </div>
@@ -89,7 +89,7 @@
     <h1 class="visually-hidden" data-site="siteTitle">dareka / gogh works</h1>
 
     <!-- Hero: full-bleed slideshow -->
-    <section class="hero" id="hero" aria-roledescription="carousel" aria-label="Featured rooms">
+    <section class="hero" id="hero" aria-roledescription="carousel" aria-label="注目のルーム" data-i18n-label="ariaHero">
       <div class="hero-stage" id="heroStage"></div>
       <div class="hero-shade" aria-hidden="true"></div>
 
@@ -125,7 +125,7 @@
     </section>
 
     <!-- Intro -->
-    <section class="intro" aria-label="Introduction">
+    <section class="intro" aria-label="サイト紹介" data-i18n-label="ariaIntro">
       <div class="container intro-inner">
         <p class="intro-title" data-site="siteTitle">dareka / gogh works</p>
         <p class="intro-text" data-site-i18n="intro"></p>
@@ -223,7 +223,7 @@
         <p class="dialog-desc" id="dialogDesc"></p>
         <ul class="dialog-specs" id="dialogSpecs"></ul>
         <dl class="dialog-data" id="dialogData"></dl>
-        <nav class="dialog-pager" aria-label="Rooms">
+        <nav class="dialog-pager" aria-label="ルームの移動" data-i18n-label="ariaPager">
           <button type="button" class="pager-btn" id="dialogPrev"><span class="icon-arrow icon-arrow--prev" aria-hidden="true"></span><span data-i18n="prevRoom">前のルーム</span></button>
           <button type="button" class="pager-btn pager-btn--next" id="dialogNext"><span data-i18n="nextRoom">次のルーム</span><span class="icon-arrow" aria-hidden="true"></span></button>
         </nav>
@@ -232,7 +232,7 @@
   </dialog>
 
   <!-- Lightbox -->
-  <dialog class="lightbox" id="lightbox" aria-label="Image viewer">
+  <dialog class="lightbox" id="lightbox" aria-label="画像の拡大表示" data-i18n-label="ariaViewer">
     <div class="lightbox-top">
       <span class="lightbox-count" id="lightboxCount" aria-live="polite"></span>
       <button type="button" class="icon-button lightbox-close" id="lightboxClose">

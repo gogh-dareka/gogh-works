@@ -2,6 +2,9 @@
    dareka / gogh works
    Light (#F5F6F8) → Night (#131A24).
    Sections are separated by space and background tone only — no rules or guides.
+   Order: tokens / base / icons / header / hero / intro / sections / text wrapping /
+   rooms / placeholders / tools / profile / dialog / lightbox / toast / page motion /
+   responsive / reduced motion.
    ========================================================================== */
 
 :root {
@@ -10,7 +13,7 @@
   --paper-deep: #e8ecf1;
   --ink: #19212d;
   --ink-soft: #5b6574;
-  --ink-faint: #8a93a0;
+  --ink-faint: #687180; /* 4.5:1 on --paper (small labels and dates) */
 
   /* Night */
   --night: #131a24;
@@ -74,7 +77,7 @@ button {
 }
 a { color: inherit; text-decoration: none; }
 
-:focus-visible { outline: 1px solid var(--focus); outline-offset: 4px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
 
 .visually-hidden {
   position: absolute !important;
@@ -104,14 +107,8 @@ a { color: inherit; text-decoration: none; }
   margin-inline: auto;
 }
 
-.tnum {
-  font-family: var(--display);
-  font-variant-numeric: lining-nums tabular-nums;
-  font-feature-settings: "lnum" 1, "tnum" 1;
-}
-
 /* ==========================================================================
-   Icons (CSS only). Buttons are 44px tap targets with no outline ring.
+   Icons (CSS only). Icon buttons are 44px tap targets without a circular border.
    ========================================================================== */
 .icon-button {
   position: relative;
@@ -186,8 +183,8 @@ a { color: inherit; text-decoration: none; }
   color: #fff;
   transition: background-color 0.6s var(--ease-soft), color 0.6s var(--ease-soft);
 }
-.site-header.is-solid { background: rgba(245, 246, 248, 0.96); color: var(--ink); }
-.site-header.is-solid.is-dark { background: rgba(19, 26, 36, 0.96); color: var(--moon); }
+.site-header.is-solid { background: var(--paper); color: var(--ink); }
+.site-header.is-solid.is-dark { background: var(--night); color: var(--moon); }
 
 .brand { display: inline-flex; align-items: baseline; gap: 12px; justify-self: start; padding: 8px 0; }
 .brand-name {
@@ -216,7 +213,7 @@ a { color: inherit; text-decoration: none; }
   font-size: 13px;
   font-variant-numeric: lining-nums tabular-nums;
   font-feature-settings: "lnum" 1, "tnum" 1;
-  opacity: 0.55;
+  opacity: 0.65;
 }
 
 .header-tools { display: flex; align-items: center; gap: 4px; }
@@ -232,7 +229,7 @@ a { color: inherit; text-decoration: none; }
   letter-spacing: 0.08em;
   line-height: 1;
 }
-.lang-toggle [data-lang-opt] { opacity: 0.4; transition: opacity 0.3s ease; }
+.lang-toggle [data-lang-opt] { opacity: 0.55; transition: opacity 0.3s ease; }
 .lang-toggle [data-lang-opt].is-active { opacity: 1; }
 .lang-sep { opacity: 0.28; }
 
@@ -317,7 +314,7 @@ a { color: inherit; text-decoration: none; }
   to { clip-path: inset(0 0 0 0); }
 }
 
-/* Scrims: top (navigation), bottom (controls / meta), right edge (vertical title) */
+/* Scrims: top (navigation), bottom (controls and caption), bottom-right corner (caption block) */
 .hero-shade {
   position: absolute;
   inset: 0;
@@ -361,6 +358,7 @@ a { color: inherit; text-decoration: none; }
 .hero-text { display: grid; }
 .hero-text-layer {
   grid-area: 1 / 1;
+  align-self: end;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -417,7 +415,6 @@ a { color: inherit; text-decoration: none; }
   padding-block: 0.12em;
 }
 .hero-title.is-measuring { -webkit-line-clamp: unset; line-clamp: none; display: block; }
-.hero-text-layer { align-self: end; }
 .hero-summary {
   display: block;
   height: 24px;
@@ -565,10 +562,26 @@ a { color: inherit; text-decoration: none; }
   font-feature-settings: "lnum" 1, "tnum" 1;
   letter-spacing: 0.06em;
   vertical-align: 0.9em;
-  opacity: 0.5;
+  opacity: 0.65;
 }
 .section-note { margin-top: 18px; font-size: 13px; color: var(--ink-soft); letter-spacing: 0.08em; }
 .section--dark .section-note { color: var(--moon-soft); }
+
+/* ==========================================================================
+   Text wrapping (JP and EN)
+   ========================================================================== */
+/* Japanese line breaking: avoid one-character last lines and split at natural phrase boundaries */
+.intro-text, .section-note, .room-summary, .project-desc, .profile-text, .dialog-desc, .footer-note {
+  text-wrap: pretty;
+  line-break: strict;
+}
+html[lang="ja"] :is(.intro-text, .room-summary, .project-desc, .profile-text, .dialog-desc, .room-name, .dialog-title, .project-row-title) { word-break: auto-phrase; }
+
+/* Long names in the list, detail view and tools: balanced lines, never overflow from very long words */
+.room-name, .dialog-title, .project-row-title, .project-featured-title { text-wrap: balance; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
+
+/* Latin headings: tighter tracking than Japanese (sizes and line heights stay identical) */
+html[lang="en"] :is(.section-title, .room-name, .dialog-title, .project-row-title, .menu-list a) { letter-spacing: 0.04em; }
 
 /* ==========================================================================
    Rooms — 5 cycling compositions
@@ -669,21 +682,6 @@ a { color: inherit; text-decoration: none; }
 .js .room.is-direct .room-caption { transition: none !important; }
 .js .room.is-direct img[data-fade] { transition-duration: 0.25s; }
 .js .is-jumping img[data-fade] { transition-duration: 0.25s; }
-/* Room switch in the detail view: copies of the old text / photo (see stepRoom in app.js) */
-.dialog-text-ghost { position: fixed; z-index: 5; overflow: hidden; pointer-events: none; color: var(--ink); }
-.dialog-text-ghost *, .figure-ghost, .figure-ghost * { animation: none !important; transition: none !important; }
-.figure-ghost { z-index: 1; pointer-events: none; }
-
-/* Nav jump arrival: content on the landing screen rises in quietly near the end of the scroll */
-.js .arrive-wait { opacity: 0; transform: translate3d(0, 14px, 0); transition: none; }
-.js .arrive-go {
-  opacity: 1;
-  transform: none;
-  transition: opacity 1.2s var(--ease-soft) var(--arrive-delay, 0ms), transform 1.5s var(--ease) var(--arrive-delay, 0ms);
-}
-/* Language switch: the script holds the scroll position itself */
-html.no-anchor, html.no-anchor body { overflow-anchor: none; }
-
 /* Images fade in once decoded */
 .js img[data-fade] { opacity: 0; transition: opacity 0.9s var(--ease-soft); }
 .js img[data-fade].is-loaded { opacity: 1; }
@@ -738,7 +736,6 @@ html.no-anchor, html.no-anchor body { overflow-anchor: none; }
 }
 .project-featured-figure img, .project-featured-figure .ph { width: 100%; height: 100%; object-fit: cover; }
 .project-featured-body { grid-column: 8 / 13; }
-.project-featured.is-textonly .project-featured-body { grid-column: 1 / 8; }
 
 .project-meta {
   display: flex;
@@ -781,7 +778,8 @@ html.no-anchor, html.no-anchor body { overflow-anchor: none; }
   transition: text-decoration-color 0.5s ease;
 }
 .project-action:hover .label { text-decoration-color: rgba(231, 235, 240, 0.85); }
-.ext { font-family: var(--display); font-size: 1.05em; line-height: 1; opacity: 0.7; }
+/* External-link arrow: sits outside the link underline */
+.ext { display: inline-block; font-family: var(--display); font-size: 1.05em; line-height: 1; opacity: 0.7; text-decoration: none; }
 
 .project-list { display: flex; flex-direction: column; gap: clamp(64px, 7vw, 96px); }
 .project-row {
@@ -835,7 +833,7 @@ html.no-anchor, html.no-anchor body { overflow-anchor: none; }
 .profile-text { font-size: 15px; line-height: 2.05; color: var(--moon); max-width: 32em; }
 .profile-text + .link-list { margin-top: 48px; }
 
-.link-list { display: flex; flex-wrap: wrap; gap: 8px 40px; }
+.link-list { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .link-list a {
   display: inline-flex;
   align-items: baseline;
@@ -947,7 +945,7 @@ dialog { color: inherit; }
 .dialog-figure:disabled { cursor: default; }
 .dialog-figure-inner { position: absolute; inset: 0; display: block; }
 .dialog-figure-inner img, .dialog-figure-inner .ph { width: 100%; height: 100%; object-fit: cover; }
-.dialog-figure-inner img { animation: fade-in 0.6s var(--ease-soft); }
+.dialog-figure-inner img { animation: fade-in 0.6s var(--ease-soft); } /* switching rooms turns this off (stepRoom) */
 .dialog-zoom {
   position: absolute;
   right: 14px; bottom: 14px;
@@ -1084,7 +1082,7 @@ dialog { color: inherit; }
 }
 .data-row dd.is-link a:hover { text-decoration-color: var(--ink); }
 .data-action {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 4px;
   font-size: 12.5px;
   letter-spacing: 0.1em;
@@ -1115,13 +1113,17 @@ dialog { color: inherit; }
   font-size: 13px;
   letter-spacing: 0.08em;
   color: var(--ink-soft);
-  transition: color 0.3s ease;
+  transition: color 0.3s ease, opacity 0.4s cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 .pager-btn:hover { color: var(--ink); }
 /* At the first / last room the unavailable button fades out in place (layout never changes) */
-.pager-btn { transition: color 0.3s ease, opacity 0.4s cubic-bezier(0.25, 0.1, 0.25, 1); }
 .pager-btn.is-unavailable { opacity: 0; pointer-events: none; cursor: default; }
 .pager-btn--next { margin-left: auto; }
+
+/* Room switch in the detail view: copies of the old text / photo (see stepRoom in app.js) */
+.dialog-text-ghost { position: fixed; z-index: 5; overflow: hidden; pointer-events: none; color: var(--ink); }
+.dialog-text-ghost *, .figure-ghost, .figure-ghost * { animation: none !important; transition: none !important; }
+.figure-ghost { z-index: 1; pointer-events: none; }
 
 /* ==========================================================================
    Lightbox
@@ -1207,6 +1209,19 @@ dialog { color: inherit; }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
 /* ==========================================================================
+   Page motion (nav jumps, language switch)
+   ========================================================================== */
+/* Nav jump arrival: content on the landing screen rises in quietly near the end of the scroll */
+.js .arrive-wait { opacity: 0; transform: translate3d(0, 14px, 0); transition: none; }
+.js .arrive-go {
+  opacity: 1;
+  transform: none;
+  transition: opacity 1.2s var(--ease-soft) var(--arrive-delay, 0ms), transform 1.5s var(--ease) var(--arrive-delay, 0ms);
+}
+/* Language switch: the script holds the scroll position itself */
+html.no-anchor, html.no-anchor body { overflow-anchor: none; }
+
+/* ==========================================================================
    Responsive
    ========================================================================== */
 @media (max-width: 1080px) {
@@ -1261,8 +1276,9 @@ dialog { color: inherit; }
   .room-link { display: flex; flex-direction: column; row-gap: 0; }
   .room + .room, .room--p1, .room--p4 { margin-top: clamp(88px, 22vw, 128px) !important; }
   .room-figure { width: 100%; }
-  .room-caption { width: 100%; max-width: 30em; margin-top: 24px !important; }
+  .room-caption { width: 100%; max-width: 30em; margin: 24px 0 0 !important; align-self: flex-start; }
   .room--p0 .room-figure { aspect-ratio: 3 / 2; }
+  .room--p0 .room-caption { align-self: flex-start; }
   .room--p1 .room-figure { width: 80%; align-self: flex-end; aspect-ratio: 4 / 5; }
   .room--p1 .room-caption { width: 80%; align-self: flex-end; }
   .room--p2 .room-figure { width: 92%; aspect-ratio: 16 / 10; }
@@ -1289,7 +1305,9 @@ dialog { color: inherit; }
   .hero-progress { width: 32px; }
   .lightbox-stage { inset: 8px 0 calc(72px + env(safe-area-inset-bottom)); }
   .lightbox-step { top: auto; bottom: calc(14px + env(safe-area-inset-bottom)); margin-top: 0; height: 52px; width: 56px; }
-  .link-list { flex-direction: column; gap: 0; }
+  .link-list a { flex-wrap: wrap; column-gap: 12px; row-gap: 0; }
+  .link-list .link-service { flex-basis: 100%; }
+  .link-list .link-handle { font-size: 17px; }
 }
 
 @media (max-width: 380px) {
@@ -1317,16 +1335,3 @@ dialog { color: inherit; }
   .js .room .room-caption { opacity: 1; transform: none; }
   .hero-stage, .room-parallax { transform: none !important; }
 }
-
-/* External-link arrow sits outside the underline */
-.ext { display: inline-block; text-decoration: none; }
-
-/* Japanese line breaking: avoid one-character last lines and split at natural phrase boundaries */
-.intro-text, .section-note, .room-summary, .project-desc, .profile-text, .dialog-desc, .footer-note {
-  text-wrap: pretty;
-  line-break: strict;
-}
-html[lang="ja"] :is(.intro-text, .room-summary, .project-desc, .profile-text, .dialog-desc, .room-name, .dialog-title, .project-row-title) { word-break: auto-phrase; }
-
-/* Long names in the list, detail view and tools: balanced lines, no overflow from very long words */
-.room-name, .dialog-title, .project-row-title, .project-featured-title { text-wrap: balance; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }

@@ -48,7 +48,14 @@
       noRooms: "まだルームがありません。Pages CMS の「ルーム一覧」から追加できます。",
       noProjects: "まだ項目がありません。",
       loadError: "データを読み込めませんでした。ローカルで確認する場合は README の「手元で確認する」の手順でサーバーを起動してください。",
-      untitled: "名称未設定"
+      untitled: "名称未設定",
+      ariaMain: "メインメニュー",
+      ariaMenu: "メニュー",
+      ariaHero: "注目のルーム",
+      ariaIntro: "サイト紹介",
+      ariaPager: "ルームの移動",
+      ariaViewer: "画像の拡大表示",
+      ariaLang: "言語を切り替える（JP / EN）"
     },
     en: {
       skip: "Skip to content",
@@ -88,7 +95,14 @@
       noRooms: "No rooms yet. Add one from “Rooms” in Pages CMS.",
       noProjects: "Nothing here yet.",
       loadError: "Couldn't load the data files. To preview locally, start a server as described in README.",
-      untitled: "Untitled"
+      untitled: "Untitled",
+      ariaMain: "Main menu",
+      ariaMenu: "Menu",
+      ariaHero: "Featured rooms",
+      ariaIntro: "About this site",
+      ariaPager: "Browse rooms",
+      ariaViewer: "Image viewer",
+      ariaLang: "Switch language (JP / EN)"
     }
   };
 
@@ -112,7 +126,8 @@
     hero: { slides: [], index: 0, userPaused: false, visible: true },
     revealed: new Set(),
     dialog: { index: -1, images: [], imageIndex: 0, pushed: false, returnFocus: null },
-    io: null,
+    io: null, // reveals the room photo
+    captionIO: null, // reveals the room caption
     parallaxEls: []
   };
 
@@ -364,6 +379,10 @@
       const v = t[el.dataset.i18n];
       if (typeof v === "string") el.textContent = v;
     });
+    $$("[data-i18n-label]").forEach((el) => {
+      const v = t[el.dataset.i18nLabel];
+      if (typeof v === "string") el.setAttribute("aria-label", v);
+    });
     $$("[data-site]").forEach((el) => {
       el.textContent = str(s[el.dataset.site]) || el.textContent;
     });
@@ -520,7 +539,6 @@
     state.hero.slides = featured.length ? featured : state.rooms.slice(0, 3);
     state.hero.index = 0;
     hero.dataset.count = String(state.hero.slides.length);
-    hero.style.setProperty("--slide-ms", `${SLIDE_MS}ms`);
     hero.style.setProperty("--fade-ms", `${FADE_MS}ms`);
     hero.style.setProperty("--zoom-ms", `${ZOOM_MS}ms`);
 
@@ -764,7 +782,7 @@
     });
     $("#heroCaption").addEventListener("click", (e) => {
       const id = e.currentTarget.dataset.room;
-      if (!id || !state.hero.slides.length) return;
+      if (!id || !state.hero.slides.length || e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
       openRoom(id, { push: true });
     });
@@ -879,25 +897,37 @@
     if (!jump.raf) return;
     cancelAnimationFrame(jump.raf);
     jump.raf = 0;
-    finishArrivals(false); // whatever was waiting rises in now, softly
+    releaseArrivals(); // whatever was waiting rises in now, softly
+    scheduleArrivalCleanup();
     document.documentElement.classList.remove("is-jumping");
   }
 
-  function finishArrivals(immediate) {
+  function releaseArrivals() {
     clearTimeout(jump.arrivalTimer);
-    clearTimeout(jump.cleanupTimer);
     jump.arrivals.forEach((el) => {
-      if (immediate) el.classList.remove("arrive-wait", "arrive-go");
-      else if (el.classList.contains("arrive-wait")) {
-        el.classList.add("arrive-go");
-        el.classList.remove("arrive-wait");
-      }
+      if (!el.classList.contains("arrive-wait")) return;
+      el.classList.add("arrive-go");
+      el.classList.remove("arrive-wait");
     });
-    if (immediate) jump.arrivals = [];
+  }
+
+  /** Remove the arrival classes once the last rise-in has finished. */
+  function scheduleArrivalCleanup() {
+    clearTimeout(jump.cleanupTimer);
+    const done = jump.arrivals;
+    jump.cleanupTimer = setTimeout(() => {
+      done.forEach((el) => {
+        el.classList.remove("arrive-go");
+        el.style.removeProperty("--arrive-delay");
+      });
+      if (jump.arrivals === done) jump.arrivals = [];
+    }, 2400);
   }
 
   function startJump(target, hash) {
     cancelJump();
+    clearTimeout(jump.cleanupTimer);
+    jump.arrivals.forEach((el) => el.classList.remove("arrive-wait", "arrive-go"));
     const root = document.documentElement;
     const headerH = $("#siteHeader").offsetHeight;
     const vh = window.innerHeight;
@@ -939,7 +969,7 @@
     // 3. Eased scroll; duration grows gently with distance
     const duration = Math.min(1900, Math.max(900, 620 + Math.sqrt(Math.abs(distance)) * 14));
     root.classList.add("is-jumping");
-    jump.arrivalTimer = setTimeout(() => finishArrivals(false), duration * ARRIVAL_AT);
+    jump.arrivalTimer = setTimeout(releaseArrivals, duration * ARRIVAL_AT);
     const t0 = performance.now();
     const frame = (now) => {
       const p = Math.min(1, (now - t0) / duration);
@@ -950,11 +980,7 @@
         jump.raf = 0;
         root.classList.remove("is-jumping");
         afterJump(target, hash);
-        // tidy up once the last arrival has finished
-        jump.cleanupTimer = setTimeout(() => {
-          jump.arrivals.forEach((el) => el.classList.remove("arrive-go"));
-          jump.arrivals = [];
-        }, 2400);
+        scheduleArrivalCleanup();
       }
     };
     jump.raf = requestAnimationFrame(frame);
@@ -970,7 +996,6 @@
   }
 
   function bindJumps() {
-    if ("scrollRestoration" in history) history.scrollRestoration = "auto";
     document.addEventListener("click", (e) => {
       const a = e.target.closest('a[href^="#"]');
       if (!a || a.dataset.room || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
@@ -1216,7 +1241,9 @@
     $("#dialogStamp").textContent = roomStamp(room, index);
     $("#dialogTitle").textContent = title;
     const other = state.lang === "en" ? room.titleJp : room.titleEn;
-    $("#dialogSubtitle").textContent = other && other !== title ? other : "";
+    const subtitle = $("#dialogSubtitle");
+    subtitle.textContent = other && other !== title ? other : "";
+    subtitle.lang = state.lang === "en" ? "ja" : "en";
     $("#dialogDesc").textContent = pick(room, "description") || pick(room, "summary");
     $("#dialogSpecs").innerHTML = room.specs.map((s) => `<li>${esc(s)}</li>`).join("");
 
@@ -1335,8 +1362,8 @@
       - One timeline for everything, opacity only (no movement):
           old text      1 → 0   0–220ms (eases out quickly)
           new text      0 → 1   140–400ms (eases in)
-        The two only cross while both are faint (≈25%), so the words never "collide",
-        and there is never an empty moment.
+        The two only cross while both are faint (about 10% each), so the words never
+        "collide", and there is never an empty moment.
       - The photo dissolves over the same 400ms as soon as the new photo is ready
         (neighbours are preloaded, so normally at once).
       - The buttons stay in place; at the first / last room the unavailable one fades out. */
