@@ -1,0 +1,5 @@
+# Local admin page: used only on your own Mac, never published
+local-admin.html
+
+# macOS
+.DS_Store
