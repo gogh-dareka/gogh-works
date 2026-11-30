@@ -4,15 +4,16 @@
       "id": "gogh-days",
       "featured": true,
       "category": "Obsidian Plugin",
-      "status": "In Testing",
+      "status": "In testing",
       "titleJp": "gogh days",
       "titleEn": "gogh days",
-      "summaryJp": "goghで撮ったスクリーンショットや訪問ログを、自分のObsidian内でアルバムのように整理・振り返りできるコミュニティプラグイン。",
-      "summaryEn": "An Obsidian plugin for organizing gogh room visits and screenshots locally like a quiet photo journal.",
+      "summaryJp": "goghで訪れたルームのスクリーンショットと訪問ログを、Obsidianの保管庫内で整理・閲覧するプラグイン。",
+      "summaryEn": "An Obsidian plugin that organizes screenshots and visit logs of gogh rooms inside your vault.",
       "image": "",
+      "tone": "night",
       "url": "",
-      "linkLabelJp": "公開準備中",
-      "linkLabelEn": "Coming Soon"
+      "linkLabelJp": "GitHubで見る",
+      "linkLabelEn": "View on GitHub"
     },
     {
       "id": "gogh-playlists",
@@ -20,13 +21,14 @@
       "category": "YouTube Playlist",
       "status": "Curated",
       "titleJp": "gogh ルーム用プレイリスト",
-      "titleEn": "Curated Room Playlists",
-      "summaryJp": "作業ルームの雰囲気に合わせて選曲した、Drum & Bass やエレクトロニック中心のBGMリスト。",
-      "summaryEn": "Drum & Bass and electronic sets curated for multiplayer coworking rooms.",
+      "titleEn": "Room Playlists",
+      "summaryJp": "作業ルーム用に選曲したBGMプレイリスト。Drum & Bass とエレクトロニックが中心。",
+      "summaryEn": "BGM playlists for coworking rooms, mainly drum & bass and electronic.",
       "image": "",
+      "tone": "night",
       "url": "",
-      "linkLabelJp": "プレイリストを見る",
-      "linkLabelEn": "Open Playlist"
+      "linkLabelJp": "プレイリストを開く",
+      "linkLabelEn": "Open playlist"
     },
     {
       "id": "notion-room-log",
@@ -35,12 +37,13 @@
       "status": "Public",
       "titleJp": "gogh ルーム訪問ログ テンプレート",
       "titleEn": "gogh Room Log Template",
-      "summaryJp": "訪れたルームや自作ルームを気軽に記録・紹介するための初心者向けNotionテンプレートと手順ガイド。",
-      "summaryEn": "A beginner-friendly Notion template and setup guide for logging gogh room visits.",
+      "summaryJp": "訪れたルームや自作ルームを記録するNotionテンプレートと、設定手順のガイド。",
+      "summaryEn": "A Notion template for logging visited and self-made rooms, with a setup guide.",
       "image": "",
+      "tone": "night",
       "url": "",
-      "linkLabelJp": "テンプレートを見る",
-      "linkLabelEn": "View Template"
+      "linkLabelJp": "テンプレートを開く",
+      "linkLabelEn": "Open template"
     }
   ]
 }

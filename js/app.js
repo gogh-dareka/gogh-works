@@ -1,630 +1,1049 @@
 /* ==========================================================================
-   dareka / gogh works — Data-driven Portfolio Script (GitHub Pages + Pages CMS)
+   dareka / gogh works
+   Static site script for GitHub Pages + Pages CMS (no build step).
+   Data: ./data/site.json, ./data/rooms.json, ./data/projects.json
    ========================================================================== */
-
 (() => {
-  const FALLBACK_SITE = {
-    siteTitle: "dareka / gogh works",
-    creatorName: "dareka",
-    introJp: "goghのルーム制作と、ツール・企画のまとめ。",
-    introEn: "Selected multiplayer rooms, tools, and playlists for gogh.",
-    aboutJp: "作業集中アプリ「gogh」でのマルチルーム制作や、記録用のObsidianプラグイン、作業用プレイリストなどをまとめています。",
-    aboutEn: "Building multiplayer focus rooms, personal archiving tools, and curated playlists for gogh.",
-    xHandle: "@gogh_dareka",
-    xUrl: "https://x.com/gogh_dareka",
-    bskyHandle: "@gogh-dareka.bsky.social",
-    bskyUrl: "https://bsky.app/profile/gogh-dareka.bsky.social",
-    githubHandle: "",
-    githubUrl: "",
-    noteJp: "非公式のファンメイドサイトです。gogh公式とは関係ありません。",
-    noteEn: "Unofficial fan-made archive. Not affiliated with gogh."
+  "use strict";
+
+  /* ------------------------------------------------------------------------
+     Copy for interface text (edit here if you want to change UI wording)
+     ------------------------------------------------------------------------ */
+  const I18N = {
+    jp: {
+      skip: "本文へ移動",
+      navRooms: "ルーム",
+      navProjects: "ツール・企画",
+      navProfile: "プロフィール",
+      menuOpen: "メニューを開く",
+      close: "閉じる",
+      roomsTitle: "ルーム",
+      roomsNote: "公開順。写真を選ぶと詳細とIDを表示します。",
+      projectsTitle: "ツール・企画",
+      projectsNote: "Obsidianプラグイン、プレイリスト、テンプレート。",
+      profileTitle: "プロフィール",
+      backToTop: "ページ上部へ",
+      viewDetails: "詳細を見る",
+      pause: "スライドを一時停止",
+      play: "スライドを再生",
+      prevSlide: "前のスライド",
+      nextSlide: "次のスライド",
+      enlarge: "拡大",
+      prevRoom: "前のルーム",
+      nextRoom: "次のルーム",
+      prevImage: "前の画像",
+      nextImage: "次の画像",
+      image: "画像",
+      comingSoon: "準備中",
+      roomId: "ルームID",
+      workshopId: "Workshop ID",
+      workshop: "Steam Workshop",
+      playlist: "BGMプレイリスト",
+      copy: "コピー",
+      copied: "コピー済み",
+      copiedToast: (label, v) => `${label}をコピーしました（${v}）`,
+      copyFailed: "コピーできませんでした。IDを長押しして選択してください。",
+      open: "開く",
+      noRooms: "まだルームがありません。Pages CMS の「ルーム一覧」から追加できます。",
+      noProjects: "まだ項目がありません。",
+      loadError: "データを読み込めませんでした。ローカルで確認する場合は README の「手元で確認する」の手順でサーバーを起動してください。",
+      untitled: "名称未設定"
+    },
+    en: {
+      skip: "Skip to content",
+      navRooms: "Rooms",
+      navProjects: "Tools",
+      navProfile: "Profile",
+      menuOpen: "Open menu",
+      close: "Close",
+      roomsTitle: "Rooms",
+      roomsNote: "In order of release. Select a room for details and IDs.",
+      projectsTitle: "Tools & Projects",
+      projectsNote: "Obsidian plugin, playlists and templates.",
+      profileTitle: "Profile",
+      backToTop: "Back to top",
+      viewDetails: "View details",
+      pause: "Pause slideshow",
+      play: "Play slideshow",
+      prevSlide: "Previous slide",
+      nextSlide: "Next slide",
+      enlarge: "Enlarge",
+      prevRoom: "Previous room",
+      nextRoom: "Next room",
+      prevImage: "Previous image",
+      nextImage: "Next image",
+      image: "Image",
+      comingSoon: "Coming soon",
+      roomId: "Room ID",
+      workshopId: "Workshop ID",
+      workshop: "Steam Workshop",
+      playlist: "Room playlist",
+      copy: "Copy",
+      copied: "Copied",
+      copiedToast: (label, v) => `${label} copied: ${v}`,
+      copyFailed: "Couldn't copy. Press and hold the ID to select it.",
+      open: "Open",
+      noRooms: "No rooms yet. Add one from “Rooms” in Pages CMS.",
+      noProjects: "Nothing here yet.",
+      loadError: "Couldn't load the data files. To preview locally, start a server as described in README.",
+      untitled: "Untitled"
+    }
   };
 
-  const FALLBACK_ROOMS = [
-    {
-      id: "botamochi-observatory",
-      showInHero: true,
-      date: "Feb 2026",
-      titleJp: "ボタモチ高原天文台",
-      titleEn: "Botamochi Highland Observatory",
-      summaryJp: "高原の夜空と天体観測をテーマにしたマルチルーム。",
-      summaryEn: "A quiet highland observatory built for late-night focus sessions.",
-      descriptionJp: "高原の小さな天文台をイメージして組んだマルチルームです。",
-      descriptionEn: "A multiplayer coworking room inspired by a small highland observatory.",
-      coverImage: "",
-      gallery: [],
-      roomId: "",
-      workshopId: "",
-      workshopUrl: "",
-      playlistUrl: "",
-      specs: ["Multi Room", "Night Sky", "Focus Space"],
-      tone: "night"
-    }
-  ];
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const TONES = ["night", "breeze", "dawn", "mist"];
+  const POSITIONS = { center: "50% 50%", top: "50% 18%", bottom: "50% 82%", left: "22% 50%", right: "78% 50%" };
+  const PATTERNS = 5;
+  const SLIDE_MS = 6500;
+  const LANG_KEY = "gogh-works-lang";
 
-  const FALLBACK_PROJECTS = [
-    {
-      id: "gogh-days",
-      featured: true,
-      category: "Obsidian Plugin",
-      status: "In Testing",
-      titleJp: "gogh days",
-      titleEn: "gogh days",
-      summaryJp: "goghのスクリーンショットや訪問ログをObsidian内で整理・振り返りできるプラグイン。",
-      summaryEn: "An Obsidian plugin for organizing gogh room visits and screenshots locally.",
-      image: "",
-      url: "",
-      linkLabelJp: "公開準備中",
-      linkLabelEn: "Coming Soon"
-    }
-  ];
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   const state = {
     lang: "jp",
-    site: FALLBACK_SITE,
+    site: {},
     rooms: [],
     projects: [],
-    heroSlides: [],
-    heroIndex: 0,
-    heroTimer: null,
-    activeModalRoom: null,
-    activeModalImages: [],
-    activeModalImageIndex: 0
+    loadError: false,
+    hero: { slides: [], index: 0, userPaused: false, visible: true },
+    revealed: new Set(),
+    dialog: { index: -1, images: [], imageIndex: 0, pushed: false, returnFocus: null },
+    io: null,
+    parallaxEls: []
   };
 
-  const SLIDE_DURATION = 6200;
+  /* ------------------------------------------------------------------------
+     Utilities
+     ------------------------------------------------------------------------ */
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const L = () => I18N[state.lang];
 
-  // Normalize image paths so both "/assets/images/x.jpg" and "assets/images/x.jpg" work on GitHub Pages subpaths
-  function normalizeAssetPath(src) {
-    if (!src) return "";
-    const trimmed = String(src).trim();
-    if (!trimmed) return "";
-    if (/^(https?:)?\/\//i.test(trimmed) || trimmed.startsWith("data:")) return trimmed;
-    return "./" + trimmed.replace(/^\/+/, "");
+  const str = (v) => (v === null || v === undefined ? "" : String(v).trim());
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const esc = (v) =>
+    str(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+  /** Localised field: pick(room, "title") -> titleJp / titleEn with fallback to the other language */
+  function pick(obj, base) {
+    const jp = str(obj[base + "Jp"]);
+    const en = str(obj[base + "En"]);
+    return state.lang === "en" ? en || jp : jp || en;
   }
 
-  function pad2(n) {
-    return String(n).padStart(2, "0");
-  }
-
-  function escapeHtml(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
-  }
-
-  function t(obj, jpKey, enKey) {
-    if (state.lang === "en") {
-      return obj[enKey] || obj[jpKey] || "";
+  /** "Feb 2026", "2026-02", "2026/2", "2026.02", "2026年2月" → "Feb 2026". Empty → 準備中 / Coming soon. */
+  function formatDate(raw) {
+    const s = str(raw);
+    if (!s) return L().comingSoon;
+    let m = s.match(/^(\d{4})\s*[-/.年]\s*(\d{1,2})/);
+    if (m && +m[2] >= 1 && +m[2] <= 12) return `${MONTHS[+m[2] - 1]} ${m[1]}`;
+    m = s.match(/^([A-Za-z]{3})[A-Za-z]*\.?,?\s+(\d{4})$/);
+    if (m) {
+      const idx = MONTHS.findIndex((mo) => mo.toLowerCase() === m[1].toLowerCase());
+      if (idx >= 0) return `${MONTHS[idx]} ${m[2]}`;
     }
-    return obj[jpKey] || obj[enKey] || "";
+    return s;
   }
 
-  function renderVisualMarkup(src, alt, tone = "mist", label = "Room Visual") {
-    const normalized = normalizeAssetPath(src);
-    if (normalized) {
-      return `<img src="${escapeHtml(normalized)}" alt="${escapeHtml(alt)}" loading="lazy" />`;
-    }
-    const safeTone = ["night", "breeze", "dawn", "mist"].includes(tone) ? tone : "mist";
-    return `
-      <div class="placeholder-art placeholder-art--${safeTone}">
-        <span class="placeholder-label">${escapeHtml(label)}</span>
-        <span class="placeholder-title">${escapeHtml(alt)}</span>
-      </div>
-    `;
-  }
-
-  async function loadJson(path, fallback) {
+  /** Image path that works under https://user.github.io/repo/ — "/assets/x.jpg" and "assets/x.jpg" both become "./assets/x.jpg" */
+  function assetUrl(src) {
+    const s = str(src);
+    if (!s) return "";
+    if (/^(https?:)?\/\//i.test(s) || /^(data|blob):/i.test(s)) return s;
+    const rel = "./" + s.replace(/^(\.\/)+/, "").replace(/^\/+/, "");
     try {
-      const res = await fetch(path, { cache: "no-store" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.json();
+      return encodeURI(decodeURI(rel));
     } catch {
-      return fallback;
+      return rel;
     }
   }
 
-  function renderSiteInfo() {
+  /** Only http(s)/mailto links. "x.com/abc" (no scheme) becomes "https://x.com/abc". */
+  function safeUrl(u) {
+    const s = str(u);
+    if (!s) return "";
+    if (/^https?:\/\//i.test(s) || /^mailto:/i.test(s)) return s;
+    if (/^[\w-]+(\.[\w-]+)+([/?#]|$)/.test(s)) return "https://" + s;
+    return "";
+  }
+
+  function hostOf(u) {
+    try {
+      return new URL(u).hostname.replace(/^www\./, "");
+    } catch {
+      return u;
+    }
+  }
+
+  function slugify(v) {
+    return str(v)
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+  }
+
+  function toList(v) {
+    if (Array.isArray(v)) {
+      return v
+        .map((item) => (item && typeof item === "object" ? item.image || item.src || item.value || "" : item))
+        .map(str)
+        .filter(Boolean);
+    }
+    const s = str(v);
+    return s ? [s] : [];
+  }
+
+  const toBool = (v, fallback) => (v === undefined || v === null || v === "" ? fallback : v === true || v === "true");
+
+  /** Image (or quiet placeholder if empty). Broken images are swapped for the placeholder automatically. */
+  function visual(src, { alt = "", tone = "mist", position = "center", eager = false } = {}) {
+    const safeTone = TONES.includes(tone) ? tone : "mist";
+    const url = assetUrl(src);
+    if (!url) return `<span class="ph ph--${safeTone}" aria-hidden="true"></span>`;
+    const pos = POSITIONS[position] || POSITIONS.center;
+    return `<img src="${esc(url)}" alt="${esc(alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" data-fade data-tone="${safeTone}" style="object-position:${pos}" />`;
+  }
+
+  function markLoaded(root = document) {
+    $$("img[data-fade]", root).forEach((img) => {
+      if (img.complete && img.naturalWidth > 0) img.classList.add("is-loaded");
+    });
+  }
+
+  document.addEventListener(
+    "load",
+    (e) => {
+      if (e.target instanceof HTMLImageElement && e.target.hasAttribute("data-fade")) e.target.classList.add("is-loaded");
+    },
+    true
+  );
+  document.addEventListener(
+    "error",
+    (e) => {
+      const img = e.target;
+      if (!(img instanceof HTMLImageElement) || !img.dataset.tone) return;
+      const ph = document.createElement("span");
+      ph.className = `ph ph--${img.dataset.tone}`;
+      ph.setAttribute("aria-hidden", "true");
+      img.replaceWith(ph);
+      console.warn("[gogh works] image not found:", img.getAttribute("src"));
+    },
+    true
+  );
+
+  /* ------------------------------------------------------------------------
+     Data
+     ------------------------------------------------------------------------ */
+  async function loadJson(path) {
+    const res = await fetch(path, { cache: "no-cache" });
+    if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+    return res.json();
+  }
+
+  function itemsOf(json) {
+    if (Array.isArray(json)) return json;
+    if (json && Array.isArray(json.items)) return json.items;
+    return [];
+  }
+
+  function uniqueId(base, used, fallback) {
+    let id = slugify(base) || fallback;
+    let n = 2;
+    while (used.has(id)) id = `${slugify(base) || fallback}-${n++}`;
+    used.add(id);
+    return id;
+  }
+
+  function normalizeRooms(list) {
+    const used = new Set();
+    return list
+      .filter((r) => r && typeof r === "object" && (str(r.titleJp) || str(r.titleEn)))
+      .map((r, i) => {
+        const workshopId = str(r.workshopId);
+        return {
+          id: uniqueId(r.id, used, `room-${i + 1}`),
+          showInHero: toBool(r.showInHero, true),
+          date: str(r.date),
+          titleJp: str(r.titleJp),
+          titleEn: str(r.titleEn),
+          summaryJp: str(r.summaryJp),
+          summaryEn: str(r.summaryEn),
+          descriptionJp: str(r.descriptionJp),
+          descriptionEn: str(r.descriptionEn),
+          coverImage: str(r.coverImage),
+          coverPosition: str(r.coverPosition) || "center",
+          gallery: toList(r.gallery),
+          roomId: str(r.roomId),
+          workshopId,
+          workshopUrl:
+            safeUrl(r.workshopUrl) ||
+            (/^\d+$/.test(workshopId) ? `https://steamcommunity.com/sharedfiles/filedetails/?id=${workshopId}` : ""),
+          playlistUrl: safeUrl(r.playlistUrl),
+          specs: toList(r.specs),
+          tone: TONES.includes(str(r.tone)) ? str(r.tone) : "mist"
+        };
+      });
+  }
+
+  function normalizeProjects(list) {
+    const used = new Set();
+    return list
+      .filter((p) => p && typeof p === "object" && (str(p.titleJp) || str(p.titleEn)))
+      .map((p, i) => ({
+        id: uniqueId(p.id, used, `project-${i + 1}`),
+        featured: toBool(p.featured, false),
+        category: str(p.category),
+        status: str(p.status),
+        titleJp: str(p.titleJp),
+        titleEn: str(p.titleEn),
+        summaryJp: str(p.summaryJp),
+        summaryEn: str(p.summaryEn),
+        image: str(p.image),
+        tone: TONES.includes(str(p.tone)) ? str(p.tone) : "night",
+        url: safeUrl(p.url),
+        linkLabelJp: str(p.linkLabelJp),
+        linkLabelEn: str(p.linkLabelEn)
+      }));
+  }
+
+  const roomTitle = (room) => pick(room, "title") || L().untitled;
+  const roomStamp = (room, idx) => `${formatDate(room.date)} / ${pad2(idx + 1)}`;
+
+  /* ------------------------------------------------------------------------
+     Language
+     ------------------------------------------------------------------------ */
+  function initialLang() {
+    const q = new URLSearchParams(location.search).get("lang");
+    if (q === "en" || q === "jp" || q === "ja") return q === "en" ? "en" : "jp";
+    try {
+      const saved = localStorage.getItem(LANG_KEY);
+      if (saved === "en" || saved === "jp") return saved;
+    } catch {
+      /* storage unavailable */
+    }
+    return (navigator.language || "ja").toLowerCase().startsWith("ja") ? "jp" : "en";
+  }
+
+  function applyStaticText() {
+    const t = L();
     const s = state.site;
+    document.documentElement.lang = state.lang === "en" ? "en" : "ja";
     document.title = s.siteTitle || "dareka / gogh works";
-    document.getElementById("brandMark").textContent = s.creatorName || "dareka";
-    document.getElementById("introBrand").textContent = s.creatorName || "dareka";
-    document.getElementById("introText").textContent = t(s, "introJp", "introEn");
-    document.getElementById("aboutName").textContent = s.creatorName || "dareka";
-    document.getElementById("aboutBody").textContent = t(s, "aboutJp", "aboutEn");
-    document.getElementById("footerNote").textContent = t(s, "noteJp", "noteEn");
-    document.getElementById("footerBrand").textContent = s.creatorName || "dareka";
-    document.getElementById("footerYear").textContent = String(new Date().getFullYear());
 
-    document.getElementById("roomsVerticalNote").textContent = state.lang === "en" ? "SPATIAL ARCHIVE" : "空間の記録";
-    document.getElementById("projectsVerticalNote").textContent = state.lang === "en" ? "TOOLS & NOTES" : "道具と企画";
+    $$("[data-i18n]").forEach((el) => {
+      const v = t[el.dataset.i18n];
+      if (typeof v === "string") el.textContent = v;
+    });
+    $$("[data-site]").forEach((el) => {
+      el.textContent = str(s[el.dataset.site]) || el.textContent;
+    });
+    $$("[data-site-i18n]").forEach((el) => {
+      el.textContent = pick(s, el.dataset.siteI18n);
+    });
+    $$("[data-count='rooms']").forEach((el) => (el.textContent = pad2(state.rooms.length)));
+    $$("[data-count='projects']").forEach((el) => (el.textContent = pad2(state.projects.length)));
+    $$("[data-lang-opt]").forEach((el) => el.classList.toggle("is-active", el.dataset.langOpt === state.lang));
+    $("#footerYear").textContent = String(new Date().getFullYear());
+    updatePauseButton();
+  }
 
-    const socialList = document.getElementById("socialList");
-    const links = [];
-    if (s.xUrl) links.push({ label: `X ${s.xHandle || ""}`.trim(), url: s.xUrl });
-    if (s.bskyUrl) links.push({ label: `Bluesky ${s.bskyHandle || ""}`.trim(), url: s.bskyUrl });
-    if (s.githubUrl) links.push({ label: `GitHub ${s.githubHandle || ""}`.trim(), url: s.githubUrl });
+  function setLang(lang) {
+    state.lang = lang;
+    try {
+      localStorage.setItem(LANG_KEY, lang);
+    } catch {
+      /* ignore */
+    }
+    applyStaticText();
+    renderSocial();
+    updateHeroText(false);
+    renderRooms();
+    renderProjects();
+    if ($("#roomDialog").open) renderDialog();
+    if ($("#lightbox").open) renderLightbox();
+  }
 
-    socialList.innerHTML = links
+  /* ------------------------------------------------------------------------
+     Hero slideshow
+     ------------------------------------------------------------------------ */
+  const heroEl = () => $("#hero");
+
+  function renderHero() {
+    const hero = heroEl();
+    const featured = state.rooms.filter((r) => r.showInHero);
+    state.hero.slides = featured.length ? featured : state.rooms.slice(0, 3);
+    state.hero.index = 0;
+    hero.dataset.count = String(state.hero.slides.length);
+    hero.style.setProperty("--slide-ms", `${SLIDE_MS}ms`);
+
+    const slides = state.hero.slides.length ? state.hero.slides : [{ tone: "mist", coverImage: "" }];
+    $("#heroStage").innerHTML = slides
       .map(
-        (item) => `
-        <li>
-          <a class="social-link" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">
-            <span>${escapeHtml(item.label)}</span>
-            <span aria-hidden="true">&nearr;</span>
+        (room, i) =>
+          `<div class="hero-slide${i === 0 ? " is-active" : ""}" aria-hidden="${i === 0 ? "false" : "true"}">
+            <div class="hero-slide-inner">${visual(room.coverImage, { tone: room.tone, position: room.coverPosition, eager: i === 0 })}</div>
+          </div>`
+      )
+      .join("");
+    markLoaded(hero);
+
+    if (!reduceMotion.matches) {
+      hero.classList.add("is-intro");
+      setTimeout(() => hero.classList.remove("is-intro"), 2000);
+    }
+    state.hero.userPaused = reduceMotion.matches;
+    updateHeroText(false);
+    restartProgress();
+    updatePauseState();
+  }
+
+  function updateHeroText(animate = true) {
+    const caption = $("#heroCaption");
+    const write = () => {
+      const room = state.hero.slides[state.hero.index];
+      const title = $("#heroTitle");
+      const stamp = $("#heroStamp");
+      const cta = $(".hero-cta", caption);
+      if (!room) {
+        title.textContent = state.site.siteTitle || "dareka / gogh works";
+        stamp.textContent = "";
+        cta.hidden = true;
+        caption.href = "#rooms";
+        caption.removeAttribute("aria-label");
+      } else {
+        const idx = state.rooms.indexOf(room);
+        title.textContent = roomTitle(room);
+        stamp.textContent = roomStamp(room, idx);
+        cta.hidden = false;
+        caption.href = `#room-${room.id}`;
+        caption.dataset.room = room.id;
+        caption.setAttribute("aria-label", `${roomTitle(room)} — ${L().viewDetails}`);
+      }
+      $("#heroCounter").textContent = state.hero.slides.length
+        ? `${pad2(state.hero.index + 1)} / ${pad2(state.hero.slides.length)}`
+        : "";
+      caption.classList.remove("is-changing");
+    };
+    if (animate && !reduceMotion.matches) {
+      caption.classList.add("is-changing");
+      setTimeout(write, 450);
+    } else {
+      write();
+    }
+  }
+
+  function goToSlide(i) {
+    const n = state.hero.slides.length;
+    if (n < 2) return;
+    state.hero.index = (i + n) % n;
+    $$(".hero-slide").forEach((el, k) => {
+      const active = k === state.hero.index;
+      el.classList.toggle("is-active", active);
+      el.setAttribute("aria-hidden", active ? "false" : "true");
+    });
+    updateHeroText(true);
+    restartProgress();
+  }
+
+  function restartProgress() {
+    const bar = $("#heroProgress");
+    bar.classList.remove("is-running");
+    if (state.hero.slides.length < 2) return;
+    void bar.offsetWidth; // restart CSS animation
+    bar.classList.add("is-running");
+  }
+
+  function updatePauseState() {
+    const paused =
+      state.hero.userPaused || !state.hero.visible || document.hidden || $("#roomDialog").open || $("#menu").open;
+    heroEl().classList.toggle("is-paused", paused);
+    updatePauseButton();
+  }
+
+  function updatePauseButton() {
+    const btn = $("#heroPause");
+    if (!btn) return;
+    btn.setAttribute("aria-pressed", String(state.hero.userPaused));
+    $(".visually-hidden", btn).textContent = state.hero.userPaused ? L().play : L().pause;
+  }
+
+  function bindHero() {
+    $("#heroProgress").addEventListener("animationend", () => goToSlide(state.hero.index + 1));
+    $("#heroPrev").addEventListener("click", () => goToSlide(state.hero.index - 1));
+    $("#heroNext").addEventListener("click", () => goToSlide(state.hero.index + 1));
+    $("#heroPause").addEventListener("click", () => {
+      state.hero.userPaused = !state.hero.userPaused;
+      updatePauseState();
+    });
+    $("#heroCaption").addEventListener("click", (e) => {
+      const id = e.currentTarget.dataset.room;
+      if (!id || !state.hero.slides.length) return;
+      e.preventDefault();
+      openRoom(id, { push: true });
+    });
+
+    // swipe
+    let sx = 0;
+    let sy = 0;
+    const hero = heroEl();
+    hero.addEventListener("touchstart", (e) => {
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+    }, { passive: true });
+    hero.addEventListener("touchend", (e) => {
+      const dx = e.changedTouches[0].clientX - sx;
+      const dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) > 50 && Math.abs(dy) < 60) goToSlide(state.hero.index + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([entry]) => {
+        state.hero.visible = entry.isIntersecting;
+        updatePauseState();
+      }, { threshold: 0.15 }).observe(hero);
+    }
+    document.addEventListener("visibilitychange", updatePauseState);
+  }
+
+  /* ------------------------------------------------------------------------
+     Rooms
+     ------------------------------------------------------------------------ */
+  function renderRooms() {
+    const list = $("#roomsList");
+    const t = L();
+    if (!state.rooms.length) {
+      list.innerHTML = `<p class="section-note">${esc(state.loadError ? t.loadError : t.noRooms)}</p>`;
+      return;
+    }
+    list.innerHTML = state.rooms
+      .map((room, idx) => {
+        const title = roomTitle(room);
+        const summary = pick(room, "summary");
+        const seen = state.revealed.has(room.id) ? " is-in" : "";
+        return `
+        <article class="room room--p${idx % PATTERNS}${seen}" data-id="${esc(room.id)}">
+          <a class="room-link" href="#room-${esc(room.id)}" data-room="${esc(room.id)}">
+            <div class="room-figure"><div class="room-parallax"><div class="room-scale">
+              ${visual(room.coverImage, { alt: title, tone: room.tone, position: room.coverPosition })}
+            </div></div></div>
+            <div class="room-caption">
+              <span class="room-stamp">${esc(roomStamp(room, idx))}</span>
+              <h3 class="room-name">${esc(title)}</h3>
+              ${summary ? `<p class="room-summary">${esc(summary)}</p>` : ""}
+              <span class="room-cta"><span>${esc(t.viewDetails)}</span><span class="cta-line" aria-hidden="true"></span></span>
+            </div>
           </a>
+        </article>`;
+      })
+      .join("");
+
+    markLoaded(list);
+    observeRooms();
+    state.parallaxEls = $$(".room-parallax", list);
+    onScroll();
+  }
+
+  function observeRooms() {
+    const rooms = $$(".room", $("#roomsList"));
+    if (!("IntersectionObserver" in window) || reduceMotion.matches) {
+      rooms.forEach((el) => {
+        el.classList.add("is-in");
+        state.revealed.add(el.dataset.id);
+      });
+      return;
+    }
+    if (!state.io) {
+      state.io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            entry.target.classList.add("is-in");
+            state.revealed.add(entry.target.dataset.id);
+            state.io.unobserve(entry.target);
+          });
+        },
+        { threshold: 0.18, rootMargin: "0px 0px -6% 0px" }
+      );
+    }
+    state.io.disconnect();
+    rooms.filter((el) => !el.classList.contains("is-in")).forEach((el) => state.io.observe(el));
+  }
+
+  /* ------------------------------------------------------------------------
+     Projects & profile
+     ------------------------------------------------------------------------ */
+  function projectAction(p) {
+    const t = L();
+    // No URL yet → show "準備中 / Coming soon" instead of a dead link label
+    const label = p.url ? pick(p, "linkLabel") || t.open : t.comingSoon;
+    return p.url
+      ? `<a class="project-action" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer"><span>${esc(label)}</span><span class="ext" aria-hidden="true">↗</span></a>`
+      : `<span class="project-action project-action--idle">${esc(label)}</span>`;
+  }
+
+  function projectMeta(p) {
+    return `<p class="project-meta">${p.category ? `<span>${esc(p.category)}</span>` : ""}${
+      p.status ? `<span class="project-status">${esc(p.status)}</span>` : ""
+    }</p>`;
+  }
+
+  function renderProjects() {
+    const featuredWrap = $("#projectFeatured");
+    const listWrap = $("#projectList");
+    if (!state.projects.length) {
+      featuredWrap.innerHTML = `<p class="section-note">${esc(state.loadError ? L().loadError : L().noProjects)}</p>`;
+      listWrap.innerHTML = "";
+      return;
+    }
+    const featured = state.projects.find((p) => p.featured) || state.projects[0];
+    const title = pick(featured, "title");
+    featuredWrap.innerHTML = `
+      <article class="project-featured">
+        <div class="project-featured-figure">${visual(featured.image, { alt: title, tone: featured.tone })}</div>
+        <div class="project-featured-body">
+          ${projectMeta(featured)}
+          <h3 class="project-featured-title">${esc(title)}</h3>
+          ${pick(featured, "summary") ? `<p class="project-desc">${esc(pick(featured, "summary"))}</p>` : ""}
+          ${projectAction(featured)}
+        </div>
+      </article>`;
+
+    listWrap.innerHTML = state.projects
+      .filter((p) => p !== featured)
+      .map(
+        (p) => `
+        <li class="project-row">
+          ${projectMeta(p)}
+          <div class="project-row-main">
+            <h3 class="project-row-title">${esc(pick(p, "title"))}</h3>
+            ${pick(p, "summary") ? `<p class="project-desc">${esc(pick(p, "summary"))}</p>` : ""}
+          </div>
+          <div class="project-row-end">${projectAction(p)}</div>
         </li>`
+      )
+      .join("");
+    markLoaded(featuredWrap);
+  }
+
+  function renderSocial() {
+    const s = state.site;
+    const links = [
+      ["X", s.xHandle, s.xUrl],
+      ["Bluesky", s.bskyHandle, s.bskyUrl],
+      ["GitHub", s.githubHandle, s.githubUrl]
+    ]
+      .map(([service, handle, url]) => [service, str(handle), safeUrl(url)])
+      .filter(([, , url]) => url);
+    $("#socialList").innerHTML = links
+      .map(
+        ([service, handle, url]) => `
+        <li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer me">
+          <span class="link-service">${esc(service)}</span>
+          <span class="link-handle">${esc(handle || hostOf(url))}</span>
+          <span class="ext" aria-hidden="true">↗</span>
+        </a></li>`
       )
       .join("");
   }
 
-  function renderHero() {
-    const heroRooms = state.rooms.filter((r) => r.showInHero !== false);
-    state.heroSlides = heroRooms.length ? heroRooms : state.rooms.slice(0, 3);
+  /* ------------------------------------------------------------------------
+     Room dialog
+     ------------------------------------------------------------------------ */
+  const roomIndexById = (id) => state.rooms.findIndex((r) => r.id === id);
 
-    const stage = document.getElementById("heroStage");
-    stage.innerHTML = state.heroSlides
-      .map((room, idx) => {
-        const title = t(room, "titleJp", "titleEn");
-        const normalized = normalizeAssetPath(room.coverImage);
-        const inner = normalized
-          ? `<img src="${escapeHtml(normalized)}" alt="${escapeHtml(title)}" />`
-          : renderVisualMarkup("", title, room.tone, `${room.date || ""} / ${pad2(idx + 1)}`);
-        return `<div class="hero-slide ${idx === state.heroIndex ? "is-active" : ""}" data-slide="${idx}">${inner}</div>`;
-      })
-      .join("");
-
-    updateHeroUI();
-    restartHeroTimer();
+  function lockScroll(on) {
+    document.documentElement.classList.toggle("is-locked", on);
   }
 
-  function updateHeroUI() {
-    if (!state.heroSlides.length) return;
-    const room = state.heroSlides[state.heroIndex] || state.heroSlides[0];
-    const roomIndex = state.rooms.findIndex((r) => r.id === room.id);
-    const num = pad2(roomIndex >= 0 ? roomIndex + 1 : state.heroIndex + 1);
+  function openRoom(id, { push = false } = {}) {
+    const idx = roomIndexById(id);
+    if (idx < 0) return;
+    const dialog = $("#roomDialog");
+    const d = state.dialog;
+    d.index = idx;
+    d.imageIndex = 0;
 
-    document.getElementById("heroMeta").textContent = `${room.date || ""} / ${num}`;
-    document.getElementById("heroTitle").textContent = t(room, "titleJp", "titleEn");
-    document.getElementById("heroCounter").textContent = `${pad2(state.heroIndex + 1)} / ${pad2(state.heroSlides.length)}`;
-
-    document.querySelectorAll(".hero-slide").forEach((el, idx) => {
-      el.classList.toggle("is-active", idx === state.heroIndex);
-    });
-
-    const fill = document.getElementById("heroProgress");
-    fill.style.transition = "none";
-    fill.style.width = "0%";
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        fill.style.transition = `width ${SLIDE_DURATION}ms linear`;
-        fill.style.width = "100%";
-      });
-    });
-  }
-
-  function restartHeroTimer() {
-    if (state.heroTimer) clearInterval(state.heroTimer);
-    if (state.heroSlides.length <= 1) return;
-    state.heroTimer = setInterval(() => {
-      state.heroIndex = (state.heroIndex + 1) % state.heroSlides.length;
-      updateHeroUI();
-    }, SLIDE_DURATION);
-  }
-
-  function renderRooms() {
-    const countText = pad2(state.rooms.length);
-    document.getElementById("navRoomCount").textContent = countText;
-    document.getElementById("sectionRoomCount").textContent = countText;
-
-    const listEl = document.getElementById("roomsList");
-    const ctaText = state.lang === "en" ? "View Detail" : "詳細を見る";
-
-    listEl.innerHTML = state.rooms
-      .map((room, idx) => {
-        const pattern = idx % 4;
-        const num = pad2(idx + 1);
-        const title = t(room, "titleJp", "titleEn");
-        const summary = t(room, "summaryJp", "summaryEn");
-        const stamp = room.date ? `${room.date} / ${num}` : num;
-
-        return `
-          <article class="room-entry room-entry--p${pattern}" data-room-index="${idx}" tabindex="0" role="button" aria-label="${escapeHtml(title)}">
-            <div class="room-media-wrap">
-              <div class="room-media-inner">
-                ${renderVisualMarkup(room.coverImage, title, room.tone, stamp)}
-              </div>
-            </div>
-            <div class="room-panel" data-parallax="${pattern % 2 === 0 ? "-18" : "18"}">
-              <p class="room-stamp">${escapeHtml(stamp)}</p>
-              <h3 class="room-name">${escapeHtml(title)}</h3>
-              <p class="room-summary">${escapeHtml(summary)}</p>
-              <span class="room-cta">
-                <span>${escapeHtml(ctaText)}</span>
-                <span class="room-cta-line" aria-hidden="true"></span>
-              </span>
-            </div>
-          </article>
-        `;
-      })
-      .join("");
-
-    listEl.querySelectorAll(".room-entry").forEach((el) => {
-      const open = () => openRoomModal(Number(el.dataset.roomIndex));
-      el.addEventListener("click", open);
-      el.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          open();
-        }
-      });
-    });
-  }
-
-  function renderProjects() {
-    const countText = pad2(state.projects.length);
-    document.getElementById("navProjectCount").textContent = countText;
-    document.getElementById("sectionProjectCount").textContent = countText;
-
-    const featured = state.projects.find((p) => p.featured) || state.projects[0];
-    const others = state.projects.filter((p) => p !== featured);
-
-    const featuredWrap = document.getElementById("projectsFeatured");
-    if (featured) {
-      const title = t(featured, "titleJp", "titleEn");
-      const summary = t(featured, "summaryJp", "summaryEn");
-      const linkLabel = t(featured, "linkLabelJp", "linkLabelEn") || (state.lang === "en" ? "View Project" : "詳しく見る");
-      const actionHtml = featured.url
-        ? `<a class="project-link" href="${escapeHtml(featured.url)}" target="_blank" rel="noopener noreferrer"><span>${escapeHtml(linkLabel)}</span><span aria-hidden="true">&nearr;</span></a>`
-        : `<span class="project-link project-link--muted">${escapeHtml(linkLabel)}</span>`;
-
-      featuredWrap.innerHTML = `
-        <article class="project-featured reveal">
-          <div class="project-featured-media">
-            ${renderVisualMarkup(featured.image, title, "night", featured.category || "Project")}
-          </div>
-          <div class="project-featured-body">
-            <div class="project-kicker">
-              <span>${escapeHtml(featured.category || "Project")}</span>
-              ${featured.status ? `<span class="project-status">— ${escapeHtml(featured.status)}</span>` : ""}
-            </div>
-            <h3 class="project-featured-title">${escapeHtml(title)}</h3>
-            <p class="project-featured-desc">${escapeHtml(summary)}</p>
-            ${actionHtml}
-          </div>
-        </article>
-      `;
-    } else {
-      featuredWrap.innerHTML = "";
+    if (push) {
+      history.pushState({ room: id }, "", `#room-${id}`);
+      d.pushed = true;
+    } else if (!dialog.open) {
+      d.pushed = false;
     }
 
-    const listWrap = document.getElementById("projectsList");
-    listWrap.innerHTML = others
-      .map((item) => {
-        const title = t(item, "titleJp", "titleEn");
-        const summary = t(item, "summaryJp", "summaryEn");
-        const linkLabel = t(item, "linkLabelJp", "linkLabelEn") || (state.lang === "en" ? "Open" : "開く");
-        const actionHtml = item.url
-          ? `<a class="project-link" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer"><span>${escapeHtml(linkLabel)}</span><span aria-hidden="true">&nearr;</span></a>`
-          : `<span class="project-link project-link--muted">${escapeHtml(linkLabel)}</span>`;
-
-        return `
-          <article class="project-row reveal">
-            <span class="project-row-cat">${escapeHtml(item.category || "")}</span>
-            <div>
-              <h3 class="project-row-title">${escapeHtml(title)}</h3>
-              <p class="project-row-desc">${escapeHtml(summary)}</p>
-            </div>
-            <div>${actionHtml}</div>
-          </article>
-        `;
-      })
-      .join("");
+    renderDialog();
+    if (!dialog.open) {
+      d.returnFocus = document.activeElement;
+      dialog.showModal();
+      lockScroll(true);
+      $("#dialogClose").focus();
+      updatePauseState();
+    }
+    $(".room-dialog-panel").scrollTop = 0;
   }
 
-  /* ==========================================================================
-     Modal & Lightbox
-     ========================================================================== */
-  function openRoomModal(roomIndex) {
-    const room = state.rooms[roomIndex];
+  /** Close button / Esc / backdrop. Keeps the URL hash in sync with the browser history. */
+  function requestCloseRoom() {
+    if (state.dialog.pushed && history.state && history.state.room) {
+      history.back(); // popstate closes it
+    } else {
+      history.replaceState(null, "", location.pathname + location.search);
+      closeRoom();
+    }
+  }
+
+  function closeRoom() {
+    const dialog = $("#roomDialog");
+    if ($("#lightbox").open) $("#lightbox").close();
+    if (!dialog.open) return;
+    dialog.close();
+    lockScroll(false);
+    state.dialog.pushed = false;
+    const back = state.dialog.returnFocus;
+    if (back && document.contains(back)) back.focus({ preventScroll: true });
+    updatePauseState();
+  }
+
+  function renderDialog() {
+    const d = state.dialog;
+    const room = state.rooms[d.index];
     if (!room) return;
-    state.activeModalRoom = room;
+    const t = L();
+    const title = roomTitle(room);
 
-    const images = [];
-    if (room.coverImage) images.push(room.coverImage);
-    if (Array.isArray(room.gallery)) {
-      room.gallery.forEach((img) => {
-        if (img && !images.includes(img)) images.push(img);
-      });
-    }
-    state.activeModalImages = images;
-    state.activeModalImageIndex = 0;
+    d.images = [room.coverImage, ...room.gallery].filter((v, i, a) => v && a.indexOf(v) === i);
+    if (d.imageIndex >= d.images.length) d.imageIndex = 0;
 
-    const num = pad2(roomIndex + 1);
-    const title = t(room, "titleJp", "titleEn");
-    const subtitle = state.lang === "jp" ? room.titleEn || "" : room.titleJp || "";
+    $("#dialogStamp").textContent = roomStamp(room, d.index);
+    $("#dialogTitle").textContent = title;
+    const other = state.lang === "en" ? room.titleJp : room.titleEn;
+    $("#dialogSubtitle").textContent = other && other !== title ? other : "";
+    $("#dialogDesc").textContent = pick(room, "description") || pick(room, "summary");
+    $("#dialogSpecs").innerHTML = room.specs.map((s) => `<li>${esc(s)}</li>`).join("");
 
-    document.getElementById("modalStamp").textContent = room.date ? `${room.date} / ${num}` : num;
-    document.getElementById("modalTitle").textContent = title;
-    document.getElementById("modalSubtitle").textContent = subtitle !== title ? subtitle : "";
-    document.getElementById("modalDesc").textContent = t(room, "descriptionJp", "descriptionEn") || t(room, "summaryJp", "summaryEn");
+    const rows = [];
+    if (room.roomId) rows.push(copyRow(t.roomId, room.roomId));
+    if (room.workshopId) rows.push(copyRow(t.workshopId, room.workshopId));
+    if (room.workshopUrl) rows.push(linkRow(t.workshop, room.workshopUrl));
+    if (room.playlistUrl) rows.push(linkRow(t.playlist, room.playlistUrl));
+    $("#dialogData").innerHTML = rows.join("");
 
-    const specsWrap = document.getElementById("modalSpecs");
-    const specs = Array.isArray(room.specs) ? room.specs.filter(Boolean) : [];
-    specsWrap.innerHTML = specs.map((s) => `<span class="spec-tag">${escapeHtml(s)}</span>`).join("");
+    $("#dialogPrev").hidden = d.index <= 0;
+    $("#dialogNext").hidden = d.index >= state.rooms.length - 1;
 
-    renderModalMedia();
-    renderModalActions(room);
-
-    const modal = document.getElementById("roomModal");
-    modal.hidden = false;
-    modal.setAttribute("aria-hidden", "false");
-    document.body.style.overflow = "hidden";
+    renderDialogMedia();
   }
 
-  function renderModalMedia() {
-    const room = state.activeModalRoom;
-    const title = t(room, "titleJp", "titleEn");
-    const mainVisual = document.getElementById("modalMainVisual");
-    const zoomHint = document.getElementById("zoomHint");
-    const thumbsWrap = document.getElementById("modalThumbs");
-
-    if (state.activeModalImages.length) {
-      const activeSrc = state.activeModalImages[state.activeModalImageIndex];
-      mainVisual.innerHTML = renderVisualMarkup(activeSrc, title, room.tone);
-      zoomHint.hidden = false;
-      zoomHint.textContent = state.lang === "en" ? "Expand" : "拡大";
-
-      if (state.activeModalImages.length > 1) {
-        thumbsWrap.innerHTML = state.activeModalImages
-          .map(
-            (src, idx) => `
-            <button type="button" class="modal-thumb ${idx === state.activeModalImageIndex ? "is-active" : ""}" data-thumb="${idx}">
-              <img src="${escapeHtml(normalizeAssetPath(src))}" alt="" />
-            </button>`
-          )
-          .join("");
-        thumbsWrap.querySelectorAll(".modal-thumb").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            state.activeModalImageIndex = Number(btn.dataset.thumb);
-            renderModalMedia();
-          });
-        });
-      } else {
-        thumbsWrap.innerHTML = "";
-      }
-    } else {
-      mainVisual.innerHTML = renderVisualMarkup("", title, room.tone, room.date || "Archive");
-      zoomHint.hidden = true;
-      thumbsWrap.innerHTML = "";
-    }
+  function copyRow(label, value) {
+    return `<div class="data-row"><dt>${esc(label)}</dt><dd>${esc(value)}</dd>
+      <button type="button" class="data-action" data-copy="${esc(value)}" data-label="${esc(label)}">${esc(L().copy)}</button></div>`;
   }
 
-  function renderModalActions(room) {
-    const actionsWrap = document.getElementById("modalActions");
-    const items = [];
+  function linkRow(label, url) {
+    return `<div class="data-row"><dt>${esc(label)}</dt>
+      <dd class="is-link"><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(hostOf(url))}</a></dd>
+      <span class="ext" aria-hidden="true">↗</span></div>`;
+  }
 
-    if (room.roomId) {
-      items.push(`
-        <button type="button" class="action-btn" data-copy="${escapeHtml(room.roomId)}">
-          <span>${state.lang === "en" ? "Copy Room ID" : "ルームIDをコピー"}</span>
-          <span class="action-btn-code">${escapeHtml(room.roomId)}</span>
-        </button>
-      `);
-    }
+  function renderDialogMedia() {
+    const d = state.dialog;
+    const room = state.rooms[d.index];
+    const title = roomTitle(room);
+    const figure = $("#dialogFigure");
+    const has = d.images.length > 0;
 
-    if (room.workshopId) {
-      items.push(`
-        <button type="button" class="action-btn" data-copy="${escapeHtml(room.workshopId)}">
-          <span>${state.lang === "en" ? "Copy Workshop ID" : "Workshop IDをコピー"}</span>
-          <span class="action-btn-code">${escapeHtml(room.workshopId)}</span>
-        </button>
-      `);
-    }
-
-    if (room.workshopUrl) {
-      items.push(`
-        <a class="action-btn" href="${escapeHtml(room.workshopUrl)}" target="_blank" rel="noopener noreferrer">
-          <span>Steam Workshop</span>
-          <span aria-hidden="true">&nearr;</span>
-        </a>
-      `);
-    }
-
-    if (room.playlistUrl) {
-      items.push(`
-        <a class="action-btn" href="${escapeHtml(room.playlistUrl)}" target="_blank" rel="noopener noreferrer">
-          <span>${state.lang === "en" ? "Listen to Room Playlist" : "この部屋のBGMプレイリスト"}</span>
-          <span aria-hidden="true">&nearr;</span>
-        </a>
-      `);
-    }
-
-    actionsWrap.innerHTML = items.join("");
-    actionsWrap.querySelectorAll("[data-copy]").forEach((btn) => {
-      btn.addEventListener("click", () => copyText(btn.dataset.copy));
+    $("#dialogVisual").innerHTML = visual(has ? d.images[d.imageIndex] : "", {
+      alt: has ? `${title} — ${L().image} ${d.imageIndex + 1}` : "",
+      tone: room.tone,
+      position: d.imageIndex === 0 ? room.coverPosition : "center",
+      eager: true
     });
+    figure.disabled = !has;
+    figure.setAttribute("aria-disabled", String(!has));
+    figure.setAttribute("aria-label", has ? `${L().enlarge}: ${title}` : title);
+    markLoaded(figure);
+
+    const bar = $("#dialogGalleryBar");
+    bar.hidden = d.images.length < 2;
+    $("#dialogGalleryCount").textContent = `${pad2(d.imageIndex + 1)} / ${pad2(d.images.length)}`;
+    $("#dialogThumbs").innerHTML =
+      d.images.length < 2
+        ? ""
+        : d.images
+            .map(
+              (src, i) =>
+                `<button type="button" class="dialog-thumb" data-thumb="${i}" aria-label="${esc(L().image)} ${i + 1}" aria-current="${i === d.imageIndex}">
+                  <img src="${esc(assetUrl(src))}" alt="" loading="lazy" decoding="async" data-tone="${esc(room.tone)}" />
+                </button>`
+            )
+            .join("");
   }
 
-  function closeRoomModal() {
-    const modal = document.getElementById("roomModal");
-    modal.hidden = true;
-    modal.setAttribute("aria-hidden", "true");
-    document.body.style.overflow = "";
+  function setDialogImage(i) {
+    const d = state.dialog;
+    const n = d.images.length;
+    if (n < 2) return;
+    d.imageIndex = (i + n) % n;
+    renderDialogMedia();
+    if ($("#lightbox").open) renderLightbox();
   }
 
+  function stepRoom(delta) {
+    const next = state.rooms[state.dialog.index + delta];
+    if (!next) return;
+    history.replaceState(state.dialog.pushed ? { room: next.id } : null, "", `#room-${next.id}`);
+    state.dialog.imageIndex = 0;
+    openRoom(next.id);
+  }
+
+  /* Lightbox */
   function openLightbox() {
-    if (!state.activeModalImages.length) return;
-    const src = normalizeAssetPath(state.activeModalImages[state.activeModalImageIndex]);
-    document.getElementById("lightboxStage").innerHTML = `<img src="${escapeHtml(src)}" alt="" />`;
-    const lb = document.getElementById("lightbox");
-    lb.hidden = false;
-    lb.setAttribute("aria-hidden", "false");
+    if (!state.dialog.images.length) return;
+    renderLightbox();
+    $("#lightbox").showModal();
+    $("#lightboxClose").focus();
   }
 
-  function closeLightbox() {
-    const lb = document.getElementById("lightbox");
-    lb.hidden = true;
-    lb.setAttribute("aria-hidden", "true");
+  function renderLightbox() {
+    const d = state.dialog;
+    const room = state.rooms[d.index];
+    const lb = $("#lightbox");
+    $("#lightboxStage").innerHTML = `<img src="${esc(assetUrl(d.images[d.imageIndex]))}" alt="${esc(
+      `${roomTitle(room)} — ${L().image} ${d.imageIndex + 1}`
+    )}" data-tone="${esc(room.tone)}" />`;
+    $("#lightboxCount").textContent = `${pad2(d.imageIndex + 1)} / ${pad2(d.images.length)}`;
+    lb.classList.toggle("is-single", d.images.length < 2);
   }
 
-  async function copyText(text) {
+  function bindDialogs() {
+    const dialog = $("#roomDialog");
+    const lb = $("#lightbox");
+
+    $("#dialogClose").addEventListener("click", requestCloseRoom);
+    dialog.addEventListener("cancel", (e) => {
+      e.preventDefault();
+      requestCloseRoom();
+    });
+    dialog.addEventListener("click", (e) => {
+      if (e.target === dialog) requestCloseRoom();
+    });
+    $("#dialogFigure").addEventListener("click", openLightbox);
+    $("#dialogThumbs").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-thumb]");
+      if (btn) setDialogImage(Number(btn.dataset.thumb));
+    });
+    $("#dialogPrev").addEventListener("click", () => stepRoom(-1));
+    $("#dialogNext").addEventListener("click", () => stepRoom(1));
+    $("#dialogData").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-copy]");
+      if (btn) copyValue(btn);
+    });
+    dialog.addEventListener("keydown", (e) => {
+      if (lb.open) return;
+      if (e.key === "ArrowRight") setDialogImage(state.dialog.imageIndex + 1);
+      if (e.key === "ArrowLeft") setDialogImage(state.dialog.imageIndex - 1);
+    });
+
+    // Lightbox
+    $("#lightboxClose").addEventListener("click", () => lb.close());
+    $("#lightboxPrev").addEventListener("click", () => setDialogImage(state.dialog.imageIndex - 1));
+    $("#lightboxNext").addEventListener("click", () => setDialogImage(state.dialog.imageIndex + 1));
+    lb.addEventListener("click", (e) => {
+      if (e.target === lb || e.target.id === "lightboxStage") lb.close();
+    });
+    lb.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") setDialogImage(state.dialog.imageIndex + 1);
+      if (e.key === "ArrowLeft") setDialogImage(state.dialog.imageIndex - 1);
+    });
+    let sx = 0;
+    lb.addEventListener("touchstart", (e) => (sx = e.touches[0].clientX), { passive: true });
+    lb.addEventListener("touchend", (e) => {
+      const dx = e.changedTouches[0].clientX - sx;
+      if (Math.abs(dx) > 50) setDialogImage(state.dialog.imageIndex + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+
+    // Room links (delegated, survives re-render)
+    $("#roomsList").addEventListener("click", (e) => {
+      const link = e.target.closest("[data-room]");
+      if (!link || e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+      e.preventDefault();
+      openRoom(link.dataset.room, { push: true });
+    });
+
+    // Back / forward and hand-edited hashes
+    window.addEventListener("popstate", syncFromHash);
+    window.addEventListener("hashchange", syncFromHash);
+  }
+
+  function roomIdFromHash() {
+    const m = decodeURIComponent(location.hash || "").match(/^#room-(.+)$/);
+    return m ? m[1] : "";
+  }
+
+  function syncFromHash() {
+    const id = roomIdFromHash();
+    if (id && roomIndexById(id) >= 0) {
+      if (!$("#roomDialog").open || state.rooms[state.dialog.index].id !== id) openRoom(id);
+    } else if ($("#roomDialog").open) {
+      closeRoom();
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     Copy & toast
+     ------------------------------------------------------------------------ */
+  async function writeClipboard(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        /* fall through */
+      }
+    }
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;top:0;left:0;opacity:0;";
+    (document.querySelector("dialog[open]") || document.body).appendChild(ta);
+    ta.select();
+    let ok = false;
     try {
-      await navigator.clipboard.writeText(text);
-      showToast(state.lang === "en" ? `Copied: ${text}` : `コピーしました: ${text}`);
+      ok = document.execCommand("copy");
     } catch {
-      showToast(text);
+      ok = false;
+    }
+    ta.remove();
+    return ok;
+  }
+
+  async function copyValue(btn) {
+    const value = btn.dataset.copy;
+    const ok = await writeClipboard(value);
+    if (ok) {
+      showToast(L().copiedToast(btn.dataset.label, value));
+      btn.textContent = L().copied;
+      btn.classList.add("is-done");
+      setTimeout(() => {
+        btn.textContent = L().copy;
+        btn.classList.remove("is-done");
+      }, 1800);
+    } else {
+      showToast(L().copyFailed);
     }
   }
 
-  let toastTimer = null;
+  let toastTimer = 0;
   function showToast(msg) {
-    const el = document.getElementById("toast");
-    el.textContent = msg;
-    el.classList.add("is-show");
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("is-show"), 2200);
+    const toast = $("#toast");
+    // Dialogs render in the top layer; keep the toast above them.
+    const host = $$("dialog[open]").pop() || document.body;
+    if (toast.parentElement !== host) host.appendChild(toast);
+    toast.textContent = msg;
+    toast.classList.remove("is-show");
+    void toast.offsetWidth;
+    toast.classList.add("is-show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("is-show"), 2600);
   }
 
-  /* ==========================================================================
-     Scroll Observers & Subtle Parallax
-     ========================================================================== */
-  function setupObservers() {
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            io.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.14 }
+  /* ------------------------------------------------------------------------
+     Header, menu, scroll
+     ------------------------------------------------------------------------ */
+  function bindMenu() {
+    const menu = $("#menu");
+    $("#menuOpen").addEventListener("click", () => {
+      menu.showModal();
+      lockScroll(true);
+      updatePauseState();
+    });
+    const close = () => {
+      if (!menu.open) return;
+      menu.close();
+      lockScroll(false);
+      updatePauseState();
+    };
+    menu.addEventListener("close", () => {
+      lockScroll($("#roomDialog").open);
+      updatePauseState();
+    });
+    $$("[data-close-menu]", menu).forEach((el) => el.addEventListener("click", close));
+    window.addEventListener("resize", () => {
+      if (window.innerWidth > 900) close();
+    });
+
+    $$("[data-lang-toggle]").forEach((btn) =>
+      btn.addEventListener("click", () => setLang(state.lang === "jp" ? "en" : "jp"))
     );
-
-    document.querySelectorAll(".reveal, .room-entry").forEach((el) => io.observe(el));
   }
 
-  function setupScrollEffects() {
-    const header = document.getElementById("siteHeader");
-    const hero = document.getElementById("hero");
-    const heroStage = document.getElementById("heroStage");
-    const darkSection = document.getElementById("projects");
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let ticking = false;
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      ticking = false;
+      const header = $("#siteHeader");
+      const hero = heroEl();
+      const y = window.scrollY;
+      const vh = window.innerHeight;
+      const headerH = header.offsetHeight;
+      header.classList.toggle("is-solid", y > hero.offsetHeight - headerH);
+      header.classList.toggle("is-dark", $("#projects").getBoundingClientRect().top <= headerH + 1);
 
-    let ticking = false;
-    function onScroll() {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(() => {
-        const y = window.scrollY;
-        const heroH = hero.offsetHeight;
-        header.classList.toggle("is-scrolled", y > heroH - 72);
+      if (reduceMotion.matches) return;
+      if (y < hero.offsetHeight) $("#heroStage").style.transform = `translate3d(0, ${(y * 0.22).toFixed(1)}px, 0)`;
 
-        const darkTop = darkSection.getBoundingClientRect().top;
-        header.classList.toggle("is-dark-zone", darkTop <= 64);
-
-        if (!reduced && window.innerWidth > 900) {
-          if (y < heroH) {
-            heroStage.style.transform = `translate3d(0, ${Math.round(y * 0.24)}px, 0)`;
-          }
-          document.querySelectorAll(".room-panel[data-parallax]").forEach((panel) => {
-            const rect = panel.getBoundingClientRect();
-            const vh = window.innerHeight;
-            if (rect.top < vh && rect.bottom > 0) {
-              const progress = (rect.top + rect.height / 2) / vh - 0.5;
-              const range = Number(panel.dataset.parallax) || 16;
-              const offset = Math.max(-24, Math.min(24, progress * range * 1.4));
-              panel.style.transform = `translate3d(0, ${offset.toFixed(1)}px, 0)`;
-            }
-          });
-        }
-        ticking = false;
-      });
-    }
-
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-  }
-
-  function bindEvents() {
-    document.getElementById("langToggle").addEventListener("click", () => {
-      state.lang = state.lang === "jp" ? "en" : "jp";
-      document.documentElement.lang = state.lang === "jp" ? "ja" : "en";
-      document.querySelectorAll(".lang-opt").forEach((el) => {
-        el.classList.toggle("is-active", el.dataset.lang === state.lang);
-      });
-      renderSiteInfo();
-      updateHeroUI();
-      renderRooms();
-      renderProjects();
-      setupObservers();
-    });
-
-    document.getElementById("heroPrev").addEventListener("click", () => {
-      if (!state.heroSlides.length) return;
-      state.heroIndex = (state.heroIndex - 1 + state.heroSlides.length) % state.heroSlides.length;
-      updateHeroUI();
-      restartHeroTimer();
-    });
-
-    document.getElementById("heroNext").addEventListener("click", () => {
-      if (!state.heroSlides.length) return;
-      state.heroIndex = (state.heroIndex + 1) % state.heroSlides.length;
-      updateHeroUI();
-      restartHeroTimer();
-    });
-
-    document.getElementById("heroCaption").addEventListener("click", () => {
-      const room = state.heroSlides[state.heroIndex];
-      if (!room) return;
-      const idx = state.rooms.findIndex((r) => r.id === room.id);
-      if (idx >= 0) openRoomModal(idx);
-    });
-
-    document.getElementById("modalClose").addEventListener("click", closeRoomModal);
-    document.getElementById("roomModal").addEventListener("click", (e) => {
-      if (e.target.id === "roomModal") closeRoomModal();
-    });
-
-    document.getElementById("modalMainBtn").addEventListener("click", openLightbox);
-    document.getElementById("lightboxClose").addEventListener("click", closeLightbox);
-    document.getElementById("lightbox").addEventListener("click", (e) => {
-      if (e.target.id === "lightbox") closeLightbox();
-    });
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        if (!document.getElementById("lightbox").hidden) {
-          closeLightbox();
-        } else if (!document.getElementById("roomModal").hidden) {
-          closeRoomModal();
-        }
+      for (const el of state.parallaxEls) {
+        const fig = el.parentElement;
+        const r = fig.getBoundingClientRect();
+        if (r.bottom < -50 || r.top > vh + 50) continue;
+        const progress = Math.max(-1, Math.min(1, (r.top + r.height / 2 - vh / 2) / (vh / 2 + r.height / 2)));
+        el.style.transform = `translate3d(0, ${(progress * r.height * 0.06).toFixed(1)}px, 0)`;
       }
     });
   }
 
+  /* ------------------------------------------------------------------------
+     Init
+     ------------------------------------------------------------------------ */
   async function init() {
-    const [site, roomsJson, projectsJson] = await Promise.all([
-      loadJson("./data/site.json", FALLBACK_SITE),
-      loadJson("./data/rooms.json", { items: FALLBACK_ROOMS }),
-      loadJson("./data/projects.json", { items: FALLBACK_PROJECTS })
+    state.lang = initialLang();
+
+    const [site, rooms, projects] = await Promise.allSettled([
+      loadJson("./data/site.json"),
+      loadJson("./data/rooms.json"),
+      loadJson("./data/projects.json")
     ]);
+    [site, rooms, projects].forEach((r) => {
+      if (r.status === "rejected") {
+        state.loadError = true;
+        console.error("[gogh works]", r.reason);
+      }
+    });
 
-    state.site = { ...FALLBACK_SITE, ...(site || {}) };
-    state.rooms = Array.isArray(roomsJson?.items) ? roomsJson.items : FALLBACK_ROOMS;
-    state.projects = Array.isArray(projectsJson?.items) ? projectsJson.items : FALLBACK_PROJECTS;
+    state.site = site.status === "fulfilled" && site.value && typeof site.value === "object" ? site.value : {};
+    state.rooms = normalizeRooms(rooms.status === "fulfilled" ? itemsOf(rooms.value) : []);
+    state.projects = normalizeProjects(projects.status === "fulfilled" ? itemsOf(projects.value) : []);
 
-    renderSiteInfo();
+    applyStaticText();
+    renderSocial();
     renderHero();
     renderRooms();
     renderProjects();
-    bindEvents();
-    setupObservers();
-    setupScrollEffects();
+
+    bindHero();
+    bindDialogs();
+    bindMenu();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    onScroll();
+
+    // Shared link to a room: https://…/#room-room-id
+    const id = roomIdFromHash();
+    if (id && roomIndexById(id) >= 0) {
+      history.replaceState(null, "", location.href);
+      openRoom(id);
+    }
   }
 
   init();
