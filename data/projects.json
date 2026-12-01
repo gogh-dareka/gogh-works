@@ -1,6 +1,7 @@
 {
   "items": [
     {
+      "published": true,
       "id": "gogh-days",
       "featured": true,
       "category": "Obsidian Plugin",
@@ -16,6 +17,7 @@
       "linkLabelEn": "View on GitHub"
     },
     {
+      "published": true,
       "id": "gogh-playlists",
       "featured": false,
       "category": "YouTube Playlist",
@@ -24,13 +26,14 @@
       "titleEn": "Room Playlists",
       "summaryJp": "作業ルーム用に選曲したBGMプレイリスト。Drum & Bass とエレクトロニックが中心。",
       "summaryEn": "BGM playlists for coworking rooms, mainly drum & bass and electronic.",
-      "image": "",
+      "image": "assets/images/プレイリスト曲募集.jpeg",
       "tone": "night",
-      "url": "",
+      "url": "https://youtube.com/playlist?list=PLUcXfe_JzB6GUcQaA2F4T6WHwnx5iLJ6N",
       "linkLabelJp": "プレイリストを開く",
       "linkLabelEn": "Open playlist"
     },
     {
+      "published": true,
       "id": "notion-room-log",
       "featured": false,
       "category": "Notion Template",
