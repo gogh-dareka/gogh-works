@@ -516,7 +516,7 @@ a { color: inherit; text-decoration: none; }
 /* ==========================================================================
    Intro
    ========================================================================== */
-.intro { padding: clamp(72px, 9vw, 128px) 0 0; }
+.intro { padding: clamp(56px, 7vw, 96px) 0 0; }
 .intro-inner {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -546,6 +546,9 @@ a { color: inherit; text-decoration: none; }
 .section--dark { background: var(--night); color: var(--moon); }
 
 .section-head { margin-bottom: clamp(72px, 10vw, 140px); }
+/* Rooms sit closer to the intro (about 25% tighter than other sections) */
+#rooms { padding-top: clamp(90px, 11vw, 164px); }
+#rooms .section-head { margin-bottom: clamp(56px, 7.5vw, 104px); }
 .section-title {
   margin: 0;
   font-family: var(--mincho);
@@ -589,9 +592,9 @@ html[lang="en"] :is(.section-title, .room-name, .dialog-title, .project-row-titl
 .rooms { display: flex; flex-direction: column; }
 
 .room { position: relative; }
-.room + .room { margin-top: clamp(120px, 13vw, 200px); }
-.room--p1 { margin-top: clamp(96px, 10vw, 150px) !important; }
-.room--p4 { margin-top: clamp(140px, 15vw, 230px) !important; }
+.room + .room { margin-top: clamp(90px, 9.75vw, 150px); }
+.room--p1 { margin-top: clamp(72px, 7.5vw, 112px) !important; }
+.room--p4 { margin-top: clamp(104px, 11.25vw, 172px) !important; }
 
 .room-link {
   display: grid;
@@ -1274,7 +1277,8 @@ html.no-anchor, html.no-anchor body { overflow-anchor: none; }
 
   /* Rooms: single column, alternating widths keep the rhythm */
   .room-link { display: flex; flex-direction: column; row-gap: 0; }
-  .room + .room, .room--p1, .room--p4 { margin-top: clamp(88px, 22vw, 128px) !important; }
+  .room + .room, .room--p1, .room--p4 { margin-top: clamp(66px, 16.5vw, 96px) !important; }
+  #rooms { padding-top: clamp(72px, 18vw, 104px); }
   .room-figure { width: 100%; }
   .room-caption { width: 100%; max-width: 30em; margin: 24px 0 0 !important; align-self: flex-start; }
   .room--p0 .room-figure { aspect-ratio: 3 / 2; }
@@ -1289,6 +1293,7 @@ html.no-anchor, html.no-anchor body { overflow-anchor: none; }
   .room--p4 .room-caption { width: 84%; align-self: flex-end; }
 
   .section-head { margin-bottom: 64px; }
+  #rooms .section-head { margin-bottom: 48px; }
   .project-featured { margin-bottom: 96px; }
   .profile-head { gap: 20px; }
 }
