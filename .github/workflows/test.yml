@@ -1,0 +1,18 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # package-lock.json があれば、そのとおりのバージョンで入れる
+      - run: if [ -f package-lock.json ]; then npm ci --omit=optional; else npm install --omit=optional; fi
+      - run: npm run format:check
+      - run: npm run build
+      - run: npm test

@@ -1,0 +1,9 @@
+assets/
+/main.js
+dist/
+tests/.build/
+tests/snapshots/
+tests/fixtures/
+preview/vault/
+preview/vault.json
+node_modules

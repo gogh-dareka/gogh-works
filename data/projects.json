@@ -1,0 +1,52 @@
+{
+  "items": [
+    {
+      "published": true,
+      "id": "gogh-days",
+      "featured": true,
+      "category": "Obsidian Plugin",
+      "status": "In testing",
+      "titleJp": "gogh days",
+      "titleEn": "gogh days",
+      "summaryJp": "goghで訪れたルームのスクリーンショットと訪問ログを、Obsidianの保管庫内で整理・閲覧するプラグイン。",
+      "summaryEn": "An Obsidian plugin that organizes screenshots and visit logs of gogh rooms inside your vault.",
+      "image": "",
+      "tone": "night",
+      "url": "",
+      "linkLabelJp": "GitHubで見る",
+      "linkLabelEn": "View on GitHub"
+    },
+    {
+      "published": true,
+      "id": "gogh-playlists",
+      "featured": false,
+      "category": "YouTube Playlist",
+      "status": "Curated",
+      "titleJp": "gogh ルーム用プレイリスト",
+      "titleEn": "Room Playlists",
+      "summaryJp": "作業ルーム用に選曲したBGMプレイリスト。Drum & Bass とエレクトロニックが中心。",
+      "summaryEn": "BGM playlists for coworking rooms, mainly drum & bass and electronic.",
+      "image": "assets/images/プレイリスト曲募集.jpeg",
+      "tone": "night",
+      "url": "https://youtube.com/playlist?list=PLUcXfe_JzB6GUcQaA2F4T6WHwnx5iLJ6N",
+      "linkLabelJp": "プレイリストを開く",
+      "linkLabelEn": "Open playlist"
+    },
+    {
+      "published": true,
+      "id": "notion-room-log",
+      "featured": false,
+      "category": "Notion Template",
+      "status": "Public",
+      "titleJp": "gogh ルーム訪問ログ テンプレート",
+      "titleEn": "gogh Room Log Template",
+      "summaryJp": "訪れたルームや自作ルームを記録するNotionテンプレートと、設定手順のガイド。",
+      "summaryEn": "A Notion template for logging visited and self-made rooms, with a setup guide.",
+      "image": "",
+      "tone": "night",
+      "url": "",
+      "linkLabelJp": "テンプレートを開く",
+      "linkLabelEn": "Open template"
+    }
+  ]
+}

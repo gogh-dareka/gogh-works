@@ -1,0 +1,124 @@
+{
+  "items": [
+    {
+      "published": true,
+      "id": "botamochi-observatory",
+      "showInHero": true,
+      "date": "Feb 2026",
+      "titleJp": "ボタモチ高原天文台",
+      "titleEn": "Botamochi Highland Observatory",
+      "summaryJp": "高原の天文台をモチーフにしたマルチルーム。",
+      "summaryEn": "A multiplayer room modeled on a highland observatory.",
+      "descriptionJp": "高原の小さな天文台をモチーフにしたマルチルーム。観測室、作業デスク、星図と本棚のスペースで構成しています。",
+      "descriptionEn": "A multiplayer room modeled on a small highland observatory. It consists of an observation room, work desks, and a corner with star charts and bookshelves.",
+      "coverImage": "/assets/images/ボタモチ高原天文台.jpeg",
+      "coverPosition": "center",
+      "gallery": [
+        "/assets/images/20260223112340.jpg",
+        "/assets/images/20260225215313.jpg"
+      ],
+      "roomId": "BW16CVF5GS32",
+      "workshopId": "",
+      "workshopUrl": "",
+      "playlistUrl": "",
+      "specs": [
+        "Multi Room",
+        "Observatory"
+      ],
+      "tone": "night"
+    },
+    {
+      "published": true,
+      "id": "molentje-cafe",
+      "showInHero": true,
+      "date": "May 2026",
+      "titleJp": "Molentje 風車カフェ",
+      "titleEn": "Molentje Windmill Café",
+      "summaryJp": "7モジュール構成の風車カフェ。Steam Workshopで公開中。",
+      "summaryEn": "A windmill café built from seven modules. Available on Steam Workshop.",
+      "descriptionJp": "7つのモジュールに分けて制作した風車カフェのルーム。窓際のカウンター席とテラス席があります。",
+      "descriptionEn": "A windmill café room built as seven modules, with window counter seats and terrace seats.",
+      "coverImage": "",
+      "coverPosition": "center",
+      "gallery": [],
+      "roomId": "",
+      "workshopId": "",
+      "workshopUrl": "",
+      "playlistUrl": "",
+      "specs": [
+        "Multi Room",
+        "Steam Workshop",
+        "7 Modules"
+      ],
+      "tone": "breeze"
+    },
+    {
+      "published": true,
+      "id": "bouenkyo",
+      "showInHero": true,
+      "date": "",
+      "titleJp": "天体望遠鏡",
+      "titleEn": "bouenkyo",
+      "summaryJp": "",
+      "summaryEn": "",
+      "descriptionJp": "",
+      "descriptionEn": "",
+      "coverImage": "assets/images/天体望遠鏡（配布用）.jpeg",
+      "coverPosition": "center",
+      "gallery": [],
+      "roomId": "",
+      "workshopId": "",
+      "workshopUrl": "",
+      "playlistUrl": "",
+      "specs": [],
+      "tone": "mist"
+    },
+    {
+      "published": true,
+      "id": "btm-clubhouse",
+      "showInHero": true,
+      "date": "",
+      "titleJp": "BTM Clubhouse",
+      "titleEn": "",
+      "summaryJp": "",
+      "summaryEn": "",
+      "descriptionJp": "",
+      "descriptionEn": "",
+      "coverImage": "assets/images/BTM Clubhouse.jpeg",
+      "coverPosition": "center",
+      "gallery": [
+        "assets/images/20260712031930.jpg"
+      ],
+      "roomId": "",
+      "workshopId": "",
+      "workshopUrl": "",
+      "playlistUrl": "https://youtube.com/playlist?list=PLUcXfe_JzB6GUcQaA2F4T6WHwnx5iLJ6N",
+      "specs": [],
+      "tone": "mist"
+    },
+    {
+      "published": true,
+      "id": "next-room",
+      "showInHero": true,
+      "date": "",
+      "titleJp": "新しいルーム",
+      "titleEn": "New Room",
+      "summaryJp": "公開準備中。",
+      "summaryEn": "In preparation.",
+      "descriptionJp": "公開に向けて制作中のルームです。",
+      "descriptionEn": "This room is in preparation.",
+      "coverImage": "",
+      "coverPosition": "center",
+      "gallery": [],
+      "roomId": "",
+      "workshopId": "",
+      "workshopUrl": "",
+      "playlistUrl": "",
+      "specs": [
+        "Multi Room",
+        "Work in Progress"
+      ],
+      "tone": "dawn"
+    }
+  ]
+}

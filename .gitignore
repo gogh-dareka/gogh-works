@@ -1,0 +1,25 @@
+node_modules
+# ビルド結果（npm run build で作る。リリースには CI が作って添付する）
+/main.js
+tests/.build/
+/preview/.build/
+dist/
+preview/shots/
+*.zip
+*.part
+
+# 実データ・個人の設定は入れない（Obsidian の保管庫・プラグインの設定ファイル）
+data.json
+data.broken-*.json
+.obsidian/
+.trash/
+.env
+.env.*
+
+# OS やエディタが作るファイル
+.DS_Store
+._*
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
