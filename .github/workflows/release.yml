@@ -1,0 +1,31 @@
+# タグ（例：8.0.0）を push すると、ビルドとテストのあと GitHub Release を作り、
+# main.js・manifest.json・styles.css（BRAT と公式のコミュニティプラグインが読む3つ）と、手で入れる人向けの ZIP を添付する。
+# タグは manifest.json の version と同じにする（先頭に v を付けない）
+name: release
+on:
+  push:
+    tags: ['*.*.*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # package-lock.json があれば、そのとおりのバージョンで入れる
+      - run: if [ -f package-lock.json ]; then npm ci --omit=optional; else npm install --omit=optional; fi
+      - name: Check version
+        run: test "$(node -p "require('./manifest.json').version")" = "${GITHUB_REF_NAME}"
+      - run: npm run pack
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" --title "gogh days ${GITHUB_REF_NAME}" --generate-notes \
+            dist/main.js dist/manifest.json dist/styles.css "dist/gogh-days-${GITHUB_REF_NAME}.zip"

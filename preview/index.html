@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="obsidian.css"><link rel="stylesheet" href="../styles.css">
+<script type="module">import * as Y from '../node_modules/yaml/browser/dist/index.js';window.YAML=Y;window.dispatchEvent(new Event('yaml'))</script>
+<script src="mock.js"></script></head><body class="theme-light"><div class="app"><div class="titlebar"></div></div>
+<script>
+window.boot=async(cfg)=>{
+  if(!window.YAML)await new Promise(r=>addEventListener('yaml',r,{once:true}));
+  if(!(cfg&&cfg.__empty)){const data=await (await fetch('vault.json')).json();for(const [p,t] of Object.entries(data.notes))__state.notes[p]=t;for(const p of data.images)__state.bin[p]='vault/'+p}
+  window.__cfg=cfg||{};
+  const src=await (await fetch('../main.js')).text();const module={exports:{}};
+  new Function('require','module','exports',src)(window.requireStub,module,module.exports);
+  const P=module.exports.default||module.exports;const plugin=new P(window.app,{id:'gogh-days',version:'7.0.0',dir:'.obsidian/plugins/gogh-days'});window.plugin=plugin;await plugin.onload();if(cfg&&(cfg.fresh||cfg.corrupt)){const {fresh,corrupt,...rest}=cfg;Object.assign(plugin.cfg,rest)}
+  await new Promise(r=>setTimeout(r,50));await plugin.home();window.view=__state.leaves[0]?.view;return true};
+</script></body></html>

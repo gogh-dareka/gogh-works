@@ -1,142 +1,163 @@
-# dareka / gogh works
+# gogh days
 
-gogh のマルチルーム、自作ツール、プレイリストをまとめる静的サイトです。
-GitHub Pages（無料）で公開しています。内容は `data/` の JSON ファイルにまとまっていて、手元の「ローカル管理画面」で編集して書き出し、GitHub にアップロードして更新します。ビルドは不要です。
+[gogh](https://gogh.gg/jp) で訪れた部屋を、写真と一緒に残していく Obsidian プラグインです。
+スクリーンショットを部屋ごとに振り分けると、訪問日・ホスト・アバター・ひとことと一緒に、写真日記として振り返れます。
 
-公開URL：https://gogh-dareka.github.io/gogh-works/
+> gogh days は個人が作った非公式のツールです。gogh の開発・運営元（ambr, Inc.）とは関係ありません。
 
-## ファイル構成
+[English](#english)
 
-| パス | 内容 |
-| --- | --- |
-| `index.html` | ページ本体（OGP・ファビコンの設定もここ） |
-| `css/style.css` | デザイン・レイアウト・動き |
-| `js/app.js` | データ読み込み、スライドショー、詳細画面、JP/EN切替 |
-| `data/rooms.json` | ルーム |
-| `data/projects.json` | ツール・企画 |
-| `data/site.json` | サイト名・プロフィール・アイコン・SNS・フッターの注記 |
-| `assets/images/` | ルーム・ツール・アイコンの画像 |
-| `assets/og.jpg` | SNSで共有したときのサムネイル（1200×630px・差し替え可） |
-| `assets/icons/` | ブラウザ・ホーム画面用アイコン（PNG） |
-| `favicon.svg` | ブラウザタブのアイコン |
-| `.nojekyll` | GitHub Pages の Jekyll 処理を止める空ファイル（消さないでください） |
-| `.gitignore` | `local-admin.html` を Git に含めないための設定（Git / GitHub Desktop を使う場合だけ効きます） |
+![ホーム](docs/images/home.png)
 
-`local-admin.html`（ローカル管理画面）はリポジトリには入れず、自分の Mac の中だけで使います。
+## できること
 
-## 更新方法（ローカル管理画面）
+- **写真の記録**：届いた写真をまとめて部屋に振り分けます。撮影日はファイル名から読み取ります。同じ写真の二重記録を防ぎ、記録した直後なら「元に戻す」で取り消せます。
+- **部屋ページ**：表紙、訪問カレンダー、月ごとのアルバム、ひとこと、ホスト、その部屋で会ったアバターとコーデを1ページにまとめます。
+- **ホーム・マイページ**：お気に入り、統計カード、去年の今日、自分の部屋への来訪、模様替えの記録を表示します。
+- **整理**：写真の移動・削除・表紙の変更・お気に入りを、選択してまとめて行えます。
+- **保存**：アルバムや拡大表示から、写真をパソコンの「ダウンロード」フォルダに保存できます。1枚なら元のファイルのまま、複数枚なら1つの ZIP にまとめます。
+- **メンテナンス**：データの健全性チェック（画像が見つからない写真・使われていない画像・プロパティが読めないノートなど）と、診断情報のコピーができます。
+- **表示**：日本語と英語に対応しています（「使い方」も両方あります）。アクセント色を選べます。絵文字は Twemoji でも表示できます。
 
-`local-admin.html` をダブルクリックしてブラウザ（Safari / Chrome）で開くだけで使えます。サーバーやインターネット上のサービスは使いません。
+| 部屋ページ | 写真を記録 |
+|---|---|
+| ![部屋ページ](docs/images/room.png) | ![写真を記録](docs/images/review.png) |
 
-### 置き場所
-- このサイトのファイル一式と同じフォルダ（`index.html` と並ぶ場所）に置くのがおすすめです。こうすると、画像欄に書いたパスの写真を手元のファイルからプレビューできます。
-- ほかの場所に置いても使えます。その場合、プレビューは公開中のサイトにある画像から表示します（まだアップロードしていない画像は「画像が見つかりません」と出ますが、書き出しには影響しません）。
-- GitHub にアップロードするときは、`local-admin.html` を含めないでください。
+画面の写真と部屋・ホストの名前は、説明用の架空のものです。
 
-### 手順
-1. **最新のJSONを用意する**：GitHub のリポジトリの `data/` から `rooms.json` / `projects.json` / `site.json` をダウンロードします（手元のフォルダが最新ならそのままで大丈夫です）。
-2. **読み込む**：管理画面に3つのファイルをまとめてドラッグ＆ドロップするか、「JSONを読み込む」で選びます。ファイル名に `rooms` / `projects` / `site` が入っていれば、どのファイルかを自動で判別します。
-3. **写真を用意する**：新しい写真は GitHub の `assets/images/` にアップロードします（ファイル名は半角英数字とハイフン）。管理画面の「画像を選ぶ…」でその写真を選ぶと、`assets/images/ファイル名` が自動で入力されます。
-4. **編集する**：
-   - 「＋ ルームを追加」で一番下に追加されます。新しい項目は **下書き**（「サイトに公開する」がオフ）で始まるので、準備ができたらオンにします。
-   - 並べ替えは、一覧の行をドラッグするか、↑ / ↓ ボタン（option + ↑ / ↓ でも可）で行います。サイトには一覧の上から順に並びます。
-   - 「複製」は似た部屋を作るときに便利です（複製したものは下書きになります）。「削除」は直後に表示される「元に戻す」で取り消せます。
-   - 日本語と英語の欄は左右に並んでいます。片方だけ空欄の箇所、必須項目の入力漏れ、IDの重複、日付やURL・画像パスの書き方の違いは、その場で欄の下に表示されます（赤＝要修正、黄＝確認）。
-5. **書き出す**：右上の「rooms.json を書き出す」（⌘S）で、整形済みの JSON がダウンロードされます。要修正の箇所が残っているときは、書き出す前に確認が出ます。
-6. **GitHub に上げる**：リポジトリの `data` フォルダを開き、「Add file → Upload files」で書き出したファイルを上書きアップロードして Commit します。1〜2分でサイトに反映されます。
+## 動作環境
 
-### 気をつけること
-- ダウンロードフォルダに同じ名前のファイルがあると、`rooms 2.json` のように名前が変わります。アップロードする前に `rooms.json` に戻してください（名前が違うとサイトは読み込みません）。
-- 編集中の内容は、このブラウザの中に自動で一時保存されます。タブを閉じても、次に開いたときに「続きから編集する」で戻せます。別のブラウザや別の Mac には引き継がれません。
-- まだ書き出していない変更があるときは、タブに点が付き、ページを閉じようとすると確認が出ます。
-- 項目名（`titleJp` など）はサイト側（`js/app.js`）と対応しています。管理画面を使わずに JSON を直接書き換える場合も、項目名は変えないでください。管理画面が知らない項目が JSON にあっても、消さずにそのまま書き出します。
+- Obsidian 1.9 以降の**デスクトップ版**（Windows・macOS・Linux）
+- モバイル版には対応していません
 
-## 各項目の書き方とサイトでの表示
+## インストール
 
-### 公開・非公開（下書き）
-- ルーム・ツールそれぞれの **「サイトに公開する」** をオフにすると、その項目はサイトのどこにも出ません（スライドショー、一覧、詳細画面の前後移動、件数表示すべて）。
-- 準備中の部屋は、オフのまま書き進めておき、公開したいときにオンにしてください。
+### コミュニティプラグイン
 
-### ルーム
-- **並び順**：上から順に並びます。各部屋には番号を付けず、公開年月だけを表示します（ヘッダーの件数とトップ写真の「01 / 05」は「サイトに公開する」がオンの部屋だけで数えます）。管理画面の「＋ ルームを追加」は一番下に追加します。
-- **公開年月**：`Feb 2026` か `2026-02` で入力します。どちらでも `Feb 2026` の形で表示されます。空欄だと「準備中」になります。
-- **トップの表示**：右下に「公開年月」「部屋名」「一言紹介」「詳細を見る」を横書きで表示します。JP / EN どちらでも同じ書体・同じ大きさ・同じ行の高さで組むので、切り替えても位置はずれません。
-- **部屋名（トップ）**：次の順に収めます。判定は日本語名・英語名の両方で行い、同じ部屋なら JP / EN で文字の大きさが変わりません。
-  1. 基本の大きさで1行
-  2. 1行のまま、基本の72%まで小さくする（18px未満にはしない）
-  3. 2行にする（行の長さをそろえて折り返し、英単語はハイフンで分割）。必要なら18px（スマホは16px）まで小さくする
-  4. それでも入らない場合は2行目の末尾を「…」にする（マウスを乗せると全文が出ます）
-  - 2行になるとブロックは上に1行ぶん伸びます。下の「一言紹介」「詳細を見る」と左下の操作ボタンの位置は変わりません。
-  - 目安：PCなら英語で70字程度まで、スマホなら50字程度まで全文が表示されます。
-- **一言紹介**：トップでも1行で表示します。30字程度までがおすすめです。
-- **識別ID**：半角英数字とハイフン。`https://gogh-dareka.github.io/gogh-works/#room-識別ID` で詳細画面を直接開けます。公開後は変更しないでください。
-- **トップのスライドショー**：「トップのスライドショーに出す」がオンの部屋が順に流れます。全部オフにすると先頭3件が使われます。
-- **Steam Workshop**：ID（数字）だけ入れれば、Workshop ページへのリンクも自動で作られます。
-- **空欄の項目**：ルームID・Workshop・BGMプレイリストなどは、空欄なら行ごと表示されません。
+公式のコミュニティプラグインに登録されたら、「設定 → コミュニティプラグイン → 閲覧」で **gogh days** を探して入れられます。更新もそこから届きます。
 
-一覧に出るのは「写真・公開年月・部屋名・一言紹介・詳細を見る」だけです。説明文、スペック、ギャラリー、ID、各リンクは詳細画面にのみ表示されます。
+### BRAT
 
-### 画像
-- 長辺 2400px 以下の JPG / WebP を推奨（重いと表示が遅くなります）。
-- ファイル名は半角英数字にしてください（例：`molentje-01.jpg`）。
-- 一覧では部屋ごとに 3:2・4:5・16:9・1:1・21:9 の枠で切り抜かれます。見せたい部分が端に寄っている写真は、管理画面の「メイン写真の見せたい位置」で調整してください。
-- 画像が未設定、またはファイルが見つからないときは「写真がないときの色」のグラデーションに置き換わります。
+1. コミュニティプラグインから [BRAT](https://github.com/TfTHacker/obsidian42-brat) を入れて有効にします。
+2. BRAT の設定で「Add Beta plugin」を選び、このリポジトリの URL を入力します。
+3. 「設定 → コミュニティプラグイン」で **gogh days** を有効にします。更新は BRAT が行います。
 
-### プロフィールのアイコン
-- 管理画面の「サイト設定・プロフィール」にある **アイコン画像** に正方形の画像を入れると、名前の左に円形で表示されます。
-- 未設定（または読み込めない）ときは、枠も余白も出ません。
+### 手動
 
-### リンク・SNS
-- URL欄が空欄なら、そのリンクやボタンは表示されません。
-- `x.com/…` のように `https://` が抜けていても補います。前後の空白やカギカッコ、`https//` のような打ち間違いも直して読み込みます。
-- X / Bluesky / GitHub のURL欄には `@ユーザー名` だけを入れてもプロフィールURLに変換されます。
-- `javascript:` など、http / https 以外のリンクは表示しません。
+1. [Releases](../../releases) から `gogh-days-<版>.zip` をダウンロードして展開します（または `main.js`・`manifest.json`・`styles.css` の3つをダウンロードします）。
+2. 保管庫の `.obsidian/plugins/gogh-days/` に置きます。
+3. Obsidian を再起動し、「設定 → コミュニティプラグイン」で **gogh days** を有効にします。
 
-### ID のコピー
-- 詳細画面の「コピー」でクリップボードにコピーし、画面下に通知が出ます。
-- ブラウザの制限でコピーできなかった場合は、IDを選択状態にして「長押し（PCは Ctrl / ⌘ + C）でコピーしてください」と表示します。
+手動で入れた場合は、新しい版も同じ手順でファイルを置き換えて更新します。
 
-## OGP（SNS共有時のサムネイル）とファビコン
+初めて開くと**初回ガイド**が表示されます。表示する言語と写真を入れるフォルダを決めれば、すぐに使い始められます。使い方は「設定 → gogh days → 使い方を読む」からいつでも開けます。
 
-- `index.html` の `<head>` に、`og:title` / `og:description` / `og:image` / `twitter:card`（summary_large_image）を設定済みです。
-- サムネイル画像は `assets/og.jpg`（1200×630px）です。**同じファイル名で上書きすれば差し替わります**（GitHub のリポジトリ画面から「Add file → Upload files」で上書き可）。
-- X などは一度読み込んだサムネイルをしばらく保持するため、差し替え直後は古い画像が出ることがあります。
-- 公開URLが変わった場合は、`index.html` 内の `https://gogh-dareka.github.io/gogh-works/` をすべて新しいURLに書き換えてください。
-- ファビコンは `favicon.svg`（ブラウザ用）と `assets/icons/`（PNG・iPhone ホーム画面用）です。
+## データとバックアップ
 
-## 言語
-- 右上の `JP / EN` で切り替えます。読み上げソフト向けのラベル（メニュー名など）も言語に合わせて切り替わります。選んだ言語はブラウザに保存されます。
-- 初回はブラウザの言語設定で決まります（日本語以外の環境では EN）。`?lang=en` / `?lang=jp` を付けたURLで指定もできます。
-- 英語欄が空の項目は日本語で表示されます。
-- ボタンや見出しなど画面の固定文言は `js/app.js` 冒頭の `I18N` で変更できます。
+| 種類 | 場所 | 消えたら |
+|---|---|---|
+| 部屋ノート・ホストノート | `部屋/`・`ホスト/` | **本体**。記録が失われます |
+| 写真 | `写真/` | **本体** |
+| 記録待ちの写真 | `記録待ち/`（設定で変更できます） | 記録する前の写真です |
+| 設定・下書き | `.obsidian/plugins/gogh-days/` | 設定が初期値に戻り、記録前の下書きが失われます |
+| サムネイル | Obsidian 内部の保存領域 | 自動で作り直します |
 
-## 動きについて
-- スライドショーは 7 秒ごとに 1.8 秒かけてクロスフェードします。写真は 1.00 → 1.04 へごくゆっくり拡大し続け、止まりきる前に次の写真へ切り替わります。
-- 左下のバーが端まで届いたフレームで、写真の切り替え・番号のフェード・文字の入れ替えが同時に始まります。
-- 一覧の写真はスクロールで下から現れ、横に並ぶ文字は写真の下寄りに置いています。文字はその位置まで目線が来たとき（画面の下から2割ほど）にふわっと出ます。
-- 詳細画面の「前のルーム / 次のルーム」は、約0.4秒のひと続きの切り替えです。写真は前後が溶け合い、文字は前の部屋の文字が素早く薄れながら次の部屋の文字が現れます（両方が薄い瞬間にだけ交差するので、文字がぶつかって見えることも、空白になることもありません）。動きは透明度だけで、位置は動きません。
-- 次の部屋・前の部屋の写真は先読みしておき、新しい写真の準備ができてから溶け合わせます。
-- 詳細画面の枠の高さは、PCでは「公開中の部屋のうち一番情報が多い部屋」に合わせた共通の高さです（画面の高さが上限）。ギャラリーの列は写真が1枚の部屋でも場所を確保し、スクロールバーの幅も常に確保しているので、部屋を切り替えても枠・写真・文字の位置は動きません。スマホ・タブレットは全画面表示です。
-- 最初・最後の部屋では、押せない側のボタンがその場で静かに消えます（ボタンの位置は変わりません）。
-- JP / EN の切り替えは文字だけを差し替えます（写真は作り直しません）。紹介文・各セクションの説明・ルームとツールの説明欄・プロフィール・フッターの注記は、日英の長いほうの高さを確保しています。ページ全体の高さが言語で変わらないので、ページ最下部で切り替えても文字や写真の位置は動きません（日英で行数が違う箇所は、短いほうの下に少し余白が出ます）。
-- ナビゲーション・メニュー・「ページ上部へ」で移動するときは、独自のイージング（cubic-bezier(0.45, 0, 0.12, 1)）でスクロールします。動き出しは柔らかく、目的地の手前で長く減速して止まります。時間は距離に応じて0.9〜1.9秒です。
-- 移動中に通り過ぎる部分は完成した状態で表示し、到着先の画面に入る見出し・部屋・項目は、移動の終盤（約6割の時点）から順に静かに浮かび上がります。
-- 移動中にホイールやタップで操作すると、その場でスクロールを止めて操作を優先します。
-- スクロール中の処理は、位置を事前に計測しておき、画面内の写真だけを動かす軽い方式です。ヘッダーはぼかし効果を使わず、スクロール後は不透明な背景色になります（後ろの文字が透けて見えないように）。
-- 一時停止・左右ボタン・スワイプで操作できます。画面外にあるとき、タブが非表示のとき、詳細画面を開いているときは止まります。
-- 写真のパララックス（スクロールに合わせて写真がゆっくり動く演出）はマウス操作の環境だけで動きます。スマホ・タブレットではアドレスバーの伸び縮みと重なってガクつくため止めています（写真の切り抜き位置はPCと同じ）。
-- OS の「視差効果を減らす」（prefers-reduced-motion）がオンの環境では、自動再生・拡大・パララックス・写真のリビール演出を止めて静止表示にします。
+バックアップは「保管庫のフォルダごと」で十分です。最低限残すなら `部屋/`・`ホスト/`・`写真/` の3つです。
+ノートの項目名・本文の書式・フォルダ構成は [SCHEMA.md](SCHEMA.md) にまとめています。
 
-## 手元で確認する
+設定ファイル（`data.json`）が壊れて読めないときは、`data.broken-日時.json` として残し、初期設定で起動します。プロパティが壊れたノートは表示から外し、データの健全性チェックで知らせます。
 
-`index.html` をダブルクリックで開くとデータ（JSON）が読み込めません。フォルダ内で次を実行し、`http://localhost:8000/` を開いてください。
+## ネットワークとプライバシー
 
-```
-python3 -m http.server 8000
+- **通信するとき**：ホストのプロフィールで「SNS画像を更新」を押したときだけ、Bluesky の公開API（`public.api.bsky.app`）と画像配信（`*.bsky.app`）からプロフィール画像を取得します。
+- **そのほか**：通信はしません。利用状況の送信（テレメトリ）や広告もありません。アカウントや支払いも必要ありません。
+- **保管庫の外のファイル**：
+  - 読み込むのは、ユーザーが選んだとき（パソコンの写真を選ぶ・Notion から書き出したフォルダを選ぶ）だけです。
+  - 書き込むのは、写真を保存したときの「ダウンロード」フォルダだけです。
+  - 「フォルダを開く」「Finder で表示」は、保管庫の中のフォルダや写真、保存した写真を Finder（Windows はエクスプローラー）で見せるだけです。
+- **設定・下書き・SNS画像**：保管庫の中のプラグインフォルダに保存します。
+
+## 開発
+
+ビルド・テスト・ファイル構成は [DEVELOPMENT.md](DEVELOPMENT.md) を参照してください。
+
+```sh
+npm install
+npm run build
+npm test
 ```
 
-## 公開手順（初回のみ・参考）
+## 作者
 
-1. GitHub で公開リポジトリ（`gogh-works`）を作り、このフォルダの中身をアップロードします。`.nojekyll`（先頭がドットのファイル）も必ず含めてください。`local-admin.html` は含めません。
-2. リポジトリの **Settings → Pages** で、Source を `Deploy from a branch`、Branch を `main` / `/ (root)` にして Save。
-3. 1〜2分後に公開URLで表示されます。以降の更新は「更新方法（ローカル管理画面）」の手順で行います。
+dareka
+
+- X: <https://x.com/gogh_dareka>
+- Bluesky: <https://bsky.app/profile/gogh-dareka.bsky.social>
+
+## ライセンス
+
+- **gogh days**：[MIT License](LICENSE) © 2026 dareka
+- **Twemoji の画像**：CC-BY 4.0（Copyright 2019 Twitter, Inc and other contributors）
+
+詳しくは [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) を参照してください。
+
+---
+
+## English
+
+gogh days is an Obsidian plugin for keeping a photo journal of the rooms you visit in [gogh](https://gogh.gg/).
+Sort your screenshots into rooms and look back on each visit with its date, host, avatars and a short note.
+
+> gogh days is an unofficial, personal project and is not affiliated with gogh or its developer, ambr, Inc.
+
+![Home](docs/images/home-en.png)
+
+### Features
+
+- **Logging photos**: sort incoming photos into rooms in one go. Dates come from the file names, duplicates are detected, and you can undo right after logging.
+- **Room pages**: cover, visit calendar, album by month, notes, host, and avatars with their outfits.
+- **Home and My page**: favorites, stat cards, “this day last year”, guest visits and room makeovers.
+- **Bulk editing**: move, delete, set covers and favorite photos in bulk.
+- **Saving photos**: save photos from the album or the photo viewer to your Downloads folder. One photo is copied as is; several photos are bundled into one ZIP.
+- **Maintenance**: data health check (missing images, unused images, notes with unreadable properties, and more) and copy diagnostics.
+- **Display**: Japanese and English UI (the built-in guide comes in both), an accent color of your choice, optional Twemoji.
+
+| Room page | Logging photos |
+|---|---|
+| ![Room page](docs/images/room-en.png) | ![Logging photos](docs/images/review-en.png) |
+
+The photos and the room and host names in the screenshots are fictional samples.
+
+### Requirements
+
+- Obsidian 1.9 or later, desktop only (Windows, macOS, Linux)
+
+### Install
+
+- **Community plugins**: once listed, find **gogh days** in “Settings → Community plugins → Browse”. Updates arrive there too.
+- **BRAT**: install [BRAT](https://github.com/TfTHacker/obsidian42-brat), choose “Add Beta plugin”, enter this repository's URL, then enable **gogh days**. BRAT handles updates.
+- **Manual**: download `gogh-days-<version>.zip` from [Releases](../../releases) and unzip it (or download `main.js`, `manifest.json` and `styles.css`) into `.obsidian/plugins/gogh-days/` in your vault, restart Obsidian, then enable **gogh days**. To update, replace the files the same way.
+
+A welcome guide opens the first time you use it. Open the guide anytime from “Settings → gogh days → Read guide”.
+
+### Your data
+
+- Notes and photos in `部屋/` (rooms), `ホスト/` (hosts) and `写真/` (photos) are your data. Everything else can be rebuilt. See [SCHEMA.md](SCHEMA.md).
+- New photos wait in `記録待ち/` (“waiting to be logged”) until you log them. You can choose another folder in the settings.
+- The folder names, property names and note headings are in Japanese in every language, so your notes keep working whichever language you choose.
+- If the settings file (`data.json`) can't be read, it is kept as `data.broken-<date>.json` and the plugin starts with default settings. Notes with broken properties are hidden and listed in the data health check.
+
+### Network and privacy
+
+- **Network**: the only network requests go to Bluesky (its public API `public.api.bsky.app` and image CDN `*.bsky.app`), and only when you press “Update social image” on a host's profile.
+- **Nothing else**: no telemetry, no ads, no account or payment needed.
+- **Files outside the vault**:
+  - Read only when you choose them (photos from your computer, or a folder exported from Notion).
+  - Written only to your Downloads folder, when you save photos.
+  - “Open folder” and “Show in Finder” only show folders and photos in your vault, or photos you saved, in Finder (File Explorer on Windows).
+
+### Author and license
+
+- **Author**: dareka · X <https://x.com/gogh_dareka> · Bluesky <https://bsky.app/profile/gogh-dareka.bsky.social>
+- **License**: MIT © 2026 dareka
+- **Third-party**: Twemoji graphics (CC-BY 4.0). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
