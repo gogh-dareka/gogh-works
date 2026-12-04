@@ -1,0 +1,10 @@
+{
+  "id": "gogh-days",
+  "name": "gogh days",
+  "version": "8.0.1",
+  "minAppVersion": "1.9.0",
+  "description": "Keep a photo journal of the rooms you visit in gogh, with visit dates, hosts, avatars, and notes.",
+  "author": "dareka",
+  "isDesktopOnly": true,
+  "authorUrl": "https://x.com/gogh_dareka"
+}
