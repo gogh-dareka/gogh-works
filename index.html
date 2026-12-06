@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>dareka / gogh works</title>
   <meta name="description" content="作業集中アプリ gogh のマルチルーム、自作ツール、プレイリストの一覧。" />
-  <meta name="theme-color" content="#131A24" />
+  <meta name="theme-color" content="#16181C" />
   <link rel="canonical" href="https://gogh-dareka.github.io/gogh-works/" />
 
   <!-- OGP / SNS share card
@@ -33,7 +33,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Shippori+Mincho:wght@400;500&family=Zen+Kaku+Gothic+New:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500&family=Zen+Kaku+Gothic+New:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/style.css" />
   <script>document.documentElement.classList.add("js");</script>
 </head>
@@ -49,6 +49,7 @@
 
     <nav class="site-nav" aria-label="メインメニュー" data-i18n-label="ariaMain">
       <a href="#rooms" class="nav-link"><span data-i18n="navRooms">ルーム</span><span class="count" data-count="rooms">0</span></a>
+      <a href="#outfits" class="nav-link" data-needs="outfits" hidden><span data-i18n="navOutfits">コーデ</span><span class="count" data-count="outfits">0</span></a>
       <a href="#projects" class="nav-link"><span data-i18n="navProjects">ツール・企画</span><span class="count" data-count="projects">0</span></a>
       <a href="#profile" class="nav-link"><span data-i18n="navProfile">プロフィール</span></a>
     </nav>
@@ -76,6 +77,7 @@
       </div>
       <ul class="menu-list">
         <li><a href="#rooms" data-close-menu><span data-i18n="navRooms">ルーム</span><span class="count" data-count="rooms">0</span></a></li>
+        <li data-needs="outfits" hidden><a href="#outfits" data-close-menu><span data-i18n="navOutfits">コーデ</span><span class="count" data-count="outfits">0</span></a></li>
         <li><a href="#projects" data-close-menu><span data-i18n="navProjects">ツール・企画</span><span class="count" data-count="projects">0</span></a></li>
         <li><a href="#profile" data-close-menu><span data-i18n="navProfile">プロフィール</span></a></li>
       </ul>
@@ -141,12 +143,26 @@
           </h2>
           <p class="section-note" data-i18n="roomsNote">公開順。写真を選ぶと詳細とIDを表示します。</p>
         </header>
-        <div class="rooms" id="roomsList"></div>
+      </div>
+      <!-- One room per screen, full width -->
+      <div class="rooms" id="roomsList"></div>
+    </section>
+
+    <!-- Outfits (light). Hidden until data/outfits.json has a published item. -->
+    <section class="section section--light" id="outfits" aria-labelledby="outfitsHeading" data-needs="outfits" hidden>
+      <div class="container">
+        <header class="section-head">
+          <h2 class="section-title" id="outfitsHeading">
+            <span data-i18n="outfitsTitle">コーデ</span><span class="section-count" data-count="outfits">0</span>
+          </h2>
+          <p class="section-note" data-i18n="outfitsNote">アバターの衣装。配布コードを gogh で入力すると受け取れます。</p>
+        </header>
+        <ul class="outfits" id="outfitList"></ul>
       </div>
     </section>
 
-    <!-- Tools & Projects (dark) -->
-    <section class="section section--dark" id="projects" aria-labelledby="projectsHeading">
+    <!-- Tools & Projects (warm paper) -->
+    <section class="section section--deep" id="projects" aria-labelledby="projectsHeading">
       <div class="container">
         <header class="section-head">
           <h2 class="section-title" id="projectsHeading">
@@ -227,6 +243,31 @@
           <button type="button" class="pager-btn" id="dialogPrev"><span class="icon-arrow icon-arrow--prev" aria-hidden="true"></span><span data-i18n="prevRoom">前のルーム</span></button>
           <button type="button" class="pager-btn pager-btn--next" id="dialogNext"><span data-i18n="nextRoom">次のルーム</span><span class="icon-arrow" aria-hidden="true"></span></button>
         </nav>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Outfit detail -->
+  <dialog class="outfit-dialog" id="outfitDialog" aria-labelledby="outfitTitle">
+    <div class="outfit-panel">
+      <div class="dialog-bar">
+        <span class="dialog-stamp" id="outfitStamp"></span>
+        <button type="button" class="icon-button" id="outfitClose">
+          <span class="icon-close" aria-hidden="true"></span>
+          <span class="visually-hidden" data-i18n="close">閉じる</span>
+        </button>
+      </div>
+      <div class="outfit-media">
+        <div class="outfit-figure" id="outfitFigure"></div>
+        <div class="outfit-views" id="outfitViews" role="group" aria-label="写真の向き" data-i18n-label="ariaViews"></div>
+      </div>
+      <div class="outfit-info">
+        <h3 class="dialog-title" id="outfitTitle"></h3>
+        <p class="dialog-subtitle" id="outfitSubtitle"></p>
+        <p class="dialog-desc" id="outfitDesc"></p>
+        <p class="outfit-items-label" data-i18n="outfitItems">お品書き</p>
+        <ul class="outfit-items" id="outfitItems"></ul>
+        <p class="outfit-howto" data-i18n="outfitHowto">配布コードを gogh で入力すると受け取れます。</p>
       </div>
     </div>
   </dialog>

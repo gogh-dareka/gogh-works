@@ -1,0 +1,42 @@
+{
+  "items": [
+    {
+      "published": false,
+      "id": "sailor-blue",
+      "date": "",
+      "titleJp": "水色のセーラー（仮）",
+      "titleEn": "",
+      "descriptionJp": "",
+      "descriptionEn": "",
+      "images": [
+        "assets/images/outfit-sailor-blue-front.jpg"
+      ],
+      "items": [
+        {
+          "categoryJp": "トップス",
+          "categoryEn": "Top",
+          "nameJp": "",
+          "nameEn": "",
+          "code": "",
+          "distributed": true
+        },
+        {
+          "categoryJp": "スカート",
+          "categoryEn": "Skirt",
+          "nameJp": "",
+          "nameEn": "",
+          "code": "",
+          "distributed": true
+        },
+        {
+          "categoryJp": "ソックス",
+          "categoryEn": "Socks",
+          "nameJp": "",
+          "nameEn": "",
+          "code": "",
+          "distributed": true
+        }
+      ]
+    }
+  ]
+}

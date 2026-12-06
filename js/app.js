@@ -1,7 +1,7 @@
 /* ==========================================================================
    dareka / gogh works
    Static site script for GitHub Pages (no build step). Content lives in data/*.json.
-   Data: ./data/site.json, ./data/rooms.json, ./data/projects.json
+   Data: ./data/site.json, ./data/rooms.json, ./data/outfits.json, ./data/projects.json
    ========================================================================== */
 (() => {
   "use strict";
@@ -13,12 +13,24 @@
     jp: {
       skip: "本文へ移動",
       navRooms: "ルーム",
+      navOutfits: "コーデ",
       navProjects: "ツール・企画",
       navProfile: "プロフィール",
       menuOpen: "メニューを開く",
       close: "閉じる",
       roomsTitle: "ルーム",
       roomsNote: "公開順。写真を選ぶと詳細とIDを表示します。",
+      outfitsTitle: "コーデ",
+      outfitsNote: "アバターの衣装。配布コードを gogh で入力すると受け取れます。",
+      outfitItems: "お品書き",
+      outfitHowto: "配布コードを gogh で入力すると受け取れます。",
+      viewLabels: ["正面", "横", "背面"],
+      viewN: (n) => `写真${n}`,
+      itemsShared: (n, total) => (n ? (n === total ? `${n}点 配布中` : `${n}点 配布中（全${total}点）`) : "配布準備中"),
+      notShared: "着用のみ（配布なし）",
+      codeSoon: "コード準備中",
+      noOutfits: "まだコーデがありません。",
+      ariaViews: "写真の向き",
       projectsTitle: "ツール・企画",
       projectsNote: "Obsidianプラグイン、プレイリスト、テンプレート。",
       profileTitle: "プロフィール",
@@ -60,12 +72,24 @@
     en: {
       skip: "Skip to content",
       navRooms: "Rooms",
+      navOutfits: "Outfits",
       navProjects: "Tools",
       navProfile: "Profile",
       menuOpen: "Open menu",
       close: "Close",
       roomsTitle: "Rooms",
       roomsNote: "In order of release. Select a room for details and IDs.",
+      outfitsTitle: "Outfits",
+      outfitsNote: "Avatar outfits. Enter a share code in gogh to get one.",
+      outfitItems: "Items",
+      outfitHowto: "Enter a share code in gogh to get the item.",
+      viewLabels: ["Front", "Side", "Back"],
+      viewN: (n) => `Photo ${n}`,
+      itemsShared: (n, total) => (n ? (n === total ? `${n} item${n > 1 ? "s" : ""} shared` : `${n} of ${total} items shared`) : "Coming soon"),
+      notShared: "Worn only (not shared)",
+      codeSoon: "Code coming soon",
+      noOutfits: "No outfits yet.",
+      ariaViews: "Photo angle",
       projectsTitle: "Tools & Projects",
       projectsNote: "Obsidian plugin, playlists and templates.",
       profileTitle: "Profile",
@@ -109,7 +133,6 @@
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const TONES = ["night", "breeze", "dawn", "mist"];
   const POSITIONS = { center: "50% 50%", top: "50% 18%", bottom: "50% 82%", left: "22% 50%", right: "78% 50%" };
-  const PATTERNS = 5;
   const SLIDE_MS = 7000; // time each slide stays
   const FADE_MS = 1800; // crossfade
   const ZOOM_MS = 11000; // > SLIDE_MS + FADE_MS, so the zoom never comes to rest on screen
@@ -125,11 +148,13 @@
     lang: "jp",
     site: {},
     rooms: [],
+    outfits: [],
     projects: [],
     loadError: false,
     hero: { slides: [], index: 0, userPaused: false, visible: true },
     revealed: new Set(),
     dialog: { index: -1, images: [], imageIndex: 0, pushed: false, returnFocus: null },
+    outfit: { index: -1, view: 0, returnFocus: null },
     io: null, // reveals the room photo
     captionIO: null, // reveals the room caption
     parallaxEls: []
@@ -355,6 +380,34 @@
       }));
   }
 
+  /** Outfits: photos in the order 正面 / 横 / 背面 (more are allowed), and the items that make it up.
+      Each item is shared with its own code; items marked distributed: false are worn only. */
+  function normalizeOutfits(list) {
+    const used = new Set();
+    return list
+      .filter((o) => o && typeof o === "object" && (str(o.titleJp) || str(o.titleEn)) && isPublished(o))
+      .map((o, i) => ({
+        id: uniqueId(o.id, used, `outfit-${i + 1}`),
+        date: str(o.date),
+        titleJp: str(o.titleJp),
+        titleEn: str(o.titleEn),
+        descriptionJp: str(o.descriptionJp),
+        descriptionEn: str(o.descriptionEn),
+        images: toList(o.images),
+        items: (Array.isArray(o.items) ? o.items : [])
+          .filter((it) => it && typeof it === "object")
+          .map((it) => ({
+            categoryJp: str(it.categoryJp),
+            categoryEn: str(it.categoryEn),
+            nameJp: str(it.nameJp),
+            nameEn: str(it.nameEn),
+            code: str(it.code),
+            distributed: toBool(it.distributed, true)
+          }))
+          .filter((it) => it.categoryJp || it.categoryEn || it.nameJp || it.nameEn || it.code)
+      }));
+  }
+
   const roomTitle = (room) => pick(room, "title") || L().untitled;
   /** Meta line under each room: the date only (a trailing "/ 01" read like a day of the month). */
   const roomStamp = (room) => formatDate(room.date);
@@ -396,6 +449,8 @@
     });
     $$("[data-count='rooms']").forEach((el) => (el.textContent = pad2(state.rooms.length)));
     $$("[data-count='projects']").forEach((el) => (el.textContent = pad2(state.projects.length)));
+    $$("[data-count='outfits']").forEach((el) => (el.textContent = pad2(state.outfits.length)));
+    $$("[data-needs='outfits']").forEach((el) => (el.hidden = !state.outfits.length));
     $$("[data-lang-opt]").forEach((el) => el.classList.toggle("is-active", el.dataset.langOpt === state.lang));
     $("#footerYear").textContent = String(new Date().getFullYear());
     renderAvatar();
@@ -446,7 +501,9 @@
     renderSocial();
     updateHeroText(false);
     updateRoomsText();
+    updateOutfitsText();
     updateProjectsText();
+    if ($("#outfitDialog").open) renderOutfitDialog();
     if ($("#roomDialog").open) {
       renderDialog();
       sizeDialogPanel();
@@ -464,7 +521,7 @@
   /** First element (in reading order) whose top edge is visible under the header. */
   function findScrollAnchor() {
     const headerH = $("#siteHeader").offsetHeight;
-    const candidates = $$(".room-figure, .room-caption, .section-head, .project-featured, .project-row, .profile, .site-footer");
+    const candidates = $$(".room-figure, .room-caption, .section-head, .outfit-card, .project-featured, .project-row, .profile, .site-footer");
     let best = null;
     let bestTop = Infinity;
     for (const el of candidates) {
@@ -481,11 +538,12 @@
       longer language, so switching never changes the page height: nothing below it moves,
       and nothing jumps when the switch happens at the very bottom of the page.
       Measured synchronously (both languages are laid out and restored before the browser paints). */
-  const LOCKED_TEXT = ".intro-text, .section-head, .room-caption, .project-featured-body, .project-row, .profile-head, .profile-text, .footer-note";
+  const LOCKED_TEXT = ".intro-text, .section-head, .room-caption, .outfit-caption, .project-featured-body, .project-row, .profile-head, .profile-text, .footer-note";
 
   function applyLangText() {
     applyStaticText();
     updateRoomsText();
+    updateOutfitsText();
     updateProjectsText();
   }
 
@@ -518,8 +576,11 @@
       const room = state.rooms[idx];
       if (!room) return;
       const title = roomTitle(room);
-      setText($(".room-stamp", el), roomStamp(room));
+      setText($(".room-date", el), roomStamp(room));
       setText($(".room-name", el), title);
+      const alt = $(".room-alt", el);
+      setText(alt, altTitle(room));
+      alt.lang = state.lang === "en" ? "ja" : "en";
       setText($(".room-summary", el), pick(room, "summary"));
       setText($(".room-cta > span:first-child", el), t.viewDetails);
       const img = $(".room-scale img", el);
@@ -773,7 +834,7 @@
 
   function updatePauseState() {
     const paused =
-      state.hero.userPaused || !state.hero.visible || document.hidden || $("#roomDialog").open || $("#menu").open;
+      state.hero.userPaused || !state.hero.visible || document.hidden || $("#roomDialog").open || $("#outfitDialog").open || $("#menu").open;
     heroEl().classList.toggle("is-paused", paused);
     updatePauseButton();
     runProgress();
@@ -834,21 +895,22 @@
       list.innerHTML = `<p class="section-note">${esc(state.loadError ? t.loadError : t.noRooms)}</p>`;
       return;
     }
+    const total = pad2(state.rooms.length);
     list.innerHTML = state.rooms
       .map((room, idx) => {
         const title = roomTitle(room);
-        const summary = pick(room, "summary");
         const seen = state.revealed.has(room.id) ? " is-in is-settled" : "";
         return `
-        <article class="room room--p${idx % PATTERNS}${seen}" data-id="${esc(room.id)}">
+        <article class="room${seen}" data-id="${esc(room.id)}">
           <a class="room-link" href="#room-${esc(room.id)}" data-room="${esc(room.id)}">
             <div class="room-figure"><div class="room-parallax"><div class="room-scale">
               ${visual(room.coverImage, { alt: title, tone: room.tone, position: room.coverPosition })}
             </div></div></div>
             <div class="room-caption">
-              <span class="room-stamp">${esc(roomStamp(room))}</span>
+              <span class="room-stamp"><span class="room-count">${pad2(idx + 1)} / ${total}</span><span class="room-date">${esc(roomStamp(room))}</span></span>
               <h3 class="room-name">${esc(title)}</h3>
-              ${summary ? `<p class="room-summary">${esc(summary)}</p>` : ""}
+              <p class="room-alt" lang="${state.lang === "en" ? "ja" : "en"}">${esc(altTitle(room))}</p>
+              <p class="room-summary">${esc(pick(room, "summary"))}</p>
               <span class="room-cta"><span>${esc(t.viewDetails)}</span><span class="cta-line" aria-hidden="true"></span></span>
             </div>
           </a>
@@ -860,6 +922,12 @@
     observeRooms();
     state.parallaxEls = $$(".room-parallax", list);
     setupParallax();
+  }
+
+  /** The room name in the other language, shown small under the title (empty when the same or missing). */
+  function altTitle(room) {
+    const other = state.lang === "en" ? room.titleJp : room.titleEn;
+    return other && other !== roomTitle(room) ? other : "";
   }
 
   /** Reveal a room with no animation (used for rooms passed or landed on by a nav jump). */
@@ -904,7 +972,7 @@
   const jump = { raf: 0, arrivals: [], arrivalTimer: 0, cleanupTimer: 0 };
 
   /** Elements that can "arrive". Rooms move as one block (their inner reveal state is set final). */
-  const ARRIVAL_SELECTOR = ".hero-bar, .intro-inner, .section-head, .room, .project-featured, .project-row, .profile-head, .profile-body, .footer-inner";
+  const ARRIVAL_SELECTOR = ".hero-bar, .intro-inner, .section-head, .room, .outfits, .project-featured, .project-row, .profile-head, .profile-body, .footer-inner";
 
   function cancelJump() {
     if (!jump.raf) return;
@@ -1075,6 +1143,162 @@
         state.io.observe(el);
         state.captionIO.observe(caption);
       }
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     Outfits
+     ------------------------------------------------------------------------ */
+  const outfitTitle = (o) => pick(o, "title") || L().untitled;
+  const sharedCount = (o) => o.items.filter((it) => it.distributed).length;
+  const outfitMeta = (o) => L().itemsShared(sharedCount(o), o.items.length);
+  const itemName = (it) => pick(it, "name") || pick(it, "category");
+  const viewLabel = (i) => L().viewLabels[i] || L().viewN(i + 1);
+
+  function renderOutfits() {
+    const list = $("#outfitList");
+    if (!state.outfits.length) {
+      list.innerHTML = "";
+      return;
+    }
+    list.innerHTML = state.outfits
+      .map((o) => {
+        const title = outfitTitle(o);
+        return `
+        <li class="outfit-card" data-outfit="${esc(o.id)}">
+          <button type="button" class="outfit-link" data-open-outfit="${esc(o.id)}">
+            <span class="outfit-thumb">${visual(o.images[0], { alt: title, tone: "mist" })}</span>
+            <span class="outfit-caption">
+              <span class="outfit-name">${esc(title)}</span>
+              <span class="outfit-meta">${esc(outfitMeta(o))}</span>
+            </span>
+          </button>
+        </li>`;
+      })
+      .join("");
+    markLoaded(list);
+  }
+
+  /** Language switch for the outfit list: same elements, new words. */
+  function updateOutfitsText() {
+    $$(".outfit-card").forEach((el) => {
+      const o = state.outfits.find((x) => x.id === el.dataset.outfit);
+      if (!o) return;
+      setText($(".outfit-name", el), outfitTitle(o));
+      setText($(".outfit-meta", el), outfitMeta(o));
+      const img = $(".outfit-thumb img", el);
+      if (img) img.alt = outfitTitle(o);
+    });
+  }
+
+  function openOutfit(id) {
+    const idx = state.outfits.findIndex((o) => o.id === id);
+    if (idx < 0) return;
+    const dialog = $("#outfitDialog");
+    state.outfit.index = idx;
+    state.outfit.view = 0;
+    renderOutfitDialog();
+    if (!dialog.open) {
+      state.outfit.returnFocus = document.activeElement;
+      dialog.showModal();
+      lockScroll(true);
+      $("#outfitClose").focus();
+      updatePauseState();
+    }
+    $(".outfit-panel").scrollTop = 0;
+  }
+
+  function closeOutfit() {
+    const dialog = $("#outfitDialog");
+    if (!dialog.open) return;
+    dialog.close();
+    lockScroll(false);
+    const back = state.outfit.returnFocus;
+    if (back && document.contains(back)) back.focus({ preventScroll: true });
+    updatePauseState();
+  }
+
+  /** Detail view: photo with 正面 / 横 / 背面 buttons, and the items written like a menu (お品書き). */
+  function renderOutfitDialog() {
+    const o = state.outfits[state.outfit.index];
+    if (!o) return;
+    const t = L();
+    const title = outfitTitle(o);
+    $("#outfitStamp").textContent = formatDate(o.date);
+    $("#outfitTitle").textContent = title;
+    const other = state.lang === "en" ? o.titleJp : o.titleEn;
+    const sub = $("#outfitSubtitle");
+    sub.textContent = other && other !== title ? other : "";
+    sub.lang = state.lang === "en" ? "ja" : "en";
+    $("#outfitDesc").textContent = pick(o, "description");
+    $("#outfitItems").innerHTML = o.items
+      .map((it) => {
+        const name = itemName(it);
+        const cat = pick(it, "category");
+        let end;
+        if (!it.distributed) end = `<span class="item-note">${esc(t.notShared)}</span>`;
+        else if (!it.code) end = `<span class="item-note">${esc(t.codeSoon)}</span>`;
+        else end = `<span class="item-code">${esc(it.code)}</span><button type="button" class="data-action" data-copy="${esc(it.code)}" data-label="${esc(name)}">${esc(t.copy)}</button>`;
+        return `<li class="outfit-item${it.distributed ? "" : " is-off"}">
+          <span class="item-cat">${esc(cat)}</span>
+          <span class="item-name">${esc(name)}</span>
+          <span class="item-leader" aria-hidden="true"></span>
+          <span class="item-end">${end}</span>
+        </li>`;
+      })
+      .join("");
+    $(".outfit-items-label").hidden = !o.items.length;
+    $(".outfit-howto").hidden = !o.items.some((it) => it.distributed && it.code);
+    renderOutfitMedia();
+  }
+
+  function renderOutfitMedia() {
+    const o = state.outfits[state.outfit.index];
+    if (!o) return;
+    const v = Math.min(state.outfit.view, Math.max(0, o.images.length - 1));
+    const title = outfitTitle(o);
+    $("#outfitFigure").innerHTML = visual(o.images[v], { alt: o.images.length ? `${title} — ${viewLabel(v)}` : "", tone: "mist", eager: true });
+    markLoaded($("#outfitFigure"));
+    $("#outfitViews").innerHTML =
+      o.images.length < 2
+        ? ""
+        : o.images
+            .map((_, i) => `<button type="button" class="outfit-view" data-view="${i}" aria-pressed="${i === v}">${esc(viewLabel(i))}</button>`)
+            .join("");
+  }
+
+  function bindOutfits() {
+    const dialog = $("#outfitDialog");
+    $("#outfitList").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-open-outfit]");
+      if (btn) openOutfit(btn.dataset.openOutfit);
+    });
+    $("#outfitClose").addEventListener("click", closeOutfit);
+    dialog.addEventListener("cancel", (e) => {
+      e.preventDefault();
+      closeOutfit();
+    });
+    dialog.addEventListener("click", (e) => {
+      if (e.target === dialog) closeOutfit();
+    });
+    $("#outfitViews").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-view]");
+      if (!btn) return;
+      state.outfit.view = Number(btn.dataset.view);
+      renderOutfitMedia();
+      const again = $(`[data-view="${state.outfit.view}"]`, dialog);
+      if (again) again.focus();
+    });
+    $("#outfitItems").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-copy]");
+      if (btn) copyValue(btn);
+    });
+    dialog.addEventListener("keydown", (e) => {
+      const o = state.outfits[state.outfit.index];
+      const n = o ? o.images.length : 0;
+      if (n < 2 || !(e.key === "ArrowRight" || e.key === "ArrowLeft")) return;
+      state.outfit.view = (state.outfit.view + (e.key === "ArrowRight" ? 1 : -1) + n) % n;
+      renderOutfitMedia();
     });
   }
 
@@ -1669,8 +1893,8 @@
       }, 1800);
     } else {
       // Select the value so it can be copied by hand
-      const row = btn.closest(".data-row");
-      const dd = row && $("dd", row);
+      const row = btn.closest(".data-row, .outfit-item");
+      const dd = row && $("dd, .item-code", row);
       if (dd) {
         const range = document.createRange();
         range.selectNodeContents(dd);
@@ -1717,7 +1941,7 @@
       updatePauseState();
     };
     menu.addEventListener("close", () => {
-      lockScroll($("#roomDialog").open);
+      lockScroll($("#roomDialog").open || $("#outfitDialog").open);
       updatePauseState();
     });
     $$("[data-close-menu]", menu).forEach((el) => el.addEventListener("click", close));
@@ -1734,7 +1958,7 @@
      Positions are measured once (and again only when the layout really changes), so a
      scroll frame does nothing but a few additions and, only when a value changed, a
      transform write. Parallax runs only for photos that are currently on screen. */
-  const scrollCache = { heroH: 0, projectsTop: 0, headerH: 0, vh: 0, items: new Map(), live: new Set(), heroShift: null, solid: null, dark: null };
+  const scrollCache = { heroH: 0, darkTop: 0, headerH: 0, vh: 0, items: new Map(), live: new Set(), heroShift: null, solid: null, dark: null };
   let ticking = false;
   let measureQueued = false;
 
@@ -1744,7 +1968,7 @@
     scrollCache.heroH = heroEl().offsetHeight;
     scrollCache.headerH = $("#siteHeader").offsetHeight;
     scrollCache.vh = window.innerHeight;
-    scrollCache.projectsTop = $("#projects").getBoundingClientRect().top + y;
+    scrollCache.darkTop = $("#profile").getBoundingClientRect().top + y; // the header turns dark with the night section
     scrollCache.items.forEach((item) => {
       const r = item.fig.getBoundingClientRect();
       item.top = r.top + y;
@@ -1807,7 +2031,7 @@
       const vh = c.vh; // measured with the layout, not read per frame
 
       const solid = y > c.heroH - c.headerH;
-      const dark = y + c.headerH + 1 >= c.projectsTop;
+      const dark = y + c.headerH + 1 >= c.darkTop;
       if (solid !== c.solid || dark !== c.dark) {
         const header = $("#siteHeader");
         header.classList.toggle("is-solid", solid);
@@ -1843,11 +2067,14 @@
   async function init() {
     state.lang = initialLang();
 
-    const [site, rooms, projects] = await Promise.allSettled([
+    const [site, rooms, projects, outfits] = await Promise.allSettled([
       loadJson("./data/site.json"),
       loadJson("./data/rooms.json"),
-      loadJson("./data/projects.json")
+      loadJson("./data/projects.json"),
+      loadJson("./data/outfits.json")
     ]);
+    // outfits.json is optional: without it the section simply stays hidden
+    if (outfits.status === "rejected") console.info("[gogh works] no outfits:", outfits.reason && outfits.reason.message);
     [site, rooms, projects].forEach((r) => {
       if (r.status === "rejected") {
         state.loadError = true;
@@ -1858,16 +2085,19 @@
     state.site = site.status === "fulfilled" && site.value && typeof site.value === "object" ? site.value : {};
     state.rooms = normalizeRooms(rooms.status === "fulfilled" ? itemsOf(rooms.value) : []);
     state.projects = normalizeProjects(projects.status === "fulfilled" ? itemsOf(projects.value) : []);
+    state.outfits = normalizeOutfits(outfits.status === "fulfilled" ? itemsOf(outfits.value) : []);
 
     applyStaticText();
     renderSocial();
     renderHero();
     renderRooms();
+    renderOutfits();
     renderProjects();
     lockTextHeights();
 
     bindHero();
     bindDialogs();
+    bindOutfits();
     bindMenu();
     bindJumps();
     window.addEventListener("scroll", onScroll, { passive: true });
