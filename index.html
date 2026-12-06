@@ -144,12 +144,17 @@
           <p class="section-note" data-i18n="roomsNote">公開順。写真を選ぶと詳細とIDを表示します。</p>
         </header>
       </div>
-      <!-- One room per screen, full width -->
+      <!-- One room per screen: each stays put while the next one slides over it -->
       <div class="rooms" id="roomsList"></div>
+      <div class="rooms-progress" id="roomsProgress" aria-hidden="true">
+        <span class="rp-num" id="rpNow">01</span>
+        <span class="rp-track"><span class="rp-fill" id="rpFill"></span></span>
+        <span class="rp-num" id="rpTotal">01</span>
+      </div>
     </section>
 
     <!-- Outfits (light). Hidden until data/outfits.json has a published item. -->
-    <section class="section section--light" id="outfits" aria-labelledby="outfitsHeading" data-needs="outfits" hidden>
+    <section class="section section--stage" id="outfits" aria-labelledby="outfitsHeading" data-needs="outfits" hidden>
       <div class="container">
         <header class="section-head">
           <h2 class="section-title" id="outfitsHeading">
@@ -157,7 +162,13 @@
           </h2>
           <p class="section-note" data-i18n="outfitsNote">アバターの衣装。配布コードを gogh で入力すると受け取れます。</p>
         </header>
-        <ul class="outfits" id="outfitList"></ul>
+        <!-- A line-up: outfits stand side by side on one floor line -->
+        <div class="outfits-stage">
+          <div class="outfits-drift" aria-hidden="true">
+            <div class="drift-track"><span>Outfits　コーデ　Outfits　コーデ　</span><span>Outfits　コーデ　Outfits　コーデ　</span></div>
+          </div>
+          <ul class="outfits" id="outfitList"></ul>
+        </div>
       </div>
     </section>
 

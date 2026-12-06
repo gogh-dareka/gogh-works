@@ -920,7 +920,7 @@
 
     markLoaded(list);
     observeRooms();
-    state.parallaxEls = $$(".room-parallax", list);
+    state.parallaxEls = []; // rooms now stay in place (sticky) while the next one slides over: no parallax inside them
     setupParallax();
   }
 
@@ -1144,6 +1144,26 @@
         state.captionIO.observe(caption);
       }
     });
+  }
+
+  /** Headings and the intro line are "inked" from left to right once, when they come into view. */
+  function observeInk() {
+    const els = $$("#rooms .section-title > [data-i18n], #outfits .section-title > [data-i18n], #projects .section-title > [data-i18n], .intro-text");
+    els.forEach((el) => el.classList.add("ink"));
+    if (!("IntersectionObserver" in window) || reduceMotion.matches) {
+      els.forEach((el) => el.classList.add("is-inked"));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("is-inked");
+          io.unobserve(entry.target);
+        }),
+      { threshold: 0.6 }
+    );
+    els.forEach((el) => io.observe(el));
   }
 
   /* ------------------------------------------------------------------------
@@ -1969,6 +1989,14 @@
     scrollCache.headerH = $("#siteHeader").offsetHeight;
     scrollCache.vh = window.innerHeight;
     scrollCache.darkTop = $("#profile").getBoundingClientRect().top + y; // the header turns dark with the night section
+    // Rooms: equal heights in normal flow, so the current one is worked out from the scroll position
+    const roomsList = $("#roomsList");
+    const firstRoom = roomsList.firstElementChild;
+    scrollCache.roomsTop = roomsList.getBoundingClientRect().top + y;
+    scrollCache.roomH = firstRoom ? firstRoom.offsetHeight : 0;
+    scrollCache.roomN = firstRoom ? roomsList.children.length : 0;
+    $("#rpTotal").textContent = pad2(scrollCache.roomN);
+    scrollCache.rpIdx = -1;
     scrollCache.items.forEach((item) => {
       const r = item.fig.getBoundingClientRect();
       item.top = r.top + y;
@@ -2039,6 +2067,21 @@
         c.solid = solid;
         c.dark = dark;
       }
+      // Small "01 — 05" marker at the right while the rooms are on screen
+      if (c.roomN && c.roomH) {
+        const rel = y + c.headerH - c.roomsTop;
+        const on = rel > -c.vh * 0.35 && rel < c.roomN * c.roomH - c.roomH * 0.45;
+        const idx = Math.max(0, Math.min(c.roomN - 1, Math.floor(rel / c.roomH + 0.5)));
+        if (on !== c.rpOn) {
+          $("#roomsProgress").classList.toggle("is-on", on);
+          c.rpOn = on;
+        }
+        if (idx !== c.rpIdx) {
+          $("#rpNow").textContent = pad2(idx + 1);
+          $("#rpFill").style.transform = `scaleY(${(idx + 1) / c.roomN})`;
+          c.rpIdx = idx;
+        }
+      }
       if (parallaxOff()) return;
 
       if (y < c.heroH) {
@@ -2093,6 +2136,7 @@
     renderRooms();
     renderOutfits();
     renderProjects();
+    observeInk();
     lockTextHeights();
 
     bindHero();
