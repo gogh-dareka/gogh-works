@@ -918,6 +918,7 @@
         </article>`;
       })
       .join("") +
+      `<div class="rooms-tail" aria-hidden="true"></div>` +
       // rest points for scrolling (placed by measureScroll): where each room arrives and, except the last, where it starts to be covered
       state.rooms.map((_, idx) => `<span class="room-snap" aria-hidden="true"></span>` + (idx < state.rooms.length - 1 ? `<span class="room-snap" aria-hidden="true"></span>` : "")).join("");
 
@@ -2075,7 +2076,8 @@
       // Rooms: rel = how far the first room has gone past the top of the screen
       const rel = y - c.roomsTop;
       // Over the first photo and over the rooms the header floats on the picture; elsewhere it is paper
-      const overRooms = c.roomN > 0 && rel >= -c.headerH * 0.5 && y + c.headerH * 0.5 < c.roomsEnd;
+      // (once the last room starts to leave, the header turns to paper so its words don't pass under the menu)
+      const overRooms = c.roomN > 0 && rel >= -c.headerH * 0.5 && rel < (c.roomN - 1) * c.roomP + c.dwell + c.headerH;
       const solid = y > c.heroH - c.headerH && !overRooms;
       const dark = y + c.headerH + 1 >= c.darkTop;
       if (solid !== c.solid || dark !== c.dark) {

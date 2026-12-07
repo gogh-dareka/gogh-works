@@ -1,6 +1,7 @@
 /* ==========================================================================
    dareka / gogh works
-   Washi paper (#F3F0E8) → warm paper (#EAE5D9) → Night (#16181C). One accent: 藍 (#3A4A66).
+   Palette "夜の藍": pale paper (#E7E5E0) → deeper paper (#DEDBD4) → night indigo (#121826).
+   One accent: 薄金 pale gold (#B39A6B), used only for thin lines and small numbers.
    Two typefaces only: Shippori Mincho for names and headings, Zen Kaku Gothic New for everything else
    (share codes use the system monospace so 0 / O and 1 / l can be told apart).
    Sections are separated by space and background tone only — no rules or guides.
@@ -11,26 +12,27 @@
 
 :root {
   /* Paper */
-  --paper: #f3f0e8;
-  --paper-deep: #eae5d9;
-  --paper-shade: #d9d2c3;
-  --ink: #1f1e1b;
-  --ink-soft: #57534b;
-  --ink-faint: #6a655b; /* 4.5:1 or more on --paper and --paper-deep (small labels and dates) */
+  --paper: #e7e5e0;
+  --paper-deep: #dedbd4;
+  --paper-shade: #cbc7be;
+  --ink: #1c2230; /* indigo ink, never pure black */
+  --ink-soft: #4a5163;
+  --ink-faint: #5a6072; /* 4.5:1 or more on --paper and --paper-deep (small labels and dates) */
 
   /* Night */
-  --night: #16181c;
-  --night-raised: #1f2228;
-  --moon: #ece8df;
-  --moon-soft: #ada79b;
+  --night: #121826;
+  --night-raised: #1a2233;
+  --moon: #e4e0d6;
+  --moon-soft: #a7a59e;
 
-  --accent: #3a4a66; /* 藍 — the one accent colour */
-  --focus: #3a4a66;
+  --accent: #b39a6b; /* 薄金 — the one accent colour: thin lines and numbers on dark, and on photos */
+  --accent-ink: #6e5a39; /* the same gold, deep enough for small numbers on paper (4.5:1) */
+  --focus: #2c3c5c;
 
   --display: var(--mincho);
   --frame: clamp(8px, 1.1vw, 16px); /* paper margin around full-width photos, like a picture frame */
   /* Washi grain: faint fibres over the paper colours (not over photos) */
-  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.33 0 0 0 0 0.29 0 0 0 0 0.22 0 0 0 0.075 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.2 0 0 0 0 0.23 0 0 0 0 0.3 0 0 0 0.07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   --code: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --mincho: "Shippori Mincho", "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Noto Serif JP", "Noto Serif CJK JP", serif;
   --sans: "Zen Kaku Gothic New", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", "Meiryo", sans-serif;
@@ -174,6 +176,8 @@ a { color: inherit; text-decoration: none; }
   opacity: 0.7;
   transition: width 0.9s var(--ease), opacity 0.6s ease;
 }
+/* On photos the line is pale gold */
+.hero-cta .cta-line, .room-cta .cta-line { background: var(--accent); }
 
 /* ==========================================================================
    Header
@@ -567,7 +571,7 @@ a { color: inherit; text-decoration: none; }
 
 /* Inked headings: the words fill in from left to right, once (JS adds .ink) */
 .ink {
-  background-image: linear-gradient(90deg, var(--ink) 0%, var(--ink) 44%, rgba(31, 30, 27, 0.14) 56%, rgba(31, 30, 27, 0.14) 100%);
+  background-image: linear-gradient(90deg, var(--ink) 0%, var(--ink) 44%, rgba(28, 34, 48, 0.14) 56%, rgba(28, 34, 48, 0.14) 100%);
   background-size: 230% 100%;
   background-position: 100% 0;
   -webkit-background-clip: text;
@@ -597,9 +601,9 @@ a { color: inherit; text-decoration: none; }
   font-feature-settings: "lnum" 1, "tnum" 1;
   letter-spacing: 0.06em;
   vertical-align: 0.9em;
-  color: var(--accent);
+  color: var(--accent-ink);
 }
-.section--dark .section-count { color: var(--moon-soft); }
+.section--dark .section-count { color: var(--accent); }
 .section-note { margin-top: 18px; font-size: 13px; color: var(--ink-soft); letter-spacing: 0.08em; }
 .section--dark .section-note { color: var(--moon-soft); }
 
@@ -646,6 +650,10 @@ html[lang="en"] :is(.section-title, .room-name, .dialog-title, .project-row-titl
   color: var(--moon);
   background: var(--paper);
 }
+/* A sticky box stops before its own margin would leave the list, so the last room rests on a
+   spacer instead of a margin (otherwise an empty strip of paper would show after it). */
+.room:last-of-type { margin-bottom: 0; }
+.rooms-tail { height: var(--dwell); }
 /* Rest points: where a scroll that stops half-way between two rooms settles (gently, never forced) */
 html { scroll-snap-type: y proximity; }
 html.is-jumping { scroll-snap-type: none; }
@@ -656,7 +664,7 @@ html.is-jumping { scroll-snap-type: none; }
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  background: #0c0d10;
+  background: #0a0e18;
   opacity: calc(var(--cover, 0) * 0.5);
 }
 .room-caption-wrap { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: calc(1 - var(--cover, 0) * 1.6); }
@@ -689,9 +697,9 @@ html.is-jumping { scroll-snap-type: none; }
   z-index: 1;
   pointer-events: none;
   background:
-    linear-gradient(to bottom, rgba(12, 13, 16, 0.42) 0%, rgba(12, 13, 16, 0.14) 9%, rgba(12, 13, 16, 0) 18%),
-    linear-gradient(to top, rgba(12, 13, 16, 0.58) 0%, rgba(12, 13, 16, 0.22) 26%, rgba(12, 13, 16, 0) 46%),
-    radial-gradient(56% 60% at 100% 100%, rgba(12, 13, 16, 0.5) 0%, rgba(12, 13, 16, 0.16) 55%, rgba(12, 13, 16, 0) 85%);
+    linear-gradient(to bottom, rgba(10, 14, 24, 0.42) 0%, rgba(10, 14, 24, 0.14) 9%, rgba(10, 14, 24, 0) 18%),
+    linear-gradient(to top, rgba(10, 14, 24, 0.58) 0%, rgba(10, 14, 24, 0.22) 26%, rgba(10, 14, 24, 0) 46%),
+    radial-gradient(56% 60% at 100% 100%, rgba(10, 14, 24, 0.5) 0%, rgba(10, 14, 24, 0.16) 55%, rgba(10, 14, 24, 0) 85%);
 }
 /* Hover: a slow, faint lift of the photo */
 .room-figure::after {
@@ -710,10 +718,10 @@ html.is-jumping { scroll-snap-type: none; }
 /* Rooms without a photo yet: the light placeholder gets a deeper shade so the words stay readable */
 .room-figure:has(.ph)::before {
   background:
-    linear-gradient(to bottom, rgba(12, 13, 16, 0.42) 0%, rgba(12, 13, 16, 0.14) 9%, rgba(12, 13, 16, 0) 18%),
-    linear-gradient(to top, rgba(12, 13, 16, 0.62) 0%, rgba(12, 13, 16, 0.3) 34%, rgba(12, 13, 16, 0.12) 60%),
-    radial-gradient(60% 64% at 100% 100%, rgba(12, 13, 16, 0.5) 0%, rgba(12, 13, 16, 0.18) 60%, rgba(12, 13, 16, 0) 90%),
-    rgba(12, 13, 16, 0.14);
+    linear-gradient(to bottom, rgba(10, 14, 24, 0.42) 0%, rgba(10, 14, 24, 0.14) 9%, rgba(10, 14, 24, 0) 18%),
+    linear-gradient(to top, rgba(10, 14, 24, 0.62) 0%, rgba(10, 14, 24, 0.3) 34%, rgba(10, 14, 24, 0.12) 60%),
+    radial-gradient(60% 64% at 100% 100%, rgba(10, 14, 24, 0.5) 0%, rgba(10, 14, 24, 0.18) 60%, rgba(10, 14, 24, 0) 90%),
+    rgba(10, 14, 24, 0.14);
 }
 
 .room-caption {
@@ -722,7 +730,7 @@ html.is-jumping { scroll-snap-type: none; }
   right: max(var(--gutter), 7vw);
   bottom: clamp(56px, 9vh, 104px);
   width: min(440px, calc(100% - var(--gutter) * 2));
-  text-shadow: 0 0 22px rgba(12, 13, 16, 0.35);
+  text-shadow: 0 0 22px rgba(10, 14, 24, 0.35);
 }
 .room-stamp {
   display: flex;
@@ -733,7 +741,7 @@ html.is-jumping { scroll-snap-type: none; }
   font-variant-numeric: lining-nums tabular-nums;
   font-feature-settings: "lnum" 1, "tnum" 1;
   letter-spacing: 0.14em;
-  color: rgba(236, 232, 223, 0.82);
+  color: rgba(228, 224, 214, 0.82);
 }
 .room-name {
   margin: 0;
@@ -743,9 +751,9 @@ html.is-jumping { scroll-snap-type: none; }
   line-height: 1.45;
   letter-spacing: 0.12em;
 }
-.room-alt { margin-top: 6px; font-size: 13px; letter-spacing: 0.08em; color: rgba(236, 232, 223, 0.8); }
+.room-alt { margin-top: 6px; font-size: 13px; letter-spacing: 0.08em; color: rgba(228, 224, 214, 0.8); }
 .room-alt:empty { display: none; }
-.room-summary { margin-top: 18px; font-size: 14px; line-height: 2; color: rgba(236, 232, 223, 0.86); }
+.room-summary { margin-top: 18px; font-size: 14px; line-height: 2; color: rgba(228, 224, 214, 0.86); }
 .room-summary:empty { display: none; }
 .room-cta { display: inline-flex; align-items: center; gap: 14px; margin-top: 22px; padding: 6px 0; font-size: 13px; letter-spacing: 0.14em; }
 .room-link:hover .cta-line, .room-link:focus-visible .cta-line { width: 44px; opacity: 1; }
@@ -779,15 +787,15 @@ html.is-jumping { scroll-snap-type: none; }
   letter-spacing: 0.08em;
   font-variant-numeric: lining-nums tabular-nums;
   color: var(--moon);
-  text-shadow: 0 0 12px rgba(12, 13, 16, 0.5);
+  text-shadow: 0 0 12px rgba(10, 14, 24, 0.5);
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.6s var(--ease-soft), visibility 0s linear 0.6s;
   pointer-events: none;
 }
 .rooms-progress.is-on { opacity: 1; visibility: visible; transition: opacity 0.6s var(--ease-soft), visibility 0s; }
-.rp-track { position: relative; width: 1px; height: 112px; background: rgba(236, 232, 223, 0.35); }
-.rp-fill { position: absolute; inset: 0; background: var(--moon); transform-origin: 50% 0; transform: scaleY(0); transition: transform 0.7s var(--ease); }
+.rp-track { position: relative; width: 1px; height: 112px; background: rgba(228, 224, 214, 0.35); }
+.rp-fill { position: absolute; inset: 0; background: var(--accent); transform-origin: 50% 0; transform: scaleY(0); transition: transform 0.7s var(--ease); }
 
 /* Images fade in once decoded */
 .js img[data-fade] { opacity: 0; transition: opacity 0.9s var(--ease-soft); }
@@ -880,10 +888,10 @@ html.is-jumping { scroll-snap-type: none; }
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 7px;
-  text-decoration-color: rgba(31, 30, 27, 0.3);
+  text-decoration-color: rgba(28, 34, 48, 0.3);
   transition: text-decoration-color 0.5s ease;
 }
-.project-action:hover .label { text-decoration-color: rgba(31, 30, 27, 0.85); }
+.project-action:hover .label { text-decoration-color: rgba(28, 34, 48, 0.85); }
 /* External-link arrow: sits outside the link underline */
 .ext { display: inline-block; font-size: 1.05em; line-height: 1; opacity: 0.7; text-decoration: none; }
 
@@ -1204,7 +1212,7 @@ dialog { color: inherit; }
 }
 .data-action:hover { color: var(--ink); text-decoration-color: var(--ink); }
 .data-action.is-done { text-decoration-color: transparent; color: var(--ink-faint); }
-.data-row.is-selected dd, .outfit-item.is-selected .item-code { background: rgba(58, 74, 102, 0.16); }
+.data-row.is-selected dd, .outfit-item.is-selected .item-code { background: rgba(179, 154, 107, 0.24); }
 
 .dialog-pager {
   margin-top: auto;
@@ -1317,7 +1325,7 @@ dialog { color: inherit; }
 }
 .outfit-dialog[open] { display: grid; place-items: center; }
 .outfit-dialog::backdrop {
-  background: rgba(12, 13, 16, 0.62);
+  background: rgba(10, 14, 24, 0.62);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
