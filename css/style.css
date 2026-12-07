@@ -292,15 +292,14 @@ a { color: inherit; text-decoration: none; }
 }
 
 .hero-stage { position: absolute; inset: 0; }
-/* Picture frame: paper on the sides and bottom (the header sits over the top) */
+/* Picture frame: a thin paper margin on all four sides (the header floats over the photo inside it) */
 .hero::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 3;
   pointer-events: none;
-  border: 0 solid var(--paper);
-  border-width: 0 var(--frame) var(--frame);
+  border: var(--frame) solid var(--paper);
 }
 .hero:not(.is-offscreen) .hero-stage { will-change: transform; }
 
@@ -623,20 +622,45 @@ html[lang="en"] :is(.section-title, .room-name, .dialog-title, .project-row-titl
 /* ==========================================================================
    Rooms — one room per screen, full width (like the rooms of an inn, one by one)
    ========================================================================== */
-.rooms { display: flex; flex-direction: column; background: var(--paper) var(--grain); }
+.rooms {
+  --dwell: 45vh;
+  --dwell: 45svh;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper) var(--grain);
+}
 
-/* Each room fills the screen below the header and stays there while the next one slides over it.
-   Normal scrolling: nothing takes over the wheel, and the scroll length is one screen per room. */
+/* Each room fills the whole screen (the header floats over it, as on the first photo) and
+   stays there while the next one slides over it. Between two rooms there is a short "rest":
+   the room stays still for about half a screen of scrolling, so it is never skipped.
+   Normal scrolling: nothing takes over the wheel. */
 .room {
   position: sticky;
-  top: calc(var(--header-h) + env(safe-area-inset-top));
-  height: calc(100vh - var(--header-h));
-  height: calc(100svh - var(--header-h) - env(safe-area-inset-top));
+  top: 0;
+  height: 100vh;
+  height: 100svh;
   min-height: 440px;
+  margin-bottom: var(--dwell);
   overflow: hidden;
   color: var(--moon);
   background: var(--paper);
 }
+/* Rest points: where a scroll that stops half-way between two rooms settles (gently, never forced) */
+html { scroll-snap-type: y proximity; }
+html.is-jumping { scroll-snap-type: none; }
+.room-snap { position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; scroll-snap-align: start; }
+/* The room being covered by the next one dims a little, like a page turned under a lamp */
+.room-dim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: #0c0d10;
+  opacity: calc(var(--cover, 0) * 0.5);
+}
+.room-caption-wrap { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: calc(1 - var(--cover, 0) * 1.6); }
+.room-caption-wrap > * { pointer-events: auto; }
 /* Picture frame around each room */
 .room::after {
   content: "";
@@ -665,6 +689,7 @@ html[lang="en"] :is(.section-title, .room-name, .dialog-title, .project-row-titl
   z-index: 1;
   pointer-events: none;
   background:
+    linear-gradient(to bottom, rgba(12, 13, 16, 0.42) 0%, rgba(12, 13, 16, 0.14) 9%, rgba(12, 13, 16, 0) 18%),
     linear-gradient(to top, rgba(12, 13, 16, 0.58) 0%, rgba(12, 13, 16, 0.22) 26%, rgba(12, 13, 16, 0) 46%),
     radial-gradient(56% 60% at 100% 100%, rgba(12, 13, 16, 0.5) 0%, rgba(12, 13, 16, 0.16) 55%, rgba(12, 13, 16, 0) 85%);
 }
@@ -685,6 +710,7 @@ html[lang="en"] :is(.section-title, .room-name, .dialog-title, .project-row-titl
 /* Rooms without a photo yet: the light placeholder gets a deeper shade so the words stay readable */
 .room-figure:has(.ph)::before {
   background:
+    linear-gradient(to bottom, rgba(12, 13, 16, 0.42) 0%, rgba(12, 13, 16, 0.14) 9%, rgba(12, 13, 16, 0) 18%),
     linear-gradient(to top, rgba(12, 13, 16, 0.62) 0%, rgba(12, 13, 16, 0.3) 34%, rgba(12, 13, 16, 0.12) 60%),
     radial-gradient(60% 64% at 100% 100%, rgba(12, 13, 16, 0.5) 0%, rgba(12, 13, 16, 0.18) 60%, rgba(12, 13, 16, 0) 90%),
     rgba(12, 13, 16, 0.14);

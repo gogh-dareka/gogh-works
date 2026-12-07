@@ -906,17 +906,20 @@
             <div class="room-figure"><div class="room-parallax"><div class="room-scale">
               ${visual(room.coverImage, { alt: title, tone: room.tone, position: room.coverPosition })}
             </div></div></div>
-            <div class="room-caption">
+            <span class="room-dim" aria-hidden="true"></span>
+            <div class="room-caption-wrap"><div class="room-caption">
               <span class="room-stamp"><span class="room-count">${pad2(idx + 1)} / ${total}</span><span class="room-date">${esc(roomStamp(room))}</span></span>
               <h3 class="room-name">${esc(title)}</h3>
               <p class="room-alt" lang="${state.lang === "en" ? "ja" : "en"}">${esc(altTitle(room))}</p>
               <p class="room-summary">${esc(pick(room, "summary"))}</p>
               <span class="room-cta"><span>${esc(t.viewDetails)}</span><span class="cta-line" aria-hidden="true"></span></span>
-            </div>
+            </div></div>
           </a>
         </article>`;
       })
-      .join("");
+      .join("") +
+      // rest points for scrolling (placed by measureScroll): where each room arrives and, except the last, where it starts to be covered
+      state.rooms.map((_, idx) => `<span class="room-snap" aria-hidden="true"></span>` + (idx < state.rooms.length - 1 ? `<span class="room-snap" aria-hidden="true"></span>` : "")).join("");
 
     markLoaded(list);
     observeRooms();
@@ -1139,10 +1142,7 @@
     rooms.forEach((el) => {
       const caption = $(".room-caption", el);
       if (el.classList.contains("is-in")) caption.classList.add("is-shown");
-      else {
-        state.io.observe(el);
-        state.captionIO.observe(caption);
-      }
+      else state.io.observe(el); // the caption appears when the room has arrived (see onScroll)
     });
   }
 
@@ -1991,10 +1991,24 @@
     scrollCache.darkTop = $("#profile").getBoundingClientRect().top + y; // the header turns dark with the night section
     // Rooms: equal heights in normal flow, so the current one is worked out from the scroll position
     const roomsList = $("#roomsList");
-    const firstRoom = roomsList.firstElementChild;
+    const roomEls = $$(".room", roomsList);
+    const firstRoom = roomEls[0];
+    scrollCache.rooms = roomEls;
     scrollCache.roomsTop = roomsList.getBoundingClientRect().top + y;
+    scrollCache.roomsEnd = scrollCache.roomsTop + roomsList.offsetHeight;
     scrollCache.roomH = firstRoom ? firstRoom.offsetHeight : 0;
-    scrollCache.roomN = firstRoom ? roomsList.children.length : 0;
+    scrollCache.dwell = firstRoom ? parseFloat(getComputedStyle(firstRoom).marginBottom) || 0 : 0;
+    scrollCache.roomP = scrollCache.roomH + scrollCache.dwell; // scroll length from one room's arrival to the next
+    scrollCache.roomN = roomEls.length;
+    scrollCache.covers = roomEls.map(() => -1);
+    // Rest points sit where each room arrives and where it is about to be covered.
+    // html has scroll-padding-top (the header), so each point is placed that much lower.
+    const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    $$(".room-snap", roomsList).forEach((el, k) => {
+      const i = Math.floor(k / 2); // order: room 1 arrives, room 1 rest ends, room 2 arrives, …
+      const atEnd = k % 2 === 1;
+      el.style.top = `${Math.round(i * scrollCache.roomP + (atEnd ? scrollCache.dwell : 0) + pad)}px`;
+    });
     $("#rpTotal").textContent = pad2(scrollCache.roomN);
     scrollCache.rpIdx = -1;
     scrollCache.items.forEach((item) => {
@@ -2058,7 +2072,11 @@
       const y = window.scrollY;
       const vh = c.vh; // measured with the layout, not read per frame
 
-      const solid = y > c.heroH - c.headerH;
+      // Rooms: rel = how far the first room has gone past the top of the screen
+      const rel = y - c.roomsTop;
+      // Over the first photo and over the rooms the header floats on the picture; elsewhere it is paper
+      const overRooms = c.roomN > 0 && rel >= -c.headerH * 0.5 && y + c.headerH * 0.5 < c.roomsEnd;
+      const solid = y > c.heroH - c.headerH && !overRooms;
       const dark = y + c.headerH + 1 >= c.darkTop;
       if (solid !== c.solid || dark !== c.dark) {
         const header = $("#siteHeader");
@@ -2069,9 +2087,22 @@
       }
       // Small "01 — 05" marker at the right while the rooms are on screen
       if (c.roomN && c.roomH) {
-        const rel = y + c.headerH - c.roomsTop;
-        const on = rel > -c.vh * 0.35 && rel < c.roomN * c.roomH - c.roomH * 0.45;
-        const idx = Math.max(0, Math.min(c.roomN - 1, Math.floor(rel / c.roomH + 0.5)));
+        const P = c.roomP;
+        const on = rel > -c.vh * 0.35 && rel < (c.roomN - 1) * P + c.dwell + c.roomH * 0.5;
+        const idx = Math.max(0, Math.min(c.roomN - 1, Math.floor((rel + c.roomH * 0.5) / P)));
+        c.rooms.forEach((room, i) => {
+          // the caption appears once the room has (almost) arrived — the pause is where it is read
+          if (rel >= i * P - c.roomH * 0.12) {
+            const cap = room.querySelector(".room-caption");
+            if (!cap.classList.contains("is-shown")) cap.classList.add("is-shown");
+          }
+          // 0 → 1 while the next room slides over this one
+          const cover = i < c.roomN - 1 ? Math.round(Math.max(0, Math.min(1, (rel - i * P - c.dwell) / c.roomH)) * 100) / 100 : 0;
+          if (cover !== c.covers[i]) {
+            room.style.setProperty("--cover", cover);
+            c.covers[i] = cover;
+          }
+        });
         if (on !== c.rpOn) {
           $("#roomsProgress").classList.toggle("is-on", on);
           c.rpOn = on;
