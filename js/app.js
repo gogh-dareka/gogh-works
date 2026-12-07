@@ -2146,6 +2146,11 @@
       // (once the last room starts to leave, the header turns to paper so its words don't pass under the menu)
       const overRooms = c.roomN > 0 && rel >= -c.headerH * 0.5 && rel < (c.roomN - 1) * c.roomP + c.dwell + c.headerH;
       const solid = y > c.heroH - c.headerH && !overRooms;
+      const overMark = heroMode() !== "rooms" && y < c.heroH * 0.55; // the large logo is still in view
+      if (overMark !== c.overMark) {
+        $("#siteHeader").classList.toggle("is-over-mark", overMark);
+        c.overMark = overMark;
+      }
       const dark = y + c.headerH + 1 >= c.darkTop;
       if (solid !== c.solid || dark !== c.dark) {
         const header = $("#siteHeader");
