@@ -38,6 +38,14 @@
   <script>document.documentElement.classList.add("js");</script>
 </head>
 <body>
+  <!-- Shown only when the first photo takes more than 0.6 s to arrive; gone as soon as it does -->
+  <div class="loader" id="loader" aria-hidden="true">
+    <svg class="loader-mark" viewBox="-30 -30 60 60" width="72" height="72">
+      <path class="lm-arch" pathLength="1" d="M-17 24 V-5 A17 17 0 0 1 17 -5 V24 Z" />
+      <line class="lm-stem" pathLength="1" x1="4" y1="-22" x2="4" y2="24" />
+      <circle class="lm-bowl" pathLength="1" cx="-4.5" cy="15" r="7.6" />
+    </svg>
+  </div>
   <a class="skip-link" href="#rooms" data-i18n="skip">本文へ移動</a>
 
   <!-- Header -->

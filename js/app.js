@@ -6,6 +6,24 @@
 (() => {
   "use strict";
 
+  /* Loader: only if the first photo is slow. It appears after 0.6 s and leaves the moment the
+     photo (or its placeholder) is ready — never later than 6 s, whatever happens. */
+  const loaderEl = document.getElementById("loader");
+  const loaderTimer = setTimeout(() => loaderEl && loaderEl.classList.add("is-on"), 600);
+  const loaderGiveUp = setTimeout(() => heroReady(), 6000);
+  function heroReady() {
+    clearTimeout(loaderTimer);
+    clearTimeout(loaderGiveUp);
+    if (loaderEl) loaderEl.classList.remove("is-on");
+  }
+  /** Call once the hero's first picture is in the page: waits for it to decode (or fail). */
+  function whenHeroPictureReady() {
+    const img = document.querySelector("#heroStage .hero-slide.is-active img");
+    if (!img || (img.complete && img.naturalWidth > 0)) return heroReady();
+    img.addEventListener("load", heroReady, { once: true });
+    img.addEventListener("error", heroReady, { once: true });
+  }
+
   /* ------------------------------------------------------------------------
      Copy for interface text (edit here if you want to change UI wording)
      ------------------------------------------------------------------------ */
@@ -645,6 +663,7 @@
       )
       .join("");
     markLoaded(hero);
+    whenHeroPictureReady();
     startZoom($(".hero-slide", hero));
 
     if (!reduceMotion.matches) {
@@ -677,6 +696,7 @@
         <div class="hero-slide-inner">${visual(still.coverImage, { tone: still.tone, position: still.coverPosition, eager: true })}${video}</div>
       </div>`;
     markLoaded(hero);
+    whenHeroPictureReady();
     const v = heroVideoEl();
     if (v) {
       v.muted = true; // some browsers only autoplay when muted is set as a property too

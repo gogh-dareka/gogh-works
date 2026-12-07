@@ -180,6 +180,33 @@ a { color: inherit; text-decoration: none; }
 .hero-cta .cta-line, .room-cta .cta-line { background: var(--accent); }
 
 /* ==========================================================================
+   Loader — only for slow connections: the mark is drawn line by line
+   ========================================================================== */
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: grid;
+  place-items: center;
+  background: var(--night);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.7s var(--ease-soft), visibility 0s linear 0.7s;
+}
+.loader.is-on { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 0.4s var(--ease-soft), visibility 0s; }
+.loader-mark path, .loader-mark line, .loader-mark circle { fill: none; stroke-width: 1.6; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.lm-arch { stroke: var(--accent); }
+.lm-stem, .lm-bowl { stroke: var(--moon); }
+.loader.is-on .lm-arch { animation: lm-draw 1.4s var(--ease) 0.1s forwards; }
+.loader.is-on .lm-stem { animation: lm-draw 0.9s var(--ease) 0.9s forwards; }
+.loader.is-on .lm-bowl { animation: lm-draw 0.9s var(--ease) 1.3s forwards; }
+@keyframes lm-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .loader-mark path, .loader-mark line, .loader-mark circle { stroke-dashoffset: 0; animation: none !important; }
+}
+
+/* ==========================================================================
    Header
    ========================================================================== */
 .site-header {
