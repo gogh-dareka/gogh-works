@@ -38,6 +38,8 @@
       viewDetails: "詳細を見る",
       pause: "スライドを一時停止",
       play: "スライドを再生",
+      pauseVideo: "動画を一時停止",
+      playVideo: "動画を再生",
       prevSlide: "前のスライド",
       nextSlide: "次のスライド",
       enlarge: "拡大",
@@ -97,6 +99,8 @@
       viewDetails: "View details",
       pause: "Pause slideshow",
       play: "Play slideshow",
+      pauseVideo: "Pause video",
+      playVideo: "Play video",
       prevSlide: "Previous slide",
       nextSlide: "Next slide",
       enlarge: "Enlarge",
@@ -603,13 +607,26 @@
   }
 
   /* ------------------------------------------------------------------------
-     Hero slideshow
+     Hero — the first screen. site.json "heroMode" chooses what it shows:
+       "image"  one still photo (heroImage), no words but the logo          — default
+       "video"  a short silent loop (heroVideo) over that photo; the photo stays for
+                reduced motion, for slow connections and until the video can play
+       "rooms"  the slideshow of rooms with captions (the earlier design)
+     Without heroImage, the main photo of the first room marked for the top is used.
      ------------------------------------------------------------------------ */
   const heroEl = () => $("#hero");
+  const HERO_MODES = ["image", "video", "rooms"];
+  const heroMode = () => (HERO_MODES.includes(str(state.site.heroMode)) ? str(state.site.heroMode) : "image");
+  const heroVideoEl = () => $(".hero-video", heroEl());
 
   function renderHero() {
     const hero = heroEl();
+    const mode = heroMode();
+    hero.dataset.mode = mode;
+    hero.classList.remove("has-video");
+    $("#heroCaption").hidden = mode !== "rooms";
     const featured = state.rooms.filter((r) => r.showInHero);
+    if (mode !== "rooms") return renderHeroStill(mode, featured[0] || state.rooms[0]);
     state.hero.slides = featured.length ? featured : state.rooms.slice(0, 3);
     state.hero.index = 0;
     hero.dataset.count = String(state.hero.slides.length);
@@ -633,6 +650,46 @@
       setTimeout(() => hero.classList.remove("is-intro"), 2000);
     }
     state.hero.userPaused = reduceMotion.matches;
+    updateHeroText(false);
+    resetProgress();
+    updatePauseState();
+  }
+
+  /** One still photo (and, in "video" mode, a silent loop that fades in over it once it can play). */
+  function renderHeroStill(mode, room) {
+    const hero = heroEl();
+    const site = state.site;
+    const still = str(site.heroImage)
+      ? { coverImage: site.heroImage, coverPosition: str(site.heroPosition) || "center", tone: "night" }
+      : room || { coverImage: "", tone: "night" };
+    state.hero.slides = [];
+    state.hero.index = 0;
+    hero.dataset.count = "0";
+    hero.style.setProperty("--zoom-ms", `${ZOOM_MS * 2}ms`);
+    const videoUrl = mode === "video" && !reduceMotion.matches ? assetUrl(site.heroVideo) : "";
+    const pos = POSITIONS[still.coverPosition] || POSITIONS.center;
+    const video = videoUrl
+      ? `<video class="hero-video" muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1" style="object-position:${pos}" src="${esc(videoUrl)}"></video>`
+      : "";
+    $("#heroStage").innerHTML = `<div class="hero-slide is-active" aria-hidden="true">
+        <div class="hero-slide-inner">${visual(still.coverImage, { tone: still.tone, position: still.coverPosition, eager: true })}${video}</div>
+      </div>`;
+    markLoaded(hero);
+    const v = heroVideoEl();
+    if (v) {
+      v.muted = true; // some browsers only autoplay when muted is set as a property too
+      hero.classList.add("has-video");
+      v.addEventListener("playing", () => v.classList.add("is-ready"), { once: true });
+      // a missing or unplayable file: the photo simply stays
+      v.addEventListener("error", () => { hero.classList.remove("has-video"); v.remove(); }, { once: true });
+    } else {
+      startZoom($(".hero-slide", hero)); // the still settles very slowly, once
+    }
+    if (!reduceMotion.matches) {
+      hero.classList.add("is-intro");
+      setTimeout(() => hero.classList.remove("is-intro"), 2000);
+    }
+    state.hero.userPaused = false;
     updateHeroText(false);
     resetProgress();
     updatePauseState();
@@ -836,6 +893,14 @@
     const paused =
       state.hero.userPaused || !state.hero.visible || document.hidden || $("#roomDialog").open || $("#outfitDialog").open || $("#menu").open;
     heroEl().classList.toggle("is-paused", paused);
+    const v = heroVideoEl();
+    if (v) {
+      if (paused) v.pause();
+      else {
+        const p = v.play();
+        if (p && p.catch) p.catch(() => {}); // autoplay refused: the photo stays
+      }
+    }
     updatePauseButton();
     runProgress();
   }
@@ -843,8 +908,10 @@
   function updatePauseButton() {
     const btn = $("#heroPause");
     if (!btn) return;
+    const t = L();
+    const video = heroMode() === "video";
     btn.setAttribute("aria-pressed", String(state.hero.userPaused));
-    $(".visually-hidden", btn).textContent = state.hero.userPaused ? L().play : L().pause;
+    $(".visually-hidden", btn).textContent = state.hero.userPaused ? (video ? t.playVideo : t.play) : video ? t.pauseVideo : t.pause;
   }
 
   function bindHero() {

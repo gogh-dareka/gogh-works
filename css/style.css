@@ -509,6 +509,19 @@ a { color: inherit; text-decoration: none; }
 
 .hero[data-count="1"] .hero-controls,
 .hero[data-count="0"] .hero-controls { visibility: hidden; }
+/* One photo or a video: no caption, counter or arrows — only the pause button for a video */
+.hero:not([data-mode="rooms"]) :is(.hero-counter, .hero-progress, #heroPrev, #heroNext) { display: none; }
+.hero.has-video .hero-controls { visibility: visible; }
+.hero-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 1.4s var(--ease-soft);
+}
+.hero-video.is-ready { opacity: 1; }
 
 /* Scroll cue: a single thin line, desktop only */
 .scroll-cue {
