@@ -287,6 +287,7 @@ a { color: inherit; text-decoration: none; }
 }
 .menu::backdrop { background: transparent; }
 .menu[open] { animation: fade-in 0.35s var(--ease-soft); }
+.menu[open].is-closing { animation: fade-out 0.32s var(--ease-soft) forwards; }
 .menu-inner {
   min-height: 100%;
   display: flex;
@@ -1626,6 +1627,7 @@ dialog { color: inherit; }
 .noscript { padding: 120px 24px; text-align: center; }
 
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
 /* ==========================================================================
@@ -1725,7 +1727,11 @@ html.no-anchor, html.no-anchor body { overflow-anchor: none; }
   /* Phones: the photo's corners follow the curve of the screen's own corners (about 47–62pt on
      recent iPhones, minus the paper margin), so the screen never cuts into the picture. Browsers
      cannot read the exact shape, so this is set close to the iPhone curve. */
-  :root { --frame: 12px; --corner: clamp(30px, 11vw, 46px); }
+  /* --device-corner is set for iPhones by app.js (their screen's own curve minus the margin);
+     other phones get a curve close to it. Words keep further in from the rounded edges. */
+  :root { --frame: 12px; --corner: var(--device-corner, clamp(30px, 11vw, 46px)); --gutter: 30px; }
+  .site-header { padding-top: calc(env(safe-area-inset-top) + 10px); }
+  .menu-head { margin-top: 10px; }
   .brand-sub { display: none; }
   .outfits { --fig-h: 280px; }
   .rooms-progress { display: none; }

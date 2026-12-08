@@ -16,6 +16,28 @@
     clearTimeout(loaderGiveUp);
     if (loaderEl) loaderEl.classList.remove("is-on");
   }
+  /* Photo corners on iPhones: browsers can't read the screen's corner shape, but each iPhone size
+     has a known one (in points, as listed for the models of that size). The photo, set in by the
+     12px paper margin, gets the same curve minus that margin, so the two curves run parallel.
+     Other phones keep the CSS default. */
+  (function deviceCorner() {
+    if (!/iPhone/.test(navigator.userAgent)) return;
+    const w = Math.min(screen.width, screen.height);
+    const h = Math.max(screen.width, screen.height);
+    const R = {
+      "375x812": 41, // X, XS, 11 Pro (39) / 12 mini, 13 mini (44)
+      "414x896": 40, // XR, 11 (41.5) / XS Max, 11 Pro Max (39)
+      "390x844": 47.33, // 12, 12 Pro, 13, 13 Pro, 14
+      "428x926": 53.33, // 12 Pro Max, 13 Pro Max, 14 Plus
+      "393x852": 55, // 14 Pro, 15, 15 Pro, 16
+      "430x932": 55, // 14 Pro Max, 15 Plus, 15 Pro Max, 16 Plus
+      "402x874": 62, // 16 Pro and later of this size
+      "440x956": 62, // 16 Pro Max and later of this size
+      "420x912": 62, // Air
+    }[`${w}x${h}`];
+    if (R) document.documentElement.style.setProperty("--device-corner", `${Math.round(R - 12)}px`);
+  })();
+
   /** Call once the hero's first picture is in the page: waits for it to decode (or fail). */
   function whenHeroPictureReady() {
     const img = document.querySelector("#heroStage .hero-slide.is-active img");
@@ -2090,16 +2112,32 @@
   function bindMenu() {
     const menu = $("#menu");
     $("#menuOpen").addEventListener("click", () => {
+      if (menu.open) return;
       menu.showModal();
       lockScroll(true);
       updatePauseState();
     });
+    // Closing fades out the same way opening fades in (the page is unlocked at once, so a menu
+    // link can already start scrolling underneath)
+    let closing = 0;
     const close = () => {
-      if (!menu.open) return;
-      menu.close();
-      lockScroll(false);
-      updatePauseState();
+      if (!menu.open || menu.classList.contains("is-closing")) return;
+      lockScroll($("#roomDialog").open || $("#outfitDialog").open);
+      if (reduceMotion.matches) {
+        menu.close();
+        return;
+      }
+      menu.classList.add("is-closing");
+      clearTimeout(closing);
+      closing = setTimeout(() => {
+        menu.classList.remove("is-closing");
+        menu.close();
+      }, 320);
     };
+    menu.addEventListener("cancel", (e) => {
+      e.preventDefault(); // Esc: fade out too
+      close();
+    });
     menu.addEventListener("close", () => {
       lockScroll($("#roomDialog").open || $("#outfitDialog").open);
       updatePauseState();
