@@ -2371,7 +2371,6 @@
           // 0 → 1 while the next room slides over this one
           const cover = i < c.roomN - 1 ? Math.round(Math.max(0, Math.min(1, (rel - i * P - c.dwell) / c.roomH)) * 100) / 100 : 0;
           if (cover !== c.covers[i]) {
-            room.classList.toggle("is-covered", cover >= 1);
             room.style.setProperty("--cover", cover);
             c.covers[i] = cover;
           }
