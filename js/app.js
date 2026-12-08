@@ -99,7 +99,12 @@
       root.style.setProperty(name, `path("${squirclePath(frame, frame, w - frame * 2, h - frame * 2, r)}")`);
     };
     set("--squircle-hero", document.getElementById("hero"));
-    set("--squircle-room", document.querySelector("#roomsList .room"));
+    const room = document.querySelector("#roomsList .room");
+    if (room && room.offsetWidth && room.offsetHeight) {
+      const w = room.offsetWidth, h = room.offsetHeight;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><path fill="#000" d="${squirclePath(frame, frame, w - frame * 2, h - frame * 2, r)}"/></svg>`;
+      root.style.setProperty("--squircle-room-mask", `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+    }
   }
 
   /** Call once the hero's first picture is in the page: waits for it to decode (or fail). */
@@ -2248,6 +2253,7 @@
     scrollCache.roomP = scrollCache.roomH + scrollCache.dwell; // scroll length from one room's arrival to the next
     scrollCache.roomN = roomEls.length;
     scrollCache.covers = roomEls.map(() => -1);
+    scrollCache.dys = roomEls.map(() => -1);
     // Rest points sit where each room arrives and where it is about to be covered.
     // html has scroll-padding-top (the header), so each point is placed that much lower.
     const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
@@ -2359,6 +2365,15 @@
           if (rel >= i * P - c.roomH * 0.12) {
             const cap = room.querySelector(".room-caption");
             if (!cap.classList.contains("is-shown")) cap.classList.add("is-shown");
+          }
+          // phones: from the second room on, keep the rounded window where the card rests while the
+          // room rises into it (--dy = how far the room still is below its resting place)
+          if (i > 0) {
+            const dy = Math.round(Math.max(0, Math.min(c.roomH, i * P - rel)));
+            if (dy !== c.dys[i]) {
+              room.style.setProperty("--dy", dy);
+              c.dys[i] = dy;
+            }
           }
           // 0 → 1 while the next room slides over this one
           const cover = i < c.roomN - 1 ? Math.round(Math.max(0, Math.min(1, (rel - i * P - c.dwell) / c.roomH)) * 100) / 100 : 0;

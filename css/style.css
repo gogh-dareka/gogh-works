@@ -234,6 +234,7 @@ a { color: inherit; text-decoration: none; }
   line-height: 1;
 }
 .brand-sub { font-size: 12px; letter-spacing: 0.08em; opacity: 0.66; }
+.brand-mark { display: none; align-self: center; }
 
 .site-nav { display: flex; align-items: center; gap: 34px; }
 .nav-link {
@@ -1733,7 +1734,18 @@ html.no-anchor, html.no-anchor body { overflow-anchor: none; }
   /* With JavaScript the photo is clipped to a continuous ("squircle") corner instead of a circular
      one (see applySquircles in app.js); the CSS rounded frame above stays as the fallback */
   .has-squircle .hero { clip-path: var(--squircle-hero); }
-  .has-squircle .room-link { clip-path: var(--squircle-room); }
+  /* Rooms are masked (not clipped) so that, from the second room on, the mask can stay where the
+     card is on screen while the room rises: the next photo comes up inside the same rounded window */
+  .has-squircle .room-link {
+    -webkit-mask-image: var(--squircle-room-mask);
+    mask-image: var(--squircle-room-mask);
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: 0 calc(var(--dy, 0) * -1px);
+    mask-position: 0 calc(var(--dy, 0) * -1px);
+  }
   .has-squircle .hero::after, .has-squircle .room::after { display: none; }
   /* Rooms are cards: the next one slides over the last with its own rounded shape, the photo
      underneath showing round its corners (the room itself has no paper of its own) */
@@ -1744,6 +1756,10 @@ html.no-anchor, html.no-anchor body { overflow-anchor: none; }
      picture or near its rounded corners); photos start under it as cards */
   .site-header, .site-header.is-solid { background: var(--paper); color: var(--ink); }
   .site-header.is-dark { background: var(--night); color: var(--moon); }
+  /* over the first photo the header shows the window mark instead of a second "dareka" */
+  .site-header.is-over-mark .brand { opacity: 1; pointer-events: auto; }
+  .site-header.is-over-mark .brand-name { display: none; }
+  .site-header.is-over-mark .brand-mark { display: block; animation: fade-in 0.6s var(--ease-soft); }
   .hero {
     margin-top: calc(var(--header-h) + env(safe-area-inset-top));
     height: calc(100vh - var(--header-h) - env(safe-area-inset-top));
