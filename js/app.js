@@ -95,9 +95,11 @@
     // Paper frames with a rounded hole, laid over the first photo and over the rooms. They are
     // still pictures made once per screen size (clipping the photo itself made Safari drop the
     // picture for a moment while its toolbars moved); the browser simply scrolls them.
-    const windowMask = (el) => {
+    // holeH: the height of the part that shows a photo (rooms: less than the frame itself, which
+    // also covers the strip Safari's shrinking toolbar can uncover)
+    const windowMask = (el, holeH = el.offsetHeight) => {
       const w = el.offsetWidth, h = el.offsetHeight;
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><path fill="#000" fill-rule="evenodd" d="M0 0H${w}V${h}H0Z ${squirclePath(frame, frame, w - frame * 2, h - frame * 2, r)}"/></svg>`;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><path fill="#000" fill-rule="evenodd" d="M0 0H${w}V${h}H0Z ${squirclePath(frame, frame, w - frame * 2, holeH - frame * 2, r)}"/></svg>`;
       return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
     };
     const hero = document.getElementById("hero");
@@ -105,7 +107,10 @@
     // The rooms' window: paper everywhere except a rounded hole where the photo shows. It is a
     // still picture made once per screen size; the browser moves it while scrolling, no script runs
     const room = document.querySelector("#roomsList .room");
-    if (room && room.offsetWidth && room.offsetHeight) root.style.setProperty("--squircle-window", windowMask(room));
+    if (room && room.offsetWidth && room.offsetHeight) {
+      const link = room.querySelector(".room-link");
+      root.style.setProperty("--squircle-window", windowMask(room, link ? link.offsetHeight : room.offsetHeight));
+    }
   }
 
   /** Call once the hero's first picture is in the page: waits for it to decode (or fail). */

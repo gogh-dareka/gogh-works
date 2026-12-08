@@ -1763,7 +1763,7 @@ html.no-anchor, html.no-anchor body { overflow-anchor: none; }
     position: sticky;
     top: calc(var(--header-h) + env(safe-area-inset-top));
     height: calc(100vh - var(--header-h) - env(safe-area-inset-top));
-    height: calc(100svh - var(--header-h) - env(safe-area-inset-top));
+    height: calc(100lvh - var(--header-h) - env(safe-area-inset-top));
     min-height: 420px;
     background: var(--paper) var(--grain);
     -webkit-mask-image: var(--squircle-window);
@@ -1807,12 +1807,17 @@ html.no-anchor, html.no-anchor body { overflow-anchor: none; }
     background: var(--paper);
   }
   .hero .hero-stage { background: var(--night); }
+  /* Safari's toolbars shrink while scrolling, so the screen grows by their height (100lvh vs
+     100svh). Each room is as tall as the larger screen; its photo (the link) fills only the part
+     that is always on screen, and the paper frame covers the rest. Otherwise the next room could
+     show in the strip under the window once the toolbar shrank. */
   .room {
     top: calc(var(--header-h) + env(safe-area-inset-top));
     height: calc(100vh - var(--header-h) - env(safe-area-inset-top));
-    height: calc(100svh - var(--header-h) - env(safe-area-inset-top));
+    height: calc(100lvh - var(--header-h) - env(safe-area-inset-top));
     min-height: 420px;
   }
+  .room-link { bottom: calc(100lvh - 100svh); }
   .brand-sub { display: none; }
   .outfits { --fig-h: 280px; }
   .rooms-progress { display: none; }
