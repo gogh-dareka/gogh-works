@@ -2173,7 +2173,18 @@
       // (once the last room starts to leave, the header turns to paper so its words don't pass under the menu)
       const overRooms = c.roomN > 0 && rel >= -c.headerH * 0.5 && rel < (c.roomN - 1) * c.roomP + c.dwell + c.headerH;
       const solid = y > c.heroH - c.headerH && !overRooms;
-      const overMark = heroMode() !== "rooms" && y < c.heroH * 0.55; // the large logo is still in view
+      // The large logo and the contents list fade out over the first ~45% of the photo's scroll,
+      // before they reach the header; only then do the header's own logo and menu come back.
+      if (heroMode() !== "rooms") {
+        const out = Math.round(Math.min(1, Math.max(0, y / (c.heroH * 0.45))) * 100) / 100;
+        if (out !== c.heroOut) {
+          const hero = heroEl();
+          hero.style.setProperty("--hero-out", out);
+          hero.classList.toggle("is-marked-out", out >= 0.98);
+          c.heroOut = out;
+        }
+      }
+      const overMark = heroMode() !== "rooms" && y < c.heroH * 0.5;
       if (overMark !== c.overMark) {
         $("#siteHeader").classList.toggle("is-over-mark", overMark);
         c.overMark = overMark;
