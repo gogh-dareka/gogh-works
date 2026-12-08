@@ -291,12 +291,19 @@
   const toBool = (v, fallback) => (v === undefined || v === null || v === "" ? fallback : v === true || v === "true");
 
   /** Image (or quiet placeholder if empty). Broken images are swapped for the placeholder automatically. */
-  function visual(src, { alt = "", tone = "mist", position = "center", eager = false } = {}) {
+  /** Phones held upright get the portrait photo, when there is one (rooms and the first photo). */
+  const MOBILE_MEDIA = "(max-width: 600px) and (orientation: portrait)";
+
+  function visual(src, { alt = "", tone = "mist", position = "center", eager = false, mobile = "" } = {}) {
     const safeTone = TONES.includes(tone) ? tone : "mist";
     const url = assetUrl(src);
-    if (!url) return `<span class="ph ph--${safeTone}" aria-hidden="true"></span>`;
+    const mobileUrl = assetUrl(mobile);
+    if (!url && !mobileUrl) return `<span class="ph ph--${safeTone}" aria-hidden="true"></span>`;
     const pos = POSITIONS[position] || POSITIONS.center;
-    return `<img src="${esc(url)}" alt="${esc(alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" data-fade data-tone="${safeTone}" style="object-position:${pos}" />`;
+    const img = `<img src="${esc(url || mobileUrl)}" alt="${esc(alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" data-fade data-tone="${safeTone}" style="object-position:${pos}" />`;
+    if (!mobileUrl || !url) return img;
+    // the portrait photo is made for the phone, so it is shown from its centre
+    return `<picture class="visual-picture"><source media="${MOBILE_MEDIA}" srcset="${esc(mobileUrl)}" />${img}</picture>`;
   }
 
   function markLoaded(root = document) {
@@ -369,6 +376,7 @@
           descriptionJp: str(r.descriptionJp),
           descriptionEn: str(r.descriptionEn),
           coverImage: str(r.coverImage),
+          coverImageMobile: str(r.coverImageMobile),
           coverPosition: str(r.coverPosition) || "center",
           gallery: toList(r.gallery),
           roomId: str(r.roomId),
@@ -658,7 +666,7 @@
       .map(
         (room, i) =>
           `<div class="hero-slide${i === 0 ? " is-active" : ""}" aria-hidden="${i === 0 ? "false" : "true"}">
-            <div class="hero-slide-inner">${visual(room.coverImage, { tone: room.tone, position: room.coverPosition, eager: i === 0 })}</div>
+            <div class="hero-slide-inner">${visual(room.coverImage, { tone: room.tone, position: room.coverPosition, eager: i === 0, mobile: room.coverImageMobile })}</div>
           </div>`
       )
       .join("");
@@ -681,7 +689,7 @@
     const hero = heroEl();
     const site = state.site;
     const still = str(site.heroImage)
-      ? { coverImage: site.heroImage, coverPosition: str(site.heroPosition) || "center", tone: "night" }
+      ? { coverImage: site.heroImage, coverImageMobile: str(site.heroImageMobile), coverPosition: str(site.heroPosition) || "center", tone: "night" }
       : room || { coverImage: "", tone: "night" };
     state.hero.slides = [];
     state.hero.index = 0;
@@ -693,7 +701,7 @@
       ? `<video class="hero-video" muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1" style="object-position:${pos}" src="${esc(videoUrl)}"></video>`
       : "";
     $("#heroStage").innerHTML = `<div class="hero-slide is-active" aria-hidden="true">
-        <div class="hero-slide-inner">${visual(still.coverImage, { tone: still.tone, position: still.coverPosition, eager: true })}${video}</div>
+        <div class="hero-slide-inner">${visual(still.coverImage, { tone: still.tone, position: still.coverPosition, eager: true, mobile: still.coverImageMobile })}${video}</div>
       </div>`;
     markLoaded(hero);
     whenHeroPictureReady();
@@ -993,7 +1001,7 @@
         <article class="room${seen}" data-id="${esc(room.id)}">
           <a class="room-link" href="#room-${esc(room.id)}" data-room="${esc(room.id)}">
             <div class="room-figure"><div class="room-parallax"><div class="room-scale">
-              ${visual(room.coverImage, { alt: title, tone: room.tone, position: room.coverPosition })}
+              ${visual(room.coverImage, { alt: title, tone: room.tone, position: room.coverPosition, mobile: room.coverImageMobile })}
             </div></div></div>
             <span class="room-dim" aria-hidden="true"></span>
             <div class="room-caption-wrap"><div class="room-caption">

@@ -831,6 +831,10 @@ html.is-jumping { scroll-snap-type: none; }
 .room-parallax.is-live { will-change: transform; }
 .room-scale { position: absolute; inset: 0; transform-origin: 50% 55%; }
 .room-scale img, .room-scale .ph { width: 100%; height: 100%; object-fit: cover; }
+.visual-picture { display: contents; }
+@media (max-width: 600px) and (orientation: portrait) {
+  .visual-picture img { object-position: 50% 50% !important; }
+}
 
 /* Scrim: only where the words sit (bottom right), so the photo stays clear */
 .room-figure::before {
@@ -1718,6 +1722,10 @@ html.no-anchor, html.no-anchor body { overflow-anchor: none; }
 
 @media (max-width: 600px) {
   .hero-index { display: none !important; }
+  /* Phones: the photo's corners follow the curve of the screen's own corners (about 47–62pt on
+     recent iPhones, minus the paper margin), so the screen never cuts into the picture. Browsers
+     cannot read the exact shape, so this is set close to the iPhone curve. */
+  :root { --frame: 12px; --corner: clamp(30px, 11vw, 46px); }
   .brand-sub { display: none; }
   .outfits { --fig-h: 280px; }
   .rooms-progress { display: none; }
