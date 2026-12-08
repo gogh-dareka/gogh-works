@@ -1756,10 +1756,27 @@ html.no-anchor, html.no-anchor body { overflow-anchor: none; }
      picture or near its rounded corners); photos start under it as cards */
   .site-header, .site-header.is-solid { background: var(--paper); color: var(--ink); }
   .site-header.is-dark { background: var(--night); color: var(--moon); }
-  /* over the first photo the header shows the window mark instead of a second "dareka" */
+  /* over the first photo the header shows the window mark instead of a second "dareka";
+     the two cross-fade in the same place as the photo scrolls away */
+  .brand { position: relative; }
+  .brand-mark {
+    display: block;
+    position: absolute;
+    left: -2px;
+    top: 50%;
+    transform: translateY(-50%);
+    opacity: 0;
+    transition: opacity 0.7s var(--ease-soft);
+  }
+  .brand-name { transition: opacity 0.7s var(--ease-soft); }
   .site-header.is-over-mark .brand { opacity: 1; pointer-events: auto; }
-  .site-header.is-over-mark .brand-name { display: none; }
-  .site-header.is-over-mark .brand-mark { display: block; animation: fade-in 0.6s var(--ease-soft); }
+  .site-header.is-over-mark .brand-name { opacity: 0; }
+  .site-header.is-over-mark .brand-mark { opacity: 1; }
+
+  /* The photo is simply there when a room rises into the window: no fade or zoom on arrival
+     (with a quick thumb flick those read as flashing and shaking) */
+  .js .room .room-figure { opacity: 1; transition: none; }
+  .js .room .room-scale { transform: none; transition: none; }
   .hero {
     margin-top: calc(var(--header-h) + env(safe-area-inset-top));
     height: calc(100vh - var(--header-h) - env(safe-area-inset-top));
