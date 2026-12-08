@@ -2237,8 +2237,12 @@
     const roomEls = $$(".room", roomsList);
     const firstRoom = roomEls[0];
     scrollCache.rooms = roomEls;
-    scrollCache.roomsTop = roomsList.getBoundingClientRect().top + y;
-    scrollCache.roomsEnd = scrollCache.roomsTop + roomsList.offsetHeight;
+    const listTop = roomsList.getBoundingClientRect().top + y;
+    // Rooms stick at their CSS "top" (0 on wide screens, under the header on phones); roomsTop is
+    // the scroll position where the first room has arrived there
+    const stickyTop = firstRoom ? parseFloat(getComputedStyle(firstRoom).top) || 0 : 0;
+    scrollCache.roomsTop = listTop - stickyTop;
+    scrollCache.roomsEnd = listTop + roomsList.offsetHeight;
     scrollCache.roomH = firstRoom ? firstRoom.offsetHeight : 0;
     scrollCache.dwell = firstRoom ? parseFloat(getComputedStyle(firstRoom).marginBottom) || 0 : 0;
     scrollCache.roomP = scrollCache.roomH + scrollCache.dwell; // scroll length from one room's arrival to the next
@@ -2250,7 +2254,7 @@
     $$(".room-snap", roomsList).forEach((el, k) => {
       const i = Math.floor(k / 2); // order: room 1 arrives, room 1 rest ends, room 2 arrives, …
       const atEnd = k % 2 === 1;
-      el.style.top = `${Math.round(i * scrollCache.roomP + (atEnd ? scrollCache.dwell : 0) + pad)}px`;
+      el.style.top = `${Math.round(i * scrollCache.roomP + (atEnd ? scrollCache.dwell : 0) + pad - stickyTop)}px`;
     });
     $("#rpTotal").textContent = pad2(scrollCache.roomN);
     scrollCache.rpIdx = -1;
@@ -2359,6 +2363,7 @@
           // 0 → 1 while the next room slides over this one
           const cover = i < c.roomN - 1 ? Math.round(Math.max(0, Math.min(1, (rel - i * P - c.dwell) / c.roomH)) * 100) / 100 : 0;
           if (cover !== c.covers[i]) {
+            room.classList.toggle("is-covered", cover >= 1);
             room.style.setProperty("--cover", cover);
             c.covers[i] = cover;
           }

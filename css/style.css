@@ -1735,8 +1735,29 @@ html.no-anchor, html.no-anchor body { overflow-anchor: none; }
   .has-squircle .hero { clip-path: var(--squircle-hero); }
   .has-squircle .room-link { clip-path: var(--squircle-room); }
   .has-squircle .hero::after, .has-squircle .room::after { display: none; }
-  .site-header { padding-top: calc(env(safe-area-inset-top) + 10px); }
-  .menu-head { margin-top: 10px; }
+  /* Rooms are cards: the next one slides over the last with its own rounded shape, the photo
+     underneath showing round its corners (the room itself has no paper of its own) */
+  .has-squircle .room { background: transparent; }
+  .room.is-covered .room-link { visibility: hidden; }
+
+  /* Phones: the header stays on paper above the photos (logo, language and menu never sit on a
+     picture or near its rounded corners); photos start under it as cards */
+  .site-header, .site-header.is-solid { background: var(--paper); color: var(--ink); }
+  .site-header.is-dark { background: var(--night); color: var(--moon); }
+  .hero {
+    margin-top: calc(var(--header-h) + env(safe-area-inset-top));
+    height: calc(100vh - var(--header-h) - env(safe-area-inset-top));
+    height: calc(100svh - var(--header-h) - env(safe-area-inset-top));
+    min-height: 460px;
+    background: var(--paper);
+  }
+  .hero .hero-stage { background: var(--night); }
+  .room {
+    top: calc(var(--header-h) + env(safe-area-inset-top));
+    height: calc(100vh - var(--header-h) - env(safe-area-inset-top));
+    height: calc(100svh - var(--header-h) - env(safe-area-inset-top));
+    min-height: 420px;
+  }
   .brand-sub { display: none; }
   .outfits { --fig-h: 280px; }
   .rooms-progress { display: none; }
