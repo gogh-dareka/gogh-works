@@ -38,20 +38,20 @@
       menuOpen: "メニューを開く",
       close: "閉じる",
       roomsTitle: "ルーム",
-      roomsNote: "公開順。写真を選ぶと詳細とIDを表示します。",
+      roomsNote: "写真を選ぶと、詳細とIDを表示します（公開順）",
       outfitsTitle: "コーデ",
-      outfitsNote: "アバターの衣装。配布コードを gogh で入力すると受け取れます。",
+      outfitsNote: "配布コードを gogh で入力すると、アバターの衣装を受け取れます",
       outfitItems: "お品書き",
-      outfitHowto: "配布コードを gogh で入力すると受け取れます。",
+      outfitHowto: "配布コードを gogh で入力すると受け取れます",
       viewLabels: ["正面", "横", "背面"],
       viewN: (n) => `写真${n}`,
       itemsShared: (n, total) => (n ? (n === total ? `${n}点 配布中` : `${n}点 配布中（全${total}点）`) : "配布準備中"),
       notShared: "着用のみ（配布なし）",
       codeSoon: "コード準備中",
-      noOutfits: "まだコーデがありません。",
+      noOutfits: "まだコーデがありません",
       ariaViews: "写真の向き",
       projectsTitle: "ツール・企画",
-      projectsNote: "Obsidianプラグイン、プレイリスト、テンプレート。",
+      projectsNote: "Obsidianプラグイン、プレイリスト、テンプレート",
       profileTitle: "プロフィール",
       backToTop: "ページ上部へ",
       viewDetails: "詳細を見る",
@@ -78,8 +78,8 @@
       copyFailed: "コピーできませんでした。IDを選択状態にしたので、長押し（PCは Ctrl / ⌘ + C）でコピーしてください。",
       backToDetails: "詳細に戻る",
       open: "開く",
-      noRooms: "まだルームがありません。",
-      noProjects: "まだ項目がありません。",
+      noRooms: "まだルームがありません",
+      noProjects: "まだ項目がありません",
       loadError: "データを読み込めませんでした。ローカルで確認する場合は README の「手元で確認する」の手順でサーバーを起動してください。",
       untitled: "名称未設定",
       ariaMain: "メインメニュー",
@@ -100,20 +100,20 @@
       menuOpen: "Open menu",
       close: "Close",
       roomsTitle: "Rooms",
-      roomsNote: "In order of release. Select a room for details and IDs.",
+      roomsNote: "Select a room for details and IDs (in order of release)",
       outfitsTitle: "Outfits",
-      outfitsNote: "Avatar outfits. Enter a share code in gogh to get one.",
+      outfitsNote: "Enter a share code in gogh to get an outfit for your avatar",
       outfitItems: "Items",
-      outfitHowto: "Enter a share code in gogh to get the item.",
+      outfitHowto: "Enter a share code in gogh to get the item",
       viewLabels: ["Front", "Side", "Back"],
       viewN: (n) => `Photo ${n}`,
       itemsShared: (n, total) => (n ? (n === total ? `${n} item${n > 1 ? "s" : ""} shared` : `${n} of ${total} items shared`) : "Coming soon"),
       notShared: "Worn only (not shared)",
       codeSoon: "Code coming soon",
-      noOutfits: "No outfits yet.",
+      noOutfits: "No outfits yet",
       ariaViews: "Photo angle",
       projectsTitle: "Tools & Projects",
-      projectsNote: "Obsidian plugin, playlists and templates.",
+      projectsNote: "Obsidian plugin, playlists and templates",
       profileTitle: "Profile",
       backToTop: "Back to top",
       viewDetails: "View details",
@@ -140,8 +140,8 @@
       copyFailed: "Couldn't copy automatically. The ID is now selected — press and hold (or Ctrl / ⌘ + C) to copy it.",
       backToDetails: "Back to details",
       open: "Open",
-      noRooms: "No rooms yet.",
-      noProjects: "Nothing here yet.",
+      noRooms: "No rooms yet",
+      noProjects: "Nothing here yet",
       loadError: "Couldn't load the data files. To preview locally, start a server as described in README.",
       untitled: "Untitled",
       ariaMain: "Main menu",
@@ -1107,7 +1107,12 @@
     const vh = window.innerHeight;
     const from = window.scrollY;
     const maxY = document.documentElement.scrollHeight - vh;
-    const to = Math.min(maxY, Math.max(0, Math.round(target.getBoundingClientRect().top + from - (target.id === "top" ? 0 : headerH))));
+    // A section lands with its heading just under the header (not the empty space above it),
+    // so more of what follows is on screen
+    const head = target.classList.contains("section") ? $(".section-head", target) : null;
+    const gap = head ? Math.round(Math.min(56, Math.max(28, vh * 0.05))) : 0;
+    const anchor = head || target;
+    const to = Math.min(maxY, Math.max(0, Math.round(anchor.getBoundingClientRect().top + from - (target.id === "top" ? 0 : headerH + gap))));
     const distance = to - from;
 
     if (reduceMotion.matches || Math.abs(distance) < 2) {
