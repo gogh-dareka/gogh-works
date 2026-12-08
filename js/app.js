@@ -1092,7 +1092,7 @@
         const title = roomTitle(room);
         const seen = state.revealed.has(room.id) ? " is-in is-settled" : "";
         return `
-        <article class="room${seen}" data-id="${esc(room.id)}">
+        <article class="room${seen}${str(room.date) ? "" : " is-upcoming"}" data-id="${esc(room.id)}">
           <a class="room-link" href="#room-${esc(room.id)}" data-room="${esc(room.id)}">
             <div class="room-figure"><div class="room-parallax"><div class="room-scale">
               ${visual(room.coverImage, { alt: title, tone: room.tone, position: room.coverPosition, mobile: room.coverImageMobile })}
