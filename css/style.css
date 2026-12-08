@@ -802,6 +802,7 @@ html { scroll-snap-type: y proximity; }
 html.is-jumping { scroll-snap-type: none; }
 /* Touch screens: JavaScript settles half-way stops instead (smoother with thumb flicks) */
 @media (pointer: coarse) { html { scroll-snap-type: none; } }
+.rooms-window-track { display: none; }
 .room-snap { position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; scroll-snap-align: start; }
 /* The room being covered by the next one dims a little, like a page turned under a lamp */
 .room-dim {
@@ -1734,17 +1735,24 @@ html.no-anchor, html.no-anchor body { overflow-anchor: none; }
   /* With JavaScript the photo is clipped to a continuous ("squircle") corner instead of a circular
      one (see applySquircles in app.js); the CSS rounded frame above stays as the fallback */
   .has-squircle .hero { clip-path: var(--squircle-hero); }
-  /* Rooms are masked (not clipped) so that, from the second room on, the mask can stay where the
-     card is on screen while the room rises: the next photo comes up inside the same rounded window */
-  .has-squircle .room-link {
-    -webkit-mask-image: var(--squircle-room-mask);
-    mask-image: var(--squircle-room-mask);
+  /* Rooms: a paper frame with a rounded window sits over them, stuck where the cards rest. Each
+     room scrolls in normally underneath (plain sticky scrolling, so it stays smooth), and only the
+     part inside the window shows: the next photo rises inside the same rounded window. The window
+     arrives together with the first room and leaves with the last. */
+  .has-squircle .rooms-window-track { display: block; position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+  .has-squircle .rooms-window {
+    position: sticky;
+    top: calc(var(--header-h) + env(safe-area-inset-top));
+    height: calc(100vh - var(--header-h) - env(safe-area-inset-top));
+    height: calc(100svh - var(--header-h) - env(safe-area-inset-top));
+    min-height: 420px;
+    background: var(--paper) var(--grain);
+    -webkit-mask-image: var(--squircle-window);
+    mask-image: var(--squircle-window);
     -webkit-mask-size: 100% 100%;
     mask-size: 100% 100%;
     -webkit-mask-repeat: no-repeat;
     mask-repeat: no-repeat;
-    -webkit-mask-position: 0 calc(var(--dy, 0) * -1px);
-    mask-position: 0 calc(var(--dy, 0) * -1px);
   }
   .has-squircle .hero::after, .has-squircle .room::after { display: none; }
   /* Rooms are cards: the next one slides over the last with its own rounded shape, the photo
