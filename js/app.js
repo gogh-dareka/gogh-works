@@ -35,8 +35,72 @@
       "440x956": 62, // 16 Pro Max and later of this size
       "420x912": 62, // Air
     }[`${w}x${h}`];
-    if (R) document.documentElement.style.setProperty("--device-corner", `${Math.round(R - 12)}px`);
+    if (R) {
+      document.documentElement.style.setProperty("--device-corner", `${Math.round(R - 12)}px`);
+      window.__deviceCorner = R - 12;
+    }
   })();
+
+  /* Continuous ("squircle") corners, the kind Apple draws: the curve eases out of the straight
+     edge instead of switching to a circle at one point, so there is no visible "corner start".
+     Safari has no CSS for it yet (corner-shape), so on phones the photo is clipped with a path.
+     The constants are those of the iOS continuous rounded rectangle; r is its corner radius. */
+  function squirclePath(x, y, w, h, r) {
+    r = Math.max(0, Math.min(r, Math.min(w, h) / 2 / 1.52866483));
+    const R = x + w, B = y + h;
+    const f = (n) => Math.round(n * 100) / 100;
+    const p = [];
+    p.push(`M${f(x + 1.52866483 * r)} ${f(y)}`);
+    // top right
+    p.push(`L${f(R - 1.52866483 * r)} ${f(y)}`);
+    p.push(`C${f(R - 1.08849323 * r)} ${f(y)} ${f(R - 0.86840689 * r)} ${f(y)} ${f(R - 0.66993427 * r)} ${f(y + 0.065496 * r)}`);
+    p.push(`L${f(R - 0.63149399 * r)} ${f(y + 0.074911 * r)}`);
+    p.push(`C${f(R - 0.37282392 * r)} ${f(y + 0.16905899 * r)} ${f(R - 0.16906013 * r)} ${f(y + 0.37282401 * r)} ${f(R - 0.07491176 * r)} ${f(y + 0.63149399 * r)}`);
+    p.push(`L${f(R - 0.06549569 * r)} ${f(y + 0.66993493 * r)}`);
+    p.push(`C${f(R)} ${f(y + 0.86840701 * r)} ${f(R)} ${f(y + 1.08849299 * r)} ${f(R)} ${f(y + 1.52866483 * r)}`);
+    // bottom right
+    p.push(`L${f(R)} ${f(B - 1.52866483 * r)}`);
+    p.push(`C${f(R)} ${f(B - 1.08849323 * r)} ${f(R)} ${f(B - 0.86840689 * r)} ${f(R - 0.065496 * r)} ${f(B - 0.66993427 * r)}`);
+    p.push(`L${f(R - 0.074911 * r)} ${f(B - 0.63149399 * r)}`);
+    p.push(`C${f(R - 0.16905899 * r)} ${f(B - 0.37282392 * r)} ${f(R - 0.37282401 * r)} ${f(B - 0.16906013 * r)} ${f(R - 0.63149399 * r)} ${f(B - 0.07491176 * r)}`);
+    p.push(`L${f(R - 0.66993493 * r)} ${f(B - 0.06549569 * r)}`);
+    p.push(`C${f(R - 0.86840701 * r)} ${f(B)} ${f(R - 1.08849299 * r)} ${f(B)} ${f(R - 1.52866483 * r)} ${f(B)}`);
+    // bottom left
+    p.push(`L${f(x + 1.52866483 * r)} ${f(B)}`);
+    p.push(`C${f(x + 1.08849323 * r)} ${f(B)} ${f(x + 0.86840689 * r)} ${f(B)} ${f(x + 0.66993427 * r)} ${f(B - 0.065496 * r)}`);
+    p.push(`L${f(x + 0.63149399 * r)} ${f(B - 0.074911 * r)}`);
+    p.push(`C${f(x + 0.37282392 * r)} ${f(B - 0.16905899 * r)} ${f(x + 0.16906013 * r)} ${f(B - 0.37282401 * r)} ${f(x + 0.07491176 * r)} ${f(B - 0.63149399 * r)}`);
+    p.push(`L${f(x + 0.06549569 * r)} ${f(B - 0.66993493 * r)}`);
+    p.push(`C${f(x)} ${f(B - 0.86840701 * r)} ${f(x)} ${f(B - 1.08849299 * r)} ${f(x)} ${f(B - 1.52866483 * r)}`);
+    // top left
+    p.push(`L${f(x)} ${f(y + 1.52866483 * r)}`);
+    p.push(`C${f(x)} ${f(y + 1.08849323 * r)} ${f(x)} ${f(y + 0.86840689 * r)} ${f(x + 0.065496 * r)} ${f(y + 0.66993427 * r)}`);
+    p.push(`L${f(x + 0.074911 * r)} ${f(y + 0.63149399 * r)}`);
+    p.push(`C${f(x + 0.16905899 * r)} ${f(y + 0.37282392 * r)} ${f(x + 0.37282401 * r)} ${f(y + 0.16906013 * r)} ${f(x + 0.63149399 * r)} ${f(y + 0.07491176 * r)}`);
+    p.push(`L${f(x + 0.66993493 * r)} ${f(y + 0.06549569 * r)}`);
+    p.push(`C${f(x + 0.86840701 * r)} ${f(y)} ${f(x + 1.08849299 * r)} ${f(y)} ${f(x + 1.52866483 * r)} ${f(y)}`);
+    p.push("Z");
+    return p.join(" ");
+  }
+
+  /** Phones: clip the first photo and each room to a continuous-corner shape inside the paper margin. */
+  function applySquircles() {
+    const root = document.documentElement;
+    const on = window.matchMedia("(max-width: 600px)").matches && typeof CSS !== "undefined" && CSS.supports("clip-path", 'path("M0 0")');
+    root.classList.toggle("has-squircle", on);
+    if (!on) return;
+    const frame = 12;
+    const vw = window.innerWidth;
+    const r = window.__deviceCorner || Math.min(46, Math.max(30, vw * 0.11));
+    const set = (name, el) => {
+      if (!el) return;
+      const w = el.offsetWidth, h = el.offsetHeight;
+      if (!w || !h) return;
+      root.style.setProperty(name, `path("${squirclePath(frame, frame, w - frame * 2, h - frame * 2, r)}")`);
+    };
+    set("--squircle-hero", document.getElementById("hero"));
+    set("--squircle-room", document.querySelector("#roomsList .room"));
+  }
 
   /** Call once the hero's first picture is in the page: waits for it to decode (or fail). */
   function whenHeroPictureReady() {
@@ -2162,6 +2226,7 @@
 
   function measureScroll() {
     measureQueued = false;
+    applySquircles();
     const y = window.scrollY;
     scrollCache.heroH = heroEl().offsetHeight;
     scrollCache.headerH = $("#siteHeader").offsetHeight;

@@ -1730,6 +1730,11 @@ html.no-anchor, html.no-anchor body { overflow-anchor: none; }
   /* --device-corner is set for iPhones by app.js (their screen's own curve minus the margin);
      other phones get a curve close to it. Words keep further in from the rounded edges. */
   :root { --frame: 12px; --corner: var(--device-corner, clamp(30px, 11vw, 46px)); --gutter: 30px; }
+  /* With JavaScript the photo is clipped to a continuous ("squircle") corner instead of a circular
+     one (see applySquircles in app.js); the CSS rounded frame above stays as the fallback */
+  .has-squircle .hero { clip-path: var(--squircle-hero); }
+  .has-squircle .room-link { clip-path: var(--squircle-room); }
+  .has-squircle .hero::after, .has-squircle .room::after { display: none; }
   .site-header { padding-top: calc(env(safe-area-inset-top) + 10px); }
   .menu-head { margin-top: 10px; }
   .brand-sub { display: none; }
