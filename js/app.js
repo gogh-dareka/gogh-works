@@ -1174,6 +1174,43 @@
     target.focus({ preventScroll: true });
   }
 
+  /* Touch screens: a thumb flick often stops with one room half over another. Shortly after the
+     scrolling stops (finger lifted, momentum over), finish the slide to whichever room is closer.
+     Only between rooms, only on touch screens, and never against a finger that is still down. */
+  function settleRooms() {
+    const coarse = window.matchMedia("(pointer: coarse)");
+    let touching = false;
+    let timer = 0;
+    let settlingUntil = 0;
+    const queue = () => {
+      clearTimeout(timer);
+      timer = setTimeout(settle, 180);
+    };
+    const settle = () => {
+      const c = scrollCache;
+      if (!coarse.matches || touching || !c.roomN || !c.roomH) return;
+      if (document.documentElement.classList.contains("is-jumping") || Date.now() < settlingUntil) return;
+      const rel = window.scrollY - c.roomsTop;
+      const H = c.roomH, P = c.roomP;
+      for (let i = 0; i < c.roomN; i++) {
+        // room i slides in over [start, end]; for the first room, "start" is the heading above it
+        const end = i * P;
+        const start = end - H;
+        if (rel <= start || rel >= end) continue;
+        const p = (rel - start) / H;
+        if (p < 0.1 || p > 0.9) return; // close enough to rest already
+        const to = Math.round(c.roomsTop + (p >= 0.5 ? end : start));
+        settlingUntil = Date.now() + 900;
+        window.scrollTo({ top: to, behavior: reduceMotion.matches ? "instant" : "smooth" });
+        return;
+      }
+    };
+    window.addEventListener("touchstart", () => { touching = true; clearTimeout(timer); }, { passive: true });
+    window.addEventListener("touchend", () => { touching = false; queue(); }, { passive: true });
+    window.addEventListener("touchcancel", () => { touching = false; queue(); }, { passive: true });
+    window.addEventListener("scroll", () => { if (coarse.matches && !touching) queue(); }, { passive: true });
+  }
+
   function bindJumps() {
     document.addEventListener("click", (e) => {
       const a = e.target.closest('a[href^="#"]');
@@ -2287,6 +2324,7 @@
     bindOutfits();
     bindMenu();
     bindJumps();
+    settleRooms();
     window.addEventListener("scroll", onScroll, { passive: true });
     // Mobile toolbars change only the height while scrolling. That needs a cheap re-measure,
     // never the text re-layout below, which runs only when the width really changes.
