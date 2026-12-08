@@ -802,7 +802,7 @@ html { scroll-snap-type: y proximity; }
 html.is-jumping { scroll-snap-type: none; }
 /* Touch screens: JavaScript settles half-way stops instead (smoother with thumb flicks) */
 @media (pointer: coarse) { html { scroll-snap-type: none; } }
-.rooms-window-track { display: none; }
+.rooms-window-track, .hero-window { display: none; }
 .room-snap { position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; scroll-snap-align: start; }
 /* The room being covered by the next one dims a little, like a page turned under a lamp */
 .room-dim {
@@ -910,18 +910,17 @@ html.is-jumping { scroll-snap-type: none; }
    date, the other-language name and the description are in the detail view; a room not yet
    published keeps its small "準備中" mark. */
 .room-count, .room-alt, .room-summary { display: none; }
+/* A room's photo is simply there as it slides in: no fade or zoom on arrival. Over the paper a
+   half-faded photo looked milky, and with quick scrolling it read as flashing and shaking. */
+.js .room .room-figure { opacity: 1; transition: none; }
+.js .room .room-scale { transform: none; transition: none; }
 .room-stamp { display: none; }
 .room.is-upcoming .room-stamp { display: flex; }
 .room-caption { text-shadow: 0 0 24px rgba(10, 14, 24, 0.5), 0 1px 2px rgba(10, 14, 24, 0.35); }
 .room-link:hover .cta-line, .room-link:focus-visible .cta-line { width: 44px; opacity: 1; }
 
-/* Reveal (JS + motion only): the photo surfaces slowly and settles; the words follow.
-   Opacity and a 6% settle only — nothing sweeps across the screen. */
-.js .room .room-figure { opacity: 0; transition: opacity 1.6s var(--ease-soft); }
-.js .room .room-scale { transform: scale(1.06); transition: transform 2.4s var(--ease); }
+/* Reveal (JS + motion only): the words follow the photo in, once the room has arrived */
 .js .room .room-caption { opacity: 0; transform: translateY(14px); transition: opacity 1.2s var(--ease-soft), transform 1.4s var(--ease); }
-.js .room.is-in .room-figure { opacity: 1; }
-.js .room.is-in .room-scale { transform: scale(1); }
 .js .room .room-caption.is-shown { opacity: 1; transform: none; }
 /* Rooms shown by a nav jump: final state at once (no fade) */
 .js .room.is-direct .room-figure,
@@ -1741,7 +1740,20 @@ html.no-anchor, html.no-anchor body { overflow-anchor: none; }
   :root { --frame: 12px; --corner: var(--device-corner, clamp(30px, 11vw, 46px)); --gutter: 30px; }
   /* With JavaScript the photo is clipped to a continuous ("squircle") corner instead of a circular
      one (see applySquircles in app.js); the CSS rounded frame above stays as the fallback */
-  .has-squircle .hero { clip-path: var(--squircle-hero); }
+  .has-squircle .hero-window {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background: var(--paper);
+    -webkit-mask-image: var(--squircle-hero-window);
+    mask-image: var(--squircle-hero-window);
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+  }
   /* Rooms: a paper frame with a rounded window sits over them, stuck where the cards rest. Each
      room scrolls in normally underneath (plain sticky scrolling, so it stays smooth), and only the
      part inside the window shows: the next photo rises inside the same rounded window. The window
@@ -1787,10 +1799,6 @@ html.no-anchor, html.no-anchor body { overflow-anchor: none; }
   .site-header.is-over-mark .brand-name { opacity: 0; }
   .site-header.is-over-mark .brand-mark { opacity: 1; }
 
-  /* The photo is simply there when a room rises into the window: no fade or zoom on arrival
-     (with a quick thumb flick those read as flashing and shaking) */
-  .js .room .room-figure { opacity: 1; transition: none; }
-  .js .room .room-scale { transform: none; transition: none; }
   .hero {
     margin-top: calc(var(--header-h) + env(safe-area-inset-top));
     height: calc(100vh - var(--header-h) - env(safe-area-inset-top));

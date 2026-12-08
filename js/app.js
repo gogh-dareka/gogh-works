@@ -92,21 +92,20 @@
     const frame = 12;
     const vw = window.innerWidth;
     const r = window.__deviceCorner || Math.min(46, Math.max(30, vw * 0.11));
-    const set = (name, el) => {
-      if (!el) return;
+    // Paper frames with a rounded hole, laid over the first photo and over the rooms. They are
+    // still pictures made once per screen size (clipping the photo itself made Safari drop the
+    // picture for a moment while its toolbars moved); the browser simply scrolls them.
+    const windowMask = (el) => {
       const w = el.offsetWidth, h = el.offsetHeight;
-      if (!w || !h) return;
-      root.style.setProperty(name, `path("${squirclePath(frame, frame, w - frame * 2, h - frame * 2, r)}")`);
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><path fill="#000" fill-rule="evenodd" d="M0 0H${w}V${h}H0Z ${squirclePath(frame, frame, w - frame * 2, h - frame * 2, r)}"/></svg>`;
+      return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
     };
-    set("--squircle-hero", document.getElementById("hero"));
+    const hero = document.getElementById("hero");
+    if (hero && hero.offsetWidth && hero.offsetHeight) root.style.setProperty("--squircle-hero-window", windowMask(hero));
     // The rooms' window: paper everywhere except a rounded hole where the photo shows. It is a
     // still picture made once per screen size; the browser moves it while scrolling, no script runs
     const room = document.querySelector("#roomsList .room");
-    if (room && room.offsetWidth && room.offsetHeight) {
-      const w = room.offsetWidth, h = room.offsetHeight;
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><path fill="#000" fill-rule="evenodd" d="M0 0H${w}V${h}H0Z ${squirclePath(frame, frame, w - frame * 2, h - frame * 2, r)}"/></svg>`;
-      root.style.setProperty("--squircle-window", `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
-    }
+    if (room && room.offsetWidth && room.offsetHeight) root.style.setProperty("--squircle-window", windowMask(room));
   }
 
   /** Call once the hero's first picture is in the page: waits for it to decode (or fail). */
@@ -1294,13 +1293,14 @@
       if (document.documentElement.classList.contains("is-jumping") || Date.now() < settlingUntil) return;
       const rel = window.scrollY - c.roomsTop;
       const H = c.roomH, P = c.roomP;
-      for (let i = 0; i < c.roomN; i++) {
-        // room i slides in over [start, end]; for the first room, "start" is the heading above it
+      for (let i = 1; i < c.roomN; i++) {
+        // room i slides in over [start, end]. Only between two rooms: the first room is reached
+        // from the text above it, where the page must never move by itself
         const end = i * P;
         const start = end - H;
         if (rel <= start || rel >= end) continue;
         const p = (rel - start) / H;
-        if (p < 0.1 || p > 0.9) return; // close enough to rest already
+        if (p < 0.15 || p > 0.85) return; // close enough to rest already
         const to = Math.round(c.roomsTop + (p >= 0.5 ? end : start));
         settlingUntil = Date.now() + 900;
         window.scrollTo({ top: to, behavior: reduceMotion.matches ? "instant" : "smooth" });
