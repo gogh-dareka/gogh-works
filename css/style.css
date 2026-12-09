@@ -807,6 +807,7 @@ html.is-jumping { scroll-snap-type: none; }
 @media (pointer: coarse) { html { scroll-snap-type: none; } }
 .rooms-window-track, .hero-window { display: none; }
 .room-snap { position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; scroll-snap-align: start; }
+.room-snap.is-exit { scroll-snap-align: none; }
 /* The room being covered by the next one dims a little, like a page turned under a lamp */
 .room-dim {
   position: absolute;
@@ -1718,6 +1719,19 @@ html.no-anchor, html.no-anchor body { overflow-anchor: none; }
   }
   /* a longer rest between rooms for thumb scrolling (see settleRooms in app.js) */
   .rooms { --dwell: 60vh; --dwell: 60svh; }
+}
+/* Phones: one swipe, one room. Between the first and the last room the page snaps from room to
+   room (app.js sets the class only from just before the first room to the last one, so the text
+   above and below still scrolls freely). No pause is needed then: the next room follows the thumb at once. */
+@media (max-width: 600px) and (pointer: coarse) {
+  .rooms { --dwell: 0px; }
+  html.is-paging { scroll-snap-type: y mandatory; }
+  html.is-paging.is-jumping { scroll-snap-type: none; }
+  .room-snap.is-end { scroll-snap-align: none; }
+  .room-snap.is-arrive { scroll-snap-stop: always; }
+  .room-snap.is-exit { scroll-snap-align: start; }
+}
+@media (max-width: 600px) {
 
   .intro-title, .intro-text { grid-column: 1 / -1; }
   .intro-text { margin-top: 10px; }

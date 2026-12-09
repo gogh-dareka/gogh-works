@@ -260,6 +260,7 @@
   const LANG_KEY = "gogh-works-lang";
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const phonePaging = window.matchMedia("(max-width: 600px) and (pointer: coarse)");
   // Phones and tablets: the browser scrolls on its own thread and its toolbars resize the
   // viewport mid-scroll, so photos moved from script would lag a frame and jump. No parallax there.
   const touchScreen = window.matchMedia("(hover: none) and (pointer: coarse)");
@@ -1120,7 +1121,9 @@
       .join("") +
       `<div class="rooms-tail" aria-hidden="true"></div>` +
       // rest points for scrolling (placed by measureScroll): where each room arrives and, except the last, where it starts to be covered
-      state.rooms.map((_, idx) => `<span class="room-snap" aria-hidden="true"></span>` + (idx < state.rooms.length - 1 ? `<span class="room-snap" aria-hidden="true"></span>` : "")).join("");
+      state.rooms.map((_, idx) => `<span class="room-snap is-arrive" aria-hidden="true"></span>` + (idx < state.rooms.length - 1 ? `<span class="room-snap is-end" aria-hidden="true"></span>` : "")).join("") +
+      // phones: where room-by-room paging lets go upwards (the first room just below the screen)
+      `<span class="room-snap is-exit" aria-hidden="true"></span>`;
 
     markLoaded(list);
     observeRooms();
@@ -1348,7 +1351,8 @@
       if (!coarse.matches || touching) return;
       // as soon as a flick has slowed right down, finish the slide (no waiting for the creep)
       queue(); // and in any case once it has stopped
-      if (motion.v < SLOW * 2) settle();
+      // (when paging, the browser's own snapping finishes the slide; this is only a fallback)
+      if (motion.v < SLOW * 2 && !document.documentElement.classList.contains("is-paging")) settle();
     }, { passive: true });
   }
 
@@ -2303,11 +2307,22 @@
     // Rest points sit where each room arrives and where it is about to be covered.
     // html has scroll-padding-top (the header), so each point is placed that much lower.
     const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-    $$(".room-snap", roomsList).forEach((el, k) => {
+    $$(".room-snap:not(.is-exit)", roomsList).forEach((el, k) => {
       const i = Math.floor(k / 2); // order: room 1 arrives, room 1 rest ends, room 2 arrives, …
       const atEnd = k % 2 === 1;
       el.style.top = `${Math.round(i * scrollCache.roomP + (atEnd ? scrollCache.dwell : 0) + pad - stickyTop)}px`;
     });
+    // Paging (phones): from the rooms heading (where the menu's "rooms" lands, or one screen before
+    // the first room if that is further down) to the last room's arrival. Above and below that range
+    // (the text, and what follows the last room) the page scrolls freely
+    const roomsHead = $("#rooms .section-head");
+    const headGap = Math.round(Math.min(56, Math.max(28, scrollCache.vh * 0.05)));
+    const headY = roomsHead ? Math.round(roomsHead.getBoundingClientRect().top + y - scrollCache.headerH - headGap) : -Infinity;
+    scrollCache.pageLo = Math.max(scrollCache.roomsTop - scrollCache.roomH, headY);
+    const exit = $(".room-snap.is-exit", roomsList);
+    if (exit) exit.style.top = `${Math.round(scrollCache.pageLo - scrollCache.roomsTop + pad - stickyTop)}px`;
+    scrollCache.pageHi = scrollCache.roomsTop + (scrollCache.roomN - 1) * scrollCache.roomP;
+    scrollCache.paging = null;
     $("#rpTotal").textContent = pad2(scrollCache.roomN);
     scrollCache.rpIdx = -1;
     scrollCache.items.forEach((item) => {
@@ -2410,6 +2425,12 @@
         header.classList.toggle("is-dark", dark);
         c.solid = solid;
         c.dark = dark;
+      }
+      // Phones snap room by room only while the rooms fill the screen
+      const paging = phonePaging.matches && c.roomN > 0 && y >= c.pageLo - 2 && y <= c.pageHi + 2;
+      if (paging !== c.paging) {
+        document.documentElement.classList.toggle("is-paging", paging);
+        c.paging = paging;
       }
       // Small "01 — 05" marker at the right while the rooms are on screen
       if (c.roomN && c.roomH) {
