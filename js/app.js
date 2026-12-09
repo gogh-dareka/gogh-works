@@ -2381,15 +2381,11 @@
         const on = rel > -c.vh * 0.35 && rel < (c.roomN - 1) * P + c.dwell + c.roomH * 0.5;
         const idx = Math.max(0, Math.min(c.roomN - 1, Math.floor((rel + c.roomH * 0.5) / P)));
         c.rooms.forEach((room, i) => {
-          // the caption appears once the room has (almost) arrived — the pause is where it is read
-          // (and it is taken away again while the room is still wholly below the window, so a
-          // measurement taken before the page settled can't leave it shown before it arrives)
+          // The words belong to a room at rest: they rise in each time it arrives and step away
+          // as soon as it moves back down, so every arrival shows the same entrance
           const cap = room.querySelector(".room-caption");
-          if (rel >= i * P - c.roomH * 0.02) {
-            if (!cap.classList.contains("is-shown")) cap.classList.add("is-shown");
-          } else if (rel < i * P - c.roomH && cap.classList.contains("is-shown")) {
-            cap.classList.remove("is-shown");
-          }
+          const atRest = rel >= i * P - c.roomH * 0.02;
+          if (atRest !== cap.classList.contains("is-shown")) cap.classList.toggle("is-shown", atRest);
           // 0 → 1 while the next room slides over this one
           const cover = i < c.roomN - 1 ? Math.round(Math.max(0, Math.min(1, (rel - i * P - c.dwell) / c.roomH)) * 100) / 100 : 0;
           if (cover !== c.covers[i]) {

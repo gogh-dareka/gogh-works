@@ -938,6 +938,10 @@ html.is-jumping { scroll-snap-type: none; }
 .js .room .room-caption > * {
   opacity: 0;
   transform: translateY(22px);
+  /* stepping away is quick and plain; arriving is the slow part (below) */
+  transition: opacity 0.35s ease, transform 0s linear 0.35s;
+}
+.js .room .room-caption.is-shown > * {
   transition: opacity 1s cubic-bezier(0.4, 0, 0.2, 1), transform 1.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .js .room .room-caption.is-shown > * { opacity: 1; transform: none; }
