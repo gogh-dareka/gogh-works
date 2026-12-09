@@ -937,15 +937,18 @@ html.is-jumping { scroll-snap-type: none; }
 /* The words arrive one after another a moment after the room comes to rest: a short pause,
    the name rises 22px into place, then "view details" follows */
 .js .room .room-caption > * {
-  opacity: 0;
-  transform: translateY(22px);
+  /* iPhone: kept as ready-drawn layers while hidden (a fully transparent box is not drawn, and
+     drawing it only when it should start to appear made the words pop in at once) */
+  opacity: 0.001;
+  transform: translate3d(0, 22px, 0);
+  will-change: opacity, transform;
   /* stepping away is quick and plain; arriving is the slow part (below) */
   transition: opacity 0.35s ease, transform 0s linear 0.35s;
 }
 .js .room .room-caption.is-shown > * {
   transition: opacity 0.9s cubic-bezier(0.3, 0.5, 0.3, 1), transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.js .room .room-caption.is-shown > * { opacity: 1; transform: none; }
+.js .room .room-caption.is-shown > * { opacity: 1; transform: translate3d(0, 0, 0); }
 .js .room .room-caption.is-shown .room-stamp { transition-delay: 0.1s; }
 .js .room .room-caption.is-shown .room-name { transition-delay: 0.05s; }
 .js .room .room-caption.is-shown .room-cta { transition-delay: 0.35s; }

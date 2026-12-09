@@ -2595,6 +2595,8 @@
     bindJumps();
     settleRooms();
     window.addEventListener("scroll", onScroll, { passive: true });
+    // where supported, the end of a snap is reported at once (the last scroll event can come late)
+    window.addEventListener("scrollend", onScroll, { passive: true });
     // Mobile toolbars change only the height while scrolling. That needs a cheap re-measure,
     // never the text re-layout below, which runs only when the width really changes.
     let lastWidth = window.innerWidth;
