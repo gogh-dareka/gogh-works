@@ -1720,15 +1720,16 @@ html.no-anchor, html.no-anchor body { overflow-anchor: none; }
   /* a longer rest between rooms for thumb scrolling (see settleRooms in app.js) */
   .rooms { --dwell: 60vh; --dwell: 60svh; }
 }
-/* Phones: one swipe, one room. Between the first and the last room the page snaps from room to
-   room (app.js sets the class only from just before the first room to the last one, so the text
-   above and below still scrolls freely). No pause is needed then: the next room follows the thumb at once. */
+/* Phones: one swipe, one screen. From the first photo, through the intro, to the last room the
+   page snaps a screen at a time and a flick never carries past one (app.js sets the class only in
+   that range, so what follows the last room still scrolls freely). No pause is needed between
+   rooms then: the next room follows the thumb at once. */
 @media (max-width: 600px) and (pointer: coarse) {
   .rooms { --dwell: 0px; }
   html.is-paging { scroll-snap-type: y mandatory; }
   html.is-paging.is-jumping { scroll-snap-type: none; }
   .room-snap.is-end { scroll-snap-align: none; }
-  .room-snap.is-arrive { scroll-snap-stop: always; }
+  .room-snap.is-arrive, .room-snap.is-exit { scroll-snap-stop: always; }
   .room-snap.is-exit { scroll-snap-align: start; }
 }
 @media (max-width: 600px) {

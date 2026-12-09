@@ -1122,8 +1122,8 @@
       `<div class="rooms-tail" aria-hidden="true"></div>` +
       // rest points for scrolling (placed by measureScroll): where each room arrives and, except the last, where it starts to be covered
       state.rooms.map((_, idx) => `<span class="room-snap is-arrive" aria-hidden="true"></span>` + (idx < state.rooms.length - 1 ? `<span class="room-snap is-end" aria-hidden="true"></span>` : "")).join("") +
-      // phones: where room-by-room paging lets go upwards (the first room just below the screen)
-      `<span class="room-snap is-exit" aria-hidden="true"></span>`;
+      // phones: the resting places above the rooms while paging (the first photo, the intro; placed by measureScroll)
+      `<span class="room-snap is-exit" aria-hidden="true"></span>`.repeat(3);
 
     markLoaded(list);
     observeRooms();
@@ -1229,7 +1229,9 @@
     const head = target.classList.contains("section") ? $(".section-head", target) : null;
     const gap = head ? Math.round(Math.min(56, Math.max(28, vh * 0.05))) : 0;
     const anchor = head || target;
-    const to = Math.min(maxY, Math.max(0, Math.round(anchor.getBoundingClientRect().top + from - (target.id === "top" ? 0 : headerH + gap))));
+    let to = Math.min(maxY, Math.max(0, Math.round(anchor.getBoundingClientRect().top + from - (target.id === "top" ? 0 : headerH + gap))));
+    // phones page screen by screen down to the rooms: "rooms" lands on the intro's resting place
+    if (target.id === "rooms" && phonePaging.matches && scrollCache.introY != null) to = scrollCache.introY;
     const distance = to - from;
 
     if (reduceMotion.matches || Math.abs(distance) < 2) {
@@ -2312,15 +2314,22 @@
       const atEnd = k % 2 === 1;
       el.style.top = `${Math.round(i * scrollCache.roomP + (atEnd ? scrollCache.dwell : 0) + pad - stickyTop)}px`;
     });
-    // Paging (phones): from the rooms heading (where the menu's "rooms" lands, or one screen before
-    // the first room if that is further down) to the last room's arrival. Above and below that range
-    // (the text, and what follows the last room) the page scrolls freely
-    const roomsHead = $("#rooms .section-head");
+    // Paging (phones): from the top of the page to the last room's arrival, everything moves a
+    // screen at a time: the first photo, the intro (with the rooms heading and the first room
+    // peeking in below it), then room by room. What follows the last room scrolls freely
+    const intro = $(".intro-inner");
     const headGap = Math.round(Math.min(56, Math.max(28, scrollCache.vh * 0.05)));
-    const headY = roomsHead ? Math.round(roomsHead.getBoundingClientRect().top + y - scrollCache.headerH - headGap) : -Infinity;
-    scrollCache.pageLo = Math.max(scrollCache.roomsTop - scrollCache.roomH, headY);
-    const exit = $(".room-snap.is-exit", roomsList);
-    if (exit) exit.style.top = `${Math.round(scrollCache.pageLo - scrollCache.roomsTop + pad - stickyTop)}px`;
+    const introY = intro ? Math.max(0, Math.round(intro.getBoundingClientRect().top + y - scrollCache.headerH - headGap)) : 0;
+    const rests = [0];
+    if (introY > 0 && introY < scrollCache.roomsTop - 40) rests.push(introY);
+    // a long intro: also stop where the first room is about to come in
+    if (scrollCache.roomsTop - rests[rests.length - 1] > scrollCache.roomH) rests.push(scrollCache.roomsTop - scrollCache.roomH);
+    scrollCache.pageLo = 0;
+    scrollCache.introY = rests.length > 1 ? rests[1] : null;
+    $$(".room-snap.is-exit", roomsList).forEach((el, k) => {
+      el.hidden = k >= rests.length;
+      if (k < rests.length) el.style.top = `${Math.round(rests[k] - scrollCache.roomsTop + pad - stickyTop)}px`;
+    });
     scrollCache.pageHi = scrollCache.roomsTop + (scrollCache.roomN - 1) * scrollCache.roomP;
     scrollCache.paging = null;
     $("#rpTotal").textContent = pad2(scrollCache.roomN);
