@@ -2369,9 +2369,13 @@
         const idx = Math.max(0, Math.min(c.roomN - 1, Math.floor((rel + c.roomH * 0.5) / P)));
         c.rooms.forEach((room, i) => {
           // the caption appears once the room has (almost) arrived — the pause is where it is read
+          // (and it is taken away again while the room is still wholly below the window, so a
+          // measurement taken before the page settled can't leave it shown before it arrives)
+          const cap = room.querySelector(".room-caption");
           if (rel >= i * P - c.roomH * 0.12) {
-            const cap = room.querySelector(".room-caption");
             if (!cap.classList.contains("is-shown")) cap.classList.add("is-shown");
+          } else if (rel < i * P - c.roomH && cap.classList.contains("is-shown")) {
+            cap.classList.remove("is-shown");
           }
           // 0 → 1 while the next room slides over this one
           const cover = i < c.roomN - 1 ? Math.round(Math.max(0, Math.min(1, (rel - i * P - c.dwell) / c.roomH)) * 100) / 100 : 0;
@@ -2416,6 +2420,7 @@
      Init
      ------------------------------------------------------------------------ */
   async function init() {
+    applySquircles(); // phones: frame the first photo before anything loads
     state.lang = initialLang();
 
     const [site, rooms, projects, outfits] = await Promise.allSettled([

@@ -49,7 +49,8 @@
   <a class="skip-link" href="#rooms" data-i18n="skip">本文へ移動</a>
 
   <!-- Header -->
-  <header class="site-header" id="siteHeader">
+  <!-- starts as it looks over the first photo, so nothing changes once the script runs -->
+  <header class="site-header is-over-mark" id="siteHeader">
     <a href="#top" class="brand" aria-label="dareka / gogh works">
       <!-- the window mark: shown on phones while the large logo is on the first photo -->
       <svg class="brand-mark" viewBox="-30 -30 60 60" width="30" height="30" aria-hidden="true">
@@ -105,7 +106,7 @@
     <h1 class="visually-hidden" data-site="siteTitle">dareka / gogh works</h1>
 
     <!-- Hero: full-bleed slideshow -->
-    <section class="hero" id="hero" aria-roledescription="carousel" aria-label="注目のルーム" data-i18n-label="ariaHero">
+    <section class="hero" id="hero" data-mode="image" data-count="0" aria-roledescription="carousel" aria-label="注目のルーム" data-i18n-label="ariaHero">
       <div class="hero-stage" id="heroStage"></div>
       <div class="hero-shade" aria-hidden="true"></div>
 
@@ -131,7 +132,7 @@
           </button>
         </div>
 
-        <a class="hero-caption" id="heroCaption" href="#rooms">
+        <a class="hero-caption" id="heroCaption" href="#rooms" hidden>
           <span class="hero-text" id="heroText"></span>
           <span class="hero-cta" id="heroCta"><span data-i18n="viewDetails">詳細を見る</span><span class="cta-line" aria-hidden="true"></span></span>
         </a>
