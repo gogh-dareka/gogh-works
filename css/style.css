@@ -943,12 +943,12 @@ html.is-jumping { scroll-snap-type: none; }
   transition: opacity 0.35s ease, transform 0s linear 0.35s;
 }
 .js .room .room-caption.is-shown > * {
-  transition: opacity 1s cubic-bezier(0.4, 0, 0.2, 1), transform 1.3s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.9s cubic-bezier(0.3, 0.5, 0.3, 1), transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .js .room .room-caption.is-shown > * { opacity: 1; transform: none; }
-.js .room .room-caption.is-shown .room-stamp { transition-delay: 0.15s; }
-.js .room .room-caption.is-shown .room-name { transition-delay: 0.1s; }
-.js .room .room-caption.is-shown .room-cta { transition-delay: 0.45s; }
+.js .room .room-caption.is-shown .room-stamp { transition-delay: 0.1s; }
+.js .room .room-caption.is-shown .room-name { transition-delay: 0.05s; }
+.js .room .room-caption.is-shown .room-cta { transition-delay: 0.35s; }
 /* Rooms shown by a nav jump: final state at once (no fade) */
 .js .room.is-direct .room-figure,
 .js .room.is-direct .room-scale,

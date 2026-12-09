@@ -1328,7 +1328,8 @@
       // a slide is already under way: look again once it has had time to finish
       if (Date.now() < settlingUntil) { clearTimeout(timer); timer = setTimeout(settle, settlingUntil - Date.now() + 60); return; }
       // where the glide would come to rest by itself (a phone's momentum fades over about half a second)
-      const rel = window.scrollY - c.roomsTop + motion.dir * motion.v * 450;
+      const v = performance.now() - motion.t > 150 ? 0 : motion.v; // no recent scroll: it has stopped
+      const rel = window.scrollY - c.roomsTop + motion.dir * v * 450;
       const H = c.roomH, P = c.roomP;
       for (let i = 1; i < c.roomN; i++) {
         // room i slides in over [start, end]. Only between two rooms: the first room is reached
@@ -2455,7 +2456,10 @@
           const atRest = rel >= i * P - c.roomH * 0.02;
           if (!atRest && cap.classList.contains("is-shown")) cap.classList.remove("is-shown");
           else if (atRest && !cap.classList.contains("is-shown")) {
-            if (motion.v < SLOW) cap.classList.add("is-shown");
+            // once the room is pinned it no longer moves, however fast the page is still going
+            // (a flick carries on through the pause before the next room); only the last few
+            // pixels of the approach have to wait for the creep to fade
+            if (rel >= i * P - 1 || motion.v < SLOW) cap.classList.add("is-shown");
             else waiting = true;
           }
           // 0 → 1 while the next room slides over this one
