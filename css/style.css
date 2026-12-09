@@ -750,7 +750,7 @@ a { color: inherit; text-decoration: none; }
 .section-note { margin-top: 18px; font-size: 13px; color: var(--ink-soft); letter-spacing: 0.08em; }
 /* Short Japanese lines wrap between phrases, never inside a word ("アバ／ター"); a word that
    cannot fit at all may still break */
-.section-note, .outfit-name, .room-name, .dialog-title, .outfit-title { word-break: keep-all; overflow-wrap: anywhere; }
+.section-note { word-break: keep-all; overflow-wrap: anywhere; }
 .section--dark .section-note { color: var(--moon-soft); }
 
 /* ==========================================================================
@@ -933,12 +933,21 @@ html.is-jumping { scroll-snap-type: none; }
 .room-link:hover .cta-line, .room-link:focus-visible .cta-line { width: 44px; opacity: 1; }
 
 /* Reveal (JS + motion only): the words follow the photo in, once the room has arrived */
-.js .room .room-caption { opacity: 0; transform: translateY(14px); transition: opacity 1.2s var(--ease-soft), transform 1.4s var(--ease); }
-.js .room .room-caption.is-shown { opacity: 1; transform: none; }
+/* The words arrive one after another a moment after the room comes to rest: a short pause,
+   the name rises 22px into place, then "view details" follows */
+.js .room .room-caption > * {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 1s cubic-bezier(0.4, 0, 0.2, 1), transform 1.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.js .room .room-caption.is-shown > * { opacity: 1; transform: none; }
+.js .room .room-caption.is-shown .room-stamp { transition-delay: 0.15s; }
+.js .room .room-caption.is-shown .room-name { transition-delay: 0.25s; }
+.js .room .room-caption.is-shown .room-cta { transition-delay: 0.6s; }
 /* Rooms shown by a nav jump: final state at once (no fade) */
 .js .room.is-direct .room-figure,
 .js .room.is-direct .room-scale,
-.js .room.is-direct .room-caption { transition: none !important; }
+.js .room.is-direct .room-caption, .js .room.is-direct .room-caption > * { transition: none !important; }
 .js .room.is-direct img[data-fade] { transition-duration: 0.25s; }
 .js .is-jumping img[data-fade] { transition-duration: 0.25s; }
 /* Where am I: 01 — 05 at the right edge while the rooms are on screen */
@@ -1470,7 +1479,18 @@ dialog { color: inherit; }
 .outfit-thumb img, .outfit-thumb .ph { width: 100%; height: 100%; }
 .outfit-thumb img { object-fit: contain; object-position: 50% 100%; }
 .outfit-link:hover .outfit-thumb { transform: translateY(-6px); }
-.outfit-caption { display: block; margin-top: 20px; max-width: 100%; }
+.outfit-caption {
+  display: block;
+  margin-top: 20px;
+  /* the name may be wider than the figure above it (centred under it), so it rarely wraps */
+  position: relative;
+  left: 50%;
+  width: max-content;
+  max-width: min(80vw, 420px);
+  transform: translateX(-50%);
+  text-wrap: balance;
+}
+.outfit-name .nb, .room-name .nb, .dialog-title .nb { white-space: nowrap; }
 .outfit-name {
   display: block;
   font-family: var(--mincho);
@@ -1875,7 +1895,7 @@ html.no-anchor, html.no-anchor body { overflow-anchor: none; }
   .scroll-cue-line::after { animation: none; opacity: 0.6; }
   .js .room .room-figure { opacity: 1; }
   .js .room .room-scale { transform: none; }
-  .js .room .room-caption { opacity: 1; transform: none; }
+  .js .room .room-caption, .js .room .room-caption > * { opacity: 1; transform: none; }
   .hero-stage, .room-parallax { transform: none !important; }
   .drift-track { animation: none; }
   .ink { transition: none; }

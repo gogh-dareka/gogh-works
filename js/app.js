@@ -391,6 +391,11 @@
   /** Phones held upright get the portrait photo, when there is one (rooms and the first photo). */
   const MOBILE_MEDIA = "(max-width: 600px) and (orientation: portrait)";
 
+  /** A name for display: a bracketed part such as "（仮）" never splits from itself. */
+  function nameHTML(text) {
+    return esc(text).replace(/([（(][^（）()]*[）)])/g, '<span class="nb">$1</span>');
+  }
+
   function visual(src, { alt = "", tone = "mist", position = "center", eager = false, mobile = "" } = {}) {
     const safeTone = TONES.includes(tone) ? tone : "mist";
     const url = assetUrl(src);
@@ -1431,7 +1436,7 @@
           <button type="button" class="outfit-link" data-open-outfit="${esc(o.id)}">
             <span class="outfit-thumb">${visual(o.images[0], { alt: title, tone: "mist" })}</span>
             <span class="outfit-caption">
-              <span class="outfit-name">${esc(title)}</span>
+              <span class="outfit-name">${nameHTML(title)}</span>
               <span class="outfit-meta">${esc(outfitMeta(o))}</span>
             </span>
           </button>
@@ -1446,7 +1451,7 @@
     $$(".outfit-card").forEach((el) => {
       const o = state.outfits.find((x) => x.id === el.dataset.outfit);
       if (!o) return;
-      setText($(".outfit-name", el), outfitTitle(o));
+      $(".outfit-name", el).innerHTML = nameHTML(outfitTitle(o));
       setText($(".outfit-meta", el), outfitMeta(o));
       const img = $(".outfit-thumb img", el);
       if (img) img.alt = outfitTitle(o);
