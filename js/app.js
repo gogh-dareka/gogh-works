@@ -135,9 +135,9 @@
       menuOpen: "メニューを開く",
       close: "閉じる",
       roomsTitle: "ルーム",
-      roomsNote: "写真を選ぶと、詳細とIDを表示します（公開順）",
+      roomsNote: "写真を選ぶと、​詳細とIDを​表示します​（公開順）",
       outfitsTitle: "コーデ",
-      outfitsNote: "配布コードを gogh で入力すると、アバターの衣装を受け取れます",
+      outfitsNote: "配布コードを gogh で​入力すると、​アバターの衣装を​受け取れます",
       outfitItems: "お品書き",
       outfitHowto: "配布コードを gogh で入力すると受け取れます",
       viewLabels: ["正面", "横", "背面"],
@@ -148,7 +148,7 @@
       noOutfits: "まだコーデがありません",
       ariaViews: "写真の向き",
       projectsTitle: "ツール・企画",
-      projectsNote: "Obsidianプラグイン、プレイリスト、テンプレート",
+      projectsNote: "Obsidianプラグイン、​プレイリスト、​テンプレート",
       profileTitle: "プロフィール",
       backToTop: "ページ上部へ",
       viewDetails: "詳細を見る",
@@ -1132,6 +1132,9 @@
   /** Reveal a room with no animation (used for rooms passed or landed on by a nav jump). */
   function revealNow(room) {
     room.classList.add("is-direct", "is-in", "is-settled");
+    // only for this jump: afterwards the room's words move again when it is scrolled to
+    clearTimeout(room._directTimer);
+    room._directTimer = setTimeout(() => room.classList.remove("is-direct"), 1600);
     $(".room-caption", room).classList.add("is-shown");
     state.revealed.add(room.dataset.id);
     if (state.io) state.io.unobserve(room);
@@ -1962,19 +1965,24 @@
         })
         .catch(() => {});
     };
-    const ready = !img || (img.complete && img.naturalWidth > 0);
-    if (ready) dissolve();
+    // The new photo must be fully visible and decoded underneath before the old copy fades,
+    // or the empty frame shows through for a moment (a pale flash). Never wait longer than 600ms.
+    let started = false;
+    const start = () => {
+      if (started) return;
+      started = true;
+      if (img) img.classList.add("is-loaded");
+      requestAnimationFrame(dissolve);
+    };
+    if (!img) start();
     else {
-      // wait for the photo, but never longer than 600ms (then the copy dissolves anyway)
-      let started = false;
-      const start = () => {
-        if (started) return;
-        started = true;
-        if (img) img.classList.add("is-loaded");
-        dissolve();
-      };
-      img.addEventListener("load", start, { once: true });
-      img.addEventListener("error", start, { once: true });
+      img.classList.add("is-loaded");
+      const decoded = img.decode ? img.decode() : Promise.resolve();
+      decoded.then(start, start);
+      if (!img.complete) {
+        img.addEventListener("load", start, { once: true });
+        img.addEventListener("error", start, { once: true });
+      }
       setTimeout(start, 600);
     }
 
@@ -2372,7 +2380,7 @@
           // (and it is taken away again while the room is still wholly below the window, so a
           // measurement taken before the page settled can't leave it shown before it arrives)
           const cap = room.querySelector(".room-caption");
-          if (rel >= i * P - c.roomH * 0.12) {
+          if (rel >= i * P - c.roomH * 0.02) {
             if (!cap.classList.contains("is-shown")) cap.classList.add("is-shown");
           } else if (rel < i * P - c.roomH && cap.classList.contains("is-shown")) {
             cap.classList.remove("is-shown");
@@ -2435,7 +2443,7 @@
     window.addEventListener("pagehide", () => {
       try { sessionStorage.setItem(SCROLL_KEY, JSON.stringify({ url: placeKey(), y: Math.round(window.scrollY) })); } catch (e) {}
     });
-    return saved && saved.url === placeKey() && saved.y > 0 ? saved.y : null;
+    return saved && saved.url === placeKey() && typeof saved.y === "number" && saved.y >= 0 ? saved.y : null;
   }
   function restorePlace(savedY) {
     let target = null;
