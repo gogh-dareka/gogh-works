@@ -2419,7 +2419,56 @@
   /* ------------------------------------------------------------------------
      Init
      ------------------------------------------------------------------------ */
+  /* Reload keeps your place. The page is built after its data arrives, so the browser's own
+     restoring (and its jump to a #section in the address) happens while the page is still short
+     and lands in the wrong place, typically the first room. We keep the position ourselves and
+     put it back once everything is in place. */
+  const SCROLL_KEY = "gw-scroll";
+  const placeKey = () => location.pathname + location.hash;
+  function takeSavedPlace() {
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    let saved = null;
+    try {
+      saved = JSON.parse(sessionStorage.getItem(SCROLL_KEY) || "null");
+      sessionStorage.removeItem(SCROLL_KEY);
+    } catch (e) { /* private mode: start at the top */ }
+    window.addEventListener("pagehide", () => {
+      try { sessionStorage.setItem(SCROLL_KEY, JSON.stringify({ url: placeKey(), y: Math.round(window.scrollY) })); } catch (e) {}
+    });
+    return saved && saved.url === placeKey() && saved.y > 0 ? saved.y : null;
+  }
+  function restorePlace(savedY) {
+    let target = null;
+    if (savedY === null) {
+      const h = location.hash;
+      if (!h || /^#room-/.test(h)) return;
+      try { target = document.querySelector(h); } catch (e) { return; }
+      if (!target) return;
+    }
+    const placeY = () => {
+      if (savedY !== null) return savedY;
+      const headerH = $("#siteHeader").offsetHeight;
+      const head = target.classList.contains("section") ? $(".section-head", target) : null;
+      const gap = head ? Math.round(Math.min(56, Math.max(28, window.innerHeight * 0.05))) : 0;
+      return Math.max(0, Math.round((head || target).getBoundingClientRect().top + window.scrollY - (target.id === "top" ? 0 : headerH + gap)));
+    };
+    let moved = false; // the reader scrolls first: leave them where they are
+    ["wheel", "touchstart", "keydown"].forEach((t) => window.addEventListener(t, () => { moved = true; }, { once: true, passive: true }));
+    const go = () => {
+      if (moved) return;
+      const html = document.documentElement;
+      html.style.scrollBehavior = "auto"; // the page's smooth scrolling is for clicks, not for this
+      window.scrollTo(0, placeY());
+      html.style.scrollBehavior = "";
+    };
+    go();
+    requestAnimationFrame(go);
+    // fonts can still change the height of the text above; put it right once more
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => requestAnimationFrame(go));
+  }
+
   async function init() {
+    const savedY = takeSavedPlace();
     applySquircles(); // phones: frame the first photo before anything loads
     state.lang = initialLang();
 
@@ -2481,6 +2530,7 @@
     [reduceMotion, touchScreen].forEach((mq) => mq.addEventListener && mq.addEventListener("change", onMotionPref));
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { refitHero(); lockTextHeights(); queueMeasure(); });
     measureScroll();
+    restorePlace(savedY);
 
     // Shared link to a room: https://…/#room-room-id
     const id = roomIdFromHash();
