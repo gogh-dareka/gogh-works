@@ -2336,6 +2336,16 @@
     queueMeasure();
   }
 
+  /** After the scrolling has been still for a moment: show the words of the rooms at rest. */
+  function showRestedCaptions() {
+    const c = scrollCache;
+    if (!c.roomN) return;
+    const rel = window.scrollY - c.roomsTop;
+    c.rooms.forEach((room, i) => {
+      if (rel >= i * c.roomP - c.roomH * 0.02) room.querySelector(".room-caption").classList.add("is-shown");
+    });
+  }
+
   function onScroll() {
     if (ticking) return;
     ticking = true;
@@ -2380,12 +2390,15 @@
         const P = c.roomP;
         const on = rel > -c.vh * 0.35 && rel < (c.roomN - 1) * P + c.dwell + c.roomH * 0.5;
         const idx = Math.max(0, Math.min(c.roomN - 1, Math.floor((rel + c.roomH * 0.5) / P)));
+        let waiting = false;
         c.rooms.forEach((room, i) => {
-          // The words belong to a room at rest: they rise in each time it arrives and step away
-          // as soon as it moves back down, so every arrival shows the same entrance
+          // The words belong to a room at rest: they step away as soon as it moves back down, and
+          // rise in only once the scrolling has actually stopped (a phone's flick creeps the last
+          // few pixels for a long time; starting then looked like the name was already there)
           const cap = room.querySelector(".room-caption");
           const atRest = rel >= i * P - c.roomH * 0.02;
-          if (atRest !== cap.classList.contains("is-shown")) cap.classList.toggle("is-shown", atRest);
+          if (!atRest && cap.classList.contains("is-shown")) cap.classList.remove("is-shown");
+          else if (atRest && !cap.classList.contains("is-shown")) waiting = true;
           // 0 → 1 while the next room slides over this one
           const cover = i < c.roomN - 1 ? Math.round(Math.max(0, Math.min(1, (rel - i * P - c.dwell) / c.roomH)) * 100) / 100 : 0;
           if (cover !== c.covers[i]) {
@@ -2393,6 +2406,8 @@
             c.covers[i] = cover;
           }
         });
+        clearTimeout(c.showTimer);
+        if (waiting) c.showTimer = setTimeout(showRestedCaptions, 160);
         if (on !== c.rpOn) {
           $("#roomsProgress").classList.toggle("is-on", on);
           c.rpOn = on;

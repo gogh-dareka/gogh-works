@@ -946,8 +946,8 @@ html.is-jumping { scroll-snap-type: none; }
 }
 .js .room .room-caption.is-shown > * { opacity: 1; transform: none; }
 .js .room .room-caption.is-shown .room-stamp { transition-delay: 0.15s; }
-.js .room .room-caption.is-shown .room-name { transition-delay: 0.25s; }
-.js .room .room-caption.is-shown .room-cta { transition-delay: 0.6s; }
+.js .room .room-caption.is-shown .room-name { transition-delay: 0.1s; }
+.js .room .room-caption.is-shown .room-cta { transition-delay: 0.45s; }
 /* Rooms shown by a nav jump: final state at once (no fade) */
 .js .room.is-direct .room-figure,
 .js .room.is-direct .room-scale,
