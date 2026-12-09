@@ -1288,8 +1288,24 @@
     target.focus({ preventScroll: true });
   }
 
-  /* Touch screens: a thumb flick often stops with one room half over another. Shortly after the
-     scrolling stops (finger lifted, momentum over), finish the slide to whichever room is closer.
+  /* Scroll speed in px per ms, smoothed. A phone's flick ends with a long, almost invisible
+     creep; waiting for the scrolling to stop completely makes everything feel late, so
+     "has stopped" below means "has become very slow". */
+  const motion = { y: 0, t: 0, v: 0, dir: 0 };
+  window.addEventListener("scroll", () => {
+    const now = performance.now();
+    const y = window.scrollY;
+    const dt = now - motion.t;
+    if (dt > 0 && dt < 200) motion.v = motion.v * 0.5 + (Math.abs(y - motion.y) / dt) * 0.5;
+    else motion.v = Math.abs(y - motion.y) / 16; // first move after a pause: one frame's worth
+    if (y !== motion.y) motion.dir = y > motion.y ? 1 : -1;
+    motion.y = y;
+    motion.t = now;
+  }, { passive: true });
+  const SLOW = 0.12; // px/ms ≈ 2px a frame: to the eye, at rest
+
+  /* Touch screens: a thumb flick often stops with one room half over another. Once the
+     scrolling has nearly stopped (finger lifted, momentum almost spent), finish the slide.
      Only between rooms, only on touch screens, and never against a finger that is still down. */
   function settleRooms() {
     const coarse = window.matchMedia("(pointer: coarse)");
@@ -1303,8 +1319,11 @@
     const settle = () => {
       const c = scrollCache;
       if (!coarse.matches || touching || !c.roomN || !c.roomH) return;
-      if (document.documentElement.classList.contains("is-jumping") || Date.now() < settlingUntil) return;
-      const rel = window.scrollY - c.roomsTop;
+      if (document.documentElement.classList.contains("is-jumping")) return;
+      // a slide is already under way: look again once it has had time to finish
+      if (Date.now() < settlingUntil) { clearTimeout(timer); timer = setTimeout(settle, settlingUntil - Date.now() + 60); return; }
+      // where the glide would come to rest by itself (a phone's momentum fades over about half a second)
+      const rel = window.scrollY - c.roomsTop + motion.dir * motion.v * 450;
       const H = c.roomH, P = c.roomP;
       for (let i = 1; i < c.roomN; i++) {
         // room i slides in over [start, end]. Only between two rooms: the first room is reached
@@ -1313,8 +1332,10 @@
         const start = end - H;
         if (rel <= start || rel >= end) continue;
         const p = (rel - start) / H;
-        if (p < 0.15 || p > 0.85) return; // close enough to rest already
-        const to = Math.round(c.roomsTop + (p >= 0.5 ? end : start));
+        if (p < 0.12 || p > 0.88) return; // close enough to rest already
+        // follow the way the thumb was going: a little less than half way is enough to mean "the next one"
+        const forward = motion.dir > 0 ? p >= 0.4 : motion.dir < 0 ? p > 0.6 : p >= 0.5;
+        const to = Math.round(c.roomsTop + (forward ? end : start));
         settlingUntil = Date.now() + 900;
         window.scrollTo({ top: to, behavior: reduceMotion.matches ? "instant" : "smooth" });
         return;
@@ -1323,7 +1344,12 @@
     window.addEventListener("touchstart", () => { touching = true; clearTimeout(timer); }, { passive: true });
     window.addEventListener("touchend", () => { touching = false; queue(); }, { passive: true });
     window.addEventListener("touchcancel", () => { touching = false; queue(); }, { passive: true });
-    window.addEventListener("scroll", () => { if (coarse.matches && !touching) queue(); }, { passive: true });
+    window.addEventListener("scroll", () => {
+      if (!coarse.matches || touching) return;
+      // as soon as a flick has slowed right down, finish the slide (no waiting for the creep)
+      queue(); // and in any case once it has stopped
+      if (motion.v < SLOW * 2) settle();
+    }, { passive: true });
   }
 
   function bindJumps() {
@@ -2398,7 +2424,10 @@
           const cap = room.querySelector(".room-caption");
           const atRest = rel >= i * P - c.roomH * 0.02;
           if (!atRest && cap.classList.contains("is-shown")) cap.classList.remove("is-shown");
-          else if (atRest && !cap.classList.contains("is-shown")) waiting = true;
+          else if (atRest && !cap.classList.contains("is-shown")) {
+            if (motion.v < SLOW) cap.classList.add("is-shown");
+            else waiting = true;
+          }
           // 0 → 1 while the next room slides over this one
           const cover = i < c.roomN - 1 ? Math.round(Math.max(0, Math.min(1, (rel - i * P - c.dwell) / c.roomH)) * 100) / 100 : 0;
           if (cover !== c.covers[i]) {
