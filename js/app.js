@@ -551,6 +551,7 @@
       ? `<div class="pop-media${dir}"><div class="pop-hero${c.tall ? " tall" : ""}"><img src="${esc(assetUrl(c.imgs[0]))}" alt=""${c.pos ? ` style="object-position:${POSITIONS[c.pos]}"` : ""}></div>${c.imgs.length > 1 ? `<div class="pop-thumbs">${c.imgs.map((s, k) => `<button type="button" class="${k ? "" : "is-on"}" data-src="${esc(assetUrl(s))}" aria-label="${esc(label(k))}"><img src="${esc(assetUrl(s))}" alt="" decoding="async"></button>`).join("")}</div>` : ""}</div>`
       : "";
     body.classList.toggle("no-media", !media);
+    pop.classList.toggle("is-text", !media);
     body.innerHTML = `${media}<div class="pop-text${dir || (anim ? " swap" : "")}">${c.text}</div>`;
     body.scrollTop = 0;
     watchImages(body);
@@ -740,7 +741,7 @@
       nothing where it leaves the straight edge (a plain semicircle starts bending all at once, which is
       the visible join). Worked out as points, enough of them to be smooth at any screen density */
   function squircle(w, h) {
-    const b = h / 2, a = Math.min(w / 2, h * 0.6), n = 2.6, steps = 28, f = (v) => +v.toFixed(2), pts = [];
+    const b = h / 2, a = Math.min(w / 2, h * 0.54), n = 2.25, steps = 32, f = (v) => +v.toFixed(2), pts = [];
     const end = (cx, from, to) => {
       for (let k = 0; k <= steps; k++) {
         const t = from + ((to - from) * k) / steps, c = Math.cos(t), sn = Math.sin(t);
@@ -759,7 +760,8 @@
     dock.querySelector(".dock-edge path").setAttribute("d", d);
     $$("a", dock).forEach((a) => a.offsetWidth && a.style.setProperty("--sq", `path("${squircle(a.offsetWidth, a.offsetHeight)}")`));
   }
-  if (window.ResizeObserver) new ResizeObserver(shapeDock).observe($("dock"));
+  // redrawn whenever the bar or any of its places changes size (the web font arriving late, for one)
+  if (window.ResizeObserver) { const ro = new ResizeObserver(shapeDock); [$("dock"), ...$$("#dock a")].forEach((el) => ro.observe(el)); }
   if (document.fonts) document.fonts.ready.then(shapeDock);
   addEventListener("resize", shapeDock);
   // jumping to a section: an eased glide, then its heading line draws itself.

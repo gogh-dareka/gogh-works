@@ -65,7 +65,7 @@ html[data-theme="night"] .theme .rays{transform:rotate(60deg) scale(.4);opacity:
   .top{grid-template-columns:1fr auto}.top nav{display:none}
   /* the menu at the bottom: Apple's continuous corners (the curve eases into the straight edge, no visible join).
      The shape is a path worked out in the script for the bar's size; glass, edge and shadow are separate layers */
-  .dock{display:flex;position:fixed;z-index:31;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));gap:2px;padding:5px;
+  .dock{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;position:fixed;z-index:31;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));gap:2px;padding:5px;
     --dock-bg:rgba(243,241,236,.72);--dock-shade:rgba(23,27,38,.2);--edge-top:rgba(255,255,255,.85);--edge-bottom:rgba(23,27,38,.12);
     transform:translate(-50%,calc(100% + 40px + env(safe-area-inset-bottom)));visibility:hidden;transition:transform .7s var(--ease),visibility 0s linear .7s}
   .dock.is-on{transform:translateX(-50%);visibility:visible;transition:transform .7s var(--ease)}
@@ -74,7 +74,7 @@ html[data-theme="night"] .theme .rays{transform:rotate(60deg) scale(.4);opacity:
   .dock-shade i{position:absolute;inset:0;background:var(--dock-shade);clip-path:var(--sq,inset(0 round 99px));transition:background-color .6s ease}
   .dock-glass{clip-path:var(--sq,inset(0 round 99px));background:var(--dock-bg);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);transition:background-color .6s ease}
   .dock-edge{width:100%;height:100%;overflow:visible}
-  .dock a{position:relative;z-index:1;isolation:isolate;white-space:nowrap;padding:8px 13px;font-size:12.5px;color:var(--ink-soft);transition:color .4s ease}
+  .dock a{position:relative;z-index:1;isolation:isolate;white-space:nowrap;text-align:center;padding:8px 13px;font-size:12.5px;color:var(--ink-soft);transition:color .4s ease}
   .dock a.is-here{color:var(--bg)}
   /* the section you are in: its own dark lozenge fades up behind its name (each has its own, so nothing travels) */
   .dock a::before{content:"";position:absolute;inset:0;z-index:-1;clip-path:var(--sq,inset(0 round 99px));background:var(--ink);opacity:0;transform:scale(.88);transition:opacity .35s ease,transform .5s cubic-bezier(.22,1,.36,1),background-color .6s ease}
@@ -86,7 +86,7 @@ html[data-theme="night"] .theme .rays{transform:rotate(60deg) scale(.4);opacity:
 .stage-sticky{position:sticky;top:0;height:100svh;overflow:hidden}
 .window{position:absolute;inset:0}
 .window img,.window video{display:block;width:100%;height:100%;object-fit:cover;transform:scale(var(--z,1.15))}
-.giant{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;justify-content:space-between;padding:0 var(--pad);
+.giant{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;justify-content:center;gap:calc(min(34vw, 340px) + 2 * clamp(28px, 3.2vw, 64px));padding:0 var(--pad);
   font-weight:300;font-size:clamp(44px,calc(((100vw - min(34vw, 340px)) / 2 - var(--pad) - 28px) / 3),240px);letter-spacing:-.05em;line-height:1;pointer-events:none}
 .giant span:last-child{text-align:right}
 .stage-note{position:absolute;left:var(--pad);right:var(--pad);bottom:24px;display:flex;justify-content:flex-end;align-items:flex-end;font-size:12px;color:var(--ink-soft);transition:color .4s}
@@ -127,7 +127,7 @@ html[data-theme="night"] .theme .rays{transform:rotate(60deg) scale(.4);opacity:
   .giant span:first-child{--dir:-1}.giant span:last-child{--dir:1}
   @keyframes part{to{translate:calc(var(--dir) * 60vw) 0}}
 }
-@media (max-width:760px){.giant{top:0;bottom:0;transform:none;flex-direction:column;justify-content:space-between;padding:calc(64px + env(safe-area-inset-top)) var(--pad) 74px;font-size:27vw}}
+@media (max-width:760px){.giant{top:0;bottom:0;transform:none;flex-direction:column;justify-content:space-between;gap:0;padding:calc(64px + env(safe-area-inset-top)) var(--pad) 74px;font-size:27vw}}
 
 /* section heads */
 .sec{padding-top:clamp(100px,13vw,170px)}
@@ -260,6 +260,22 @@ body.is-pop .pop{transform:translate(-50%,-50%);opacity:1;visibility:visible;tra
 .pop-thumbs button.is-on{opacity:1}.pop-thumbs button.is-on::after{opacity:1}
 .pop-thumbs img,.pop-hero img{opacity:0;transition:opacity .5s ease}.pop-thumbs img.is-loaded,.pop-hero img.is-loaded{opacity:1}
 .pop-text{padding:30px clamp(22px,3vw,40px) 60px;max-width:640px}
+@media (min-width:761px){
+  .pop{height:auto;max-height:min(88vh,820px);transition:transform .7s var(--ease),opacity .45s ease,visibility 0s linear .7s,width .5s var(--ease)}
+  body.is-pop .pop{transition:transform .7s var(--ease),opacity .45s ease,width .5s var(--ease)}
+  .pop.is-text{width:min(680px,92vw)}
+  .pop-body{align-items:stretch}
+  .pop-media{align-self:start}
+  /* an outfit stands at full height beside its details */
+  .pop-hero.tall{aspect-ratio:auto;height:calc(min(88vh, 820px) - 76px)}
+  .pop-media:has(.pop-thumbs) .pop-hero.tall{height:calc(min(88vh, 820px) - 168px)}
+  /* the details: name and words at the top, the facts and links settle at the foot, level with the picture */
+  .pop-text{display:flex;flex-direction:column;padding-bottom:28px}
+  .pop-text .facts{margin-top:auto;padding-top:26px}
+  .pop-text .facts:empty{display:none}
+  .pop-text .facts:empty + .links-row,.pop-text .facts:empty + .go-link{margin-top:auto}
+  .pop-text .go-link,.pop-text .links-row{align-self:flex-start}
+}
 .pop-text .no{font-size:12.5px;color:var(--gold-ink);font-variant-numeric:tabular-nums}
 .pop-text h3{font-family:var(--sans);font-weight:400;font-size:clamp(24px,2.6vw,34px);letter-spacing:.03em;margin-top:4px;line-height:1.4}
 .pop-text .en{font-weight:300;color:var(--ink-soft)}
