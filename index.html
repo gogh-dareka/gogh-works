@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>dareka / gogh works</title>
   <meta name="description" content="作業集中アプリ gogh のマルチルーム、自作ツール、プレイリストの一覧" />
-  <meta name="theme-color" content="#121826" />
+  <meta name="theme-color" content="#f3f1ec" />
   <link rel="canonical" href="https://gogh-dareka.github.io/gogh-works/" />
 
   <!-- OGP / SNS share card
@@ -33,314 +33,91 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500&family=Zen+Kaku+Gothic+New:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500&family=Zen+Kaku+Gothic+New:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/style.css" />
-  <script>document.documentElement.classList.add("js");</script>
+  <!-- day or night before anything is drawn, so a dark device never sees a flash of paper -->
+  <script>
+    if (matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.dataset.theme = "night";
+  </script>
 </head>
 <body>
-  <!-- Shown only when the first photo takes more than 0.6 s to arrive; gone as soon as it does -->
-  <div class="loader" id="loader" aria-hidden="true">
-    <svg class="loader-mark" viewBox="-30 -30 60 60" width="72" height="72">
-      <path class="lm-arch" pathLength="1" d="M-17 24 V-5 A17 17 0 0 1 17 -5 V24 Z" />
-      <line class="lm-stem" pathLength="1" x1="4" y1="-22" x2="4" y2="24" />
-      <circle class="lm-bowl" pathLength="1" cx="-4.5" cy="15" r="7.6" />
-    </svg>
-  </div>
-  <a class="skip-link" href="#rooms" data-i18n="skip">本文へ移動</a>
+<a class="skip" href="#rooms" data-i18n="skip">本文へ移動</a>
 
-  <!-- Header -->
-  <!-- starts as it looks over the first photo, so nothing changes once the script runs -->
-  <header class="site-header is-over-mark" id="siteHeader">
-    <a href="#top" class="brand" aria-label="dareka / gogh works">
-      <!-- the window mark: shown on phones while the large logo is on the first photo -->
-      <svg class="brand-mark" viewBox="-30 -30 60 60" width="30" height="30" aria-hidden="true">
-        <path d="M-17 24 V-5 A17 17 0 0 1 17 -5 V24 Z" fill="none" stroke="var(--accent-ink)" stroke-width="2.6" />
-        <line x1="4" y1="-22" x2="4" y2="24" stroke="currentColor" stroke-width="2.6" />
-        <circle cx="-4.5" cy="15" r="7.6" fill="none" stroke="currentColor" stroke-width="2.6" />
+<header class="top">
+  <a class="name" href="#"><span data-site="creatorName">dareka</span><span>gogh works</span></a>
+  <nav id="topNav" aria-label="メニュー" data-i18n-label="ariaMenu"><a href="#rooms">Rooms</a><a href="#outfits" data-needs="outfits">Outfits</a><a href="#tools">Tools</a><a href="#about">About</a><span class="ind" aria-hidden="true"></span></nav>
+  <span class="meta">
+    <button class="theme" type="button" id="themeBtn" role="switch" aria-checked="false" aria-label="夜の表示" data-i18n-label="theme">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <mask id="eclipse"><rect x="-6" y="-6" width="36" height="36" fill="#fff" /><circle class="cut" cx="16.5" cy="7.5" r="7" fill="#000" /></mask>
+        <circle class="disc" cx="12" cy="12" r="8" fill="currentColor" mask="url(#eclipse)" />
+        <g class="rays" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 .8v2.4M12 20.8v2.4M.8 12h2.4M20.8 12h2.4M4.1 4.1l1.7 1.7M18.2 18.2l1.7 1.7M4.1 19.9l1.7-1.7M18.2 5.8l1.7-1.7" /></g>
       </svg>
-      <span class="brand-name" data-site="creatorName">dareka</span>
-      <span class="brand-sub">gogh works</span>
-    </a>
+    </button>
+    <span class="lang" role="group" aria-label="言語を切り替える（JP / EN）" data-i18n-label="ariaLang"><button type="button" data-lang="jp">JP</button><i>/</i><button type="button" data-lang="en">EN</button></span>
+  </span>
+</header>
+<nav class="dock" id="dock" aria-label="メニュー" data-i18n-label="ariaMenu"><span class="ind" aria-hidden="true"></span><a href="#rooms">Rooms</a><a href="#outfits" data-needs="outfits">Outfits</a><a href="#tools">Tools</a><a href="#about">About</a></nav>
 
-    <nav class="site-nav" aria-label="メインメニュー" data-i18n-label="ariaMain">
-      <a href="#rooms" class="nav-link"><span data-i18n="navRooms">ルーム</span><span class="count" data-count="rooms">0</span></a>
-      <a href="#outfits" class="nav-link" data-needs="outfits" hidden><span data-i18n="navOutfits">コーデ</span><span class="count" data-count="outfits">0</span></a>
-      <a href="#projects" class="nav-link"><span data-i18n="navProjects">ツール・企画</span><span class="count" data-count="projects">0</span></a>
-      <a href="#profile" class="nav-link"><span data-i18n="navProfile">プロフィール</span></a>
-    </nav>
+<div class="intro-veil" aria-hidden="true"><svg viewBox="-30 -30 60 60"><path d="M-17 24 V-5 A17 17 0 0 1 17 -5 V24 Z" fill="none" stroke="currentColor" stroke-width="2.4" /><line x1="4" y1="-22" x2="4" y2="24" stroke="currentColor" stroke-width="2.4" /><circle cx="-4.5" cy="15" r="7.6" fill="none" stroke="currentColor" stroke-width="2.4" /></svg></div>
 
-    <div class="header-tools">
-      <button type="button" class="lang-toggle" data-lang-toggle aria-label="言語を切り替える（JP / EN）" data-i18n-label="ariaLang">
-        <span data-lang-opt="jp" class="is-active">JP</span><span class="lang-sep" aria-hidden="true">/</span><span data-lang-opt="en">EN</span>
-      </button>
-      <button type="button" class="menu-button" id="menuOpen" aria-haspopup="dialog" aria-controls="menu">
-        <span class="menu-lines" aria-hidden="true"></span>
-        <span class="visually-hidden" data-i18n="menuOpen">メニューを開く</span>
-      </button>
+<main>
+  <section class="stage" id="stage" aria-label="gogh works">
+    <div class="stage-sticky">
+      <div class="window" id="win"></div>
+      <div class="giant" aria-hidden="true"><span>gogh</span><span>works</span></div>
+      <button class="showing" type="button" id="showing"><small>Now showing</small><b id="showingName"></b><span data-i18n="viewRoom">この部屋を見る →</span></button>
+      <div class="stage-note" id="stageNote"><span class="jp" id="intro"></span><span class="cue">Scroll<i></i></span></div>
     </div>
-  </header>
+  </section>
 
-  <!-- Mobile menu -->
-  <dialog class="menu" id="menu" aria-label="メニュー" data-i18n-label="ariaMenu">
-    <div class="menu-inner">
-      <div class="menu-head">
-        <span class="brand-name" data-site="creatorName">dareka</span>
-        <button type="button" class="icon-button" data-close-menu>
-          <span class="icon-close" aria-hidden="true"></span>
-          <span class="visually-hidden" data-i18n="close">閉じる</span>
-        </button>
-      </div>
-      <ul class="menu-list">
-        <li><a href="#rooms" data-close-menu><span data-i18n="navRooms">ルーム</span><span class="count" data-count="rooms">0</span></a></li>
-        <li data-needs="outfits" hidden><a href="#outfits" data-close-menu><span data-i18n="navOutfits">コーデ</span><span class="count" data-count="outfits">0</span></a></li>
-        <li><a href="#projects" data-close-menu><span data-i18n="navProjects">ツール・企画</span><span class="count" data-count="projects">0</span></a></li>
-        <li><a href="#profile" data-close-menu><span data-i18n="navProfile">プロフィール</span></a></li>
-      </ul>
-      <button type="button" class="lang-toggle lang-toggle--menu" data-lang-toggle aria-label="言語を切り替える（JP / EN）" data-i18n-label="ariaLang">
-        <span data-lang-opt="jp" class="is-active">JP</span><span class="lang-sep" aria-hidden="true">/</span><span data-lang-opt="en">EN</span>
-      </button>
-    </div>
-  </dialog>
-
-  <main id="top">
-    <h1 class="visually-hidden" data-site="siteTitle">dareka / gogh works</h1>
-
-    <!-- Hero: full-bleed slideshow -->
-    <section class="hero" id="hero" data-mode="image" data-count="0" aria-roledescription="carousel" aria-label="注目のルーム" data-i18n-label="ariaHero">
-      <div class="hero-stage" id="heroStage"></div>
-      <div class="hero-shade" aria-hidden="true"></div>
-
-      <!-- Bottom row: controls (left) and caption (right) share one baseline -->
-      <div class="hero-bar">
-        <div class="hero-controls" id="heroControls">
-          <span class="visually-hidden" id="heroStatus" aria-live="polite"></span>
-          <span class="hero-counter" aria-hidden="true">
-            <span class="hero-index" id="heroIndex"></span><span class="hero-total" id="heroTotal"></span>
-          </span>
-          <span class="hero-progress" aria-hidden="true"><span id="heroProgress"></span></span>
-          <button type="button" class="icon-button" id="heroPause" aria-pressed="false">
-            <span class="icon-pause" aria-hidden="true"></span>
-            <span class="visually-hidden" data-i18n="pause">スライドを一時停止</span>
-          </button>
-          <button type="button" class="icon-button" id="heroPrev">
-            <span class="icon-arrow icon-arrow--prev" aria-hidden="true"></span>
-            <span class="visually-hidden" data-i18n="prevSlide">前のスライド</span>
-          </button>
-          <button type="button" class="icon-button" id="heroNext">
-            <span class="icon-arrow" aria-hidden="true"></span>
-            <span class="visually-hidden" data-i18n="nextSlide">次のスライド</span>
-          </button>
-        </div>
-
-        <a class="hero-caption" id="heroCaption" href="#rooms" hidden>
-          <span class="hero-text" id="heroText"></span>
-          <span class="hero-cta" id="heroCta"><span data-i18n="viewDetails">詳細を見る</span><span class="cta-line" aria-hidden="true"></span></span>
-        </a>
-      </div>
-
-      <!-- phones: paper frame with a rounded window over the photo (see app.js applySquircles) -->
-      <div class="hero-window" aria-hidden="true"></div>
-
-      <!-- Large logo on the first photo ("写真" / "動画" only); the small header logo hides meanwhile -->
-      <div class="hero-mark" aria-hidden="true">
-        <span class="hero-mark-name" data-site="creatorName">dareka</span>
-        <span class="hero-mark-sub">gogh works</span>
-      </div>
-
-      <!-- Contents, bottom right: the same links as the header menu, large enough to be seen on the first screen -->
-      <nav class="hero-index" aria-label="サイトの内容" data-i18n-label="ariaHeroIndex">
-        <a href="#rooms"><span data-i18n="navRooms">ルーム</span><span class="count" data-count="rooms">0</span></a>
-        <a href="#outfits" data-needs="outfits" hidden><span data-i18n="navOutfits">コーデ</span><span class="count" data-count="outfits">0</span></a>
-        <a href="#projects"><span data-i18n="navProjects">ツール・企画</span><span class="count" data-count="projects">0</span></a>
-        <a href="#profile"><span data-i18n="navProfile">プロフィール</span></a>
-      </nav>
-
-      <span class="scroll-cue" aria-hidden="true"><span class="scroll-cue-label">Scroll</span><span class="scroll-cue-line"></span></span>
-    </section>
-
-    <!-- Intro -->
-    <section class="intro" aria-label="サイト紹介" data-i18n-label="ariaIntro">
-      <div class="container intro-inner">
-        <p class="intro-title" data-site="siteTitle">dareka / gogh works</p>
-        <p class="intro-text" data-site-i18n="intro"></p>
-      </div>
-    </section>
-
-    <!-- Rooms (light) -->
-    <section class="section section--light" id="rooms" aria-labelledby="roomsHeading">
-      <div class="container">
-        <header class="section-head">
-          <h2 class="section-title" id="roomsHeading">
-            <span data-i18n="roomsTitle">ルーム</span><span class="section-count" data-count="rooms">0</span>
-          </h2>
-          <p class="section-note" data-i18n="roomsNote">写真を選ぶと、​詳細とIDを​表示します​（公開順）</p>
-        </header>
-      </div>
-      <!-- One room per screen: each stays put while the next one slides over it -->
-      <div class="rooms" id="roomsList"></div>
-      <div class="rooms-progress" id="roomsProgress" aria-hidden="true">
-        <span class="rp-num" id="rpNow">01</span>
-        <span class="rp-track"><span class="rp-fill" id="rpFill"></span></span>
-        <span class="rp-num" id="rpTotal">01</span>
-      </div>
-    </section>
-
-    <!-- Outfits (light). Hidden until data/outfits.json has a published item. -->
-    <section class="section section--stage" id="outfits" aria-labelledby="outfitsHeading" data-needs="outfits" hidden>
-      <div class="container">
-        <header class="section-head">
-          <h2 class="section-title" id="outfitsHeading">
-            <span data-i18n="outfitsTitle">コーデ</span><span class="section-count" data-count="outfits">0</span>
-          </h2>
-          <p class="section-note" data-i18n="outfitsNote">配布コードを gogh で​入力すると、​アバターの衣装を​受け取れます</p>
-        </header>
-        <!-- A line-up: outfits stand side by side on one floor line -->
-        <div class="outfits-stage">
-          <div class="outfits-drift" aria-hidden="true">
-            <div class="drift-track"><span>Outfits　コーデ　Outfits　コーデ　</span><span>Outfits　コーデ　Outfits　コーデ　</span></div>
-          </div>
-          <ul class="outfits" id="outfitList"></ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- Tools & Projects (warm paper) -->
-    <section class="section section--deep" id="projects" aria-labelledby="projectsHeading">
-      <div class="container">
-        <header class="section-head">
-          <h2 class="section-title" id="projectsHeading">
-            <span data-i18n="projectsTitle">ツール・企画</span><span class="section-count" data-count="projects">0</span>
-          </h2>
-          <p class="section-note" data-i18n="projectsNote">Obsidianプラグイン、​プレイリスト、​テンプレート</p>
-        </header>
-        <div id="projectFeatured"></div>
-        <ul class="project-list" id="projectList"></ul>
-      </div>
-    </section>
-
-    <!-- Profile (dark) -->
-    <section class="section section--dark section--profile" id="profile" aria-labelledby="profileHeading">
-      <div class="container profile">
-        <div class="profile-head">
-          <div class="profile-avatar" id="profileAvatar" hidden></div>
-          <div>
-            <p class="profile-label" data-i18n="profileTitle">プロフィール</p>
-            <h2 class="profile-name" id="profileHeading" data-site="creatorName">dareka</h2>
-          </div>
-        </div>
-        <div class="profile-body">
-          <p class="profile-text" data-site-i18n="about"></p>
-          <ul class="link-list" id="socialList"></ul>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <p class="footer-note" data-site-i18n="note"></p>
-      <p class="footer-copy">&copy; <span id="footerYear">2026</span> <span data-site="creatorName">dareka</span></p>
-      <a class="footer-top" href="#top" data-i18n="backToTop">ページ上部へ</a>
-    </div>
-  </footer>
-
-  <!-- Room detail -->
-  <dialog class="room-dialog" id="roomDialog" aria-labelledby="dialogTitle">
-    <div class="room-dialog-panel">
-      <div class="dialog-bar">
-        <span class="dialog-stamp" id="dialogStamp"></span>
-        <button type="button" class="icon-button" id="dialogClose">
-          <span class="icon-close" aria-hidden="true"></span>
-          <span class="visually-hidden" data-i18n="close">閉じる</span>
-        </button>
-      </div>
-
-      <div class="dialog-media">
-        <div class="dialog-figure-wrap">
-          <button type="button" class="dialog-figure" id="dialogFigure">
-            <span class="dialog-figure-inner" id="dialogVisual"></span>
-            <span class="dialog-zoom" data-i18n="enlarge">拡大</span>
-          </button>
-          <button type="button" class="media-step media-step--prev" id="mediaPrev" hidden>
-            <span class="icon-arrow icon-arrow--prev" aria-hidden="true"></span>
-            <span class="visually-hidden" data-i18n="prevImage">前の画像</span>
-          </button>
-          <button type="button" class="media-step media-step--next" id="mediaNext" hidden>
-            <span class="icon-arrow" aria-hidden="true"></span>
-            <span class="visually-hidden" data-i18n="nextImage">次の画像</span>
-          </button>
-        </div>
-        <div class="dialog-gallery-bar" id="dialogGalleryBar">
-          <span class="dialog-gallery-count" id="dialogGalleryCount" aria-live="polite"></span>
-          <div class="dialog-thumbs" id="dialogThumbs"></div>
-        </div>
-      </div>
-
-      <div class="dialog-info">
-        <h3 class="dialog-title" id="dialogTitle"></h3>
-        <p class="dialog-subtitle" id="dialogSubtitle"></p>
-        <p class="dialog-desc" id="dialogDesc"></p>
-        <ul class="dialog-specs" id="dialogSpecs"></ul>
-        <dl class="dialog-data" id="dialogData"></dl>
-        <nav class="dialog-pager" aria-label="ルームの移動" data-i18n-label="ariaPager">
-          <button type="button" class="pager-btn" id="dialogPrev"><span class="icon-arrow icon-arrow--prev" aria-hidden="true"></span><span data-i18n="prevRoom">前のルーム</span></button>
-          <button type="button" class="pager-btn pager-btn--next" id="dialogNext"><span data-i18n="nextRoom">次のルーム</span><span class="icon-arrow" aria-hidden="true"></span></button>
-        </nav>
+  <section class="sec" id="rooms" aria-labelledby="roomsHead">
+    <div class="sec-top up">
+      <div><h2 id="roomsHead">Rooms<sup id="nRooms"></sup></h2></div>
+      <div class="right"><span class="jp" data-i18n="rooms">ルーム</span><button class="all" type="button" id="allBtn" data-i18n="seeAll">すべて見る</button>
+        <div class="arrows" data-for="roomStrip"><button type="button" data-dir="-1" aria-label="前へ" data-i18n-label="prev">←</button><button type="button" data-dir="1" aria-label="次へ" data-i18n-label="next">→</button></div>
       </div>
     </div>
-  </dialog>
+    <div class="strip" id="roomStrip"></div>
+  </section>
 
-  <!-- Outfit detail -->
-  <dialog class="outfit-dialog" id="outfitDialog" aria-labelledby="outfitTitle">
-    <div class="outfit-panel">
-      <div class="dialog-bar">
-        <span class="dialog-stamp" id="outfitStamp"></span>
-        <button type="button" class="icon-button" id="outfitClose">
-          <span class="icon-close" aria-hidden="true"></span>
-          <span class="visually-hidden" data-i18n="close">閉じる</span>
-        </button>
-      </div>
-      <div class="outfit-media">
-        <div class="outfit-figure" id="outfitFigure"></div>
-        <div class="outfit-views" id="outfitViews" role="group" aria-label="写真の向き" data-i18n-label="ariaViews"></div>
-      </div>
-      <div class="outfit-info">
-        <h3 class="dialog-title" id="outfitTitle"></h3>
-        <p class="dialog-subtitle" id="outfitSubtitle"></p>
-        <p class="dialog-desc" id="outfitDesc"></p>
-        <p class="outfit-items-label" data-i18n="outfitItems">お品書き</p>
-        <ul class="outfit-items" id="outfitItems"></ul>
-        <p class="outfit-howto" data-i18n="outfitHowto">配布コードを gogh で入力すると受け取れます</p>
+  <section class="sec" id="outfits" aria-labelledby="outfitsHead" data-needs="outfits">
+    <div class="sec-top up">
+      <div><h2 id="outfitsHead">Outfits<sup id="nOutfits"></sup></h2></div>
+      <div class="right"><span class="jp" data-i18n="outfits">コーデ</span>
+        <div class="arrows" data-for="outfitStrip"><button type="button" data-dir="-1" aria-label="前へ" data-i18n-label="prev">←</button><button type="button" data-dir="1" aria-label="次へ" data-i18n-label="next">→</button></div>
       </div>
     </div>
-  </dialog>
+    <div class="strip outfits" id="outfitStrip"></div>
+  </section>
 
-  <!-- Lightbox -->
-  <dialog class="lightbox" id="lightbox" aria-label="画像の拡大表示" data-i18n-label="ariaViewer">
-    <div class="lightbox-top">
-      <span class="lightbox-count" id="lightboxCount" aria-live="polite"></span>
-      <button type="button" class="icon-button lightbox-close" id="lightboxClose">
-        <span data-i18n="backToDetails">詳細に戻る</span>
-        <span class="icon-close" aria-hidden="true"></span>
-      </button>
+  <section class="sec" id="tools" aria-labelledby="toolsHead">
+    <div class="sec-top up"><div><h2 id="toolsHead">Tools<sup id="nTools"></sup></h2></div><div class="right"><span class="jp" data-i18n="tools">ツール・企画</span></div></div>
+    <div class="tools" id="toolList"></div>
+  </section>
+
+  <section class="statement up" id="about" aria-labelledby="aboutHead">
+    <div class="who"><span class="face" id="face" hidden></span><div><h2 id="aboutHead" data-site="creatorName">dareka</h2><small class="jp" data-i18n="maker">gogh のマルチルーム制作</small></div></div>
+    <p class="lead" id="aboutLead"></p>
+    <p class="sub" id="aboutSub"></p>
+    <div class="links" id="links"></div>
+  </section>
+</main>
+<footer class="end"><div class="row1"><span class="jp" id="note"></span><span class="fine">© <span id="year">2026</span> gogh works</span></div></footer>
+
+<div class="veil" id="veil"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<aside class="pop" id="pop" role="dialog" aria-modal="true" aria-label="詳細" data-i18n-label="details">
+  <div class="pop-bar" id="popBar"><span class="grab"></span><span class="pop-where" id="popWhere"></span>
+    <div class="pop-nav">
+      <button type="button" id="popShare" aria-label="この項目のリンクを共有" data-i18n-label="share"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" style="display:block;margin:auto"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 11.5v8h14v-8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+      <button type="button" id="popPrev" aria-label="前へ" data-i18n-label="prev">←</button><button type="button" id="popNext" aria-label="次へ" data-i18n-label="next">→</button>
+      <button type="button" class="x" id="popClose" aria-label="閉じる" data-i18n-label="close">×</button>
     </div>
-    <div class="lightbox-body">
-      <button type="button" class="icon-button lightbox-step lightbox-step--prev" id="lightboxPrev">
-        <span class="icon-arrow icon-arrow--prev" aria-hidden="true"></span>
-        <span class="visually-hidden" data-i18n="prevImage">前の画像</span>
-      </button>
-      <div class="lightbox-stage" id="lightboxStage"></div>
-      <button type="button" class="icon-button lightbox-step lightbox-step--next" id="lightboxNext">
-        <span class="icon-arrow" aria-hidden="true"></span>
-        <span class="visually-hidden" data-i18n="nextImage">次の画像</span>
-      </button>
-    </div>
-  </dialog>
+  </div>
+  <div class="pop-body" id="popBody"></div>
+</aside>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-  <noscript><p class="noscript">このサイトの表示には JavaScript が必要です。 / JavaScript is required.</p></noscript>
-
-  <script src="./js/app.js"></script>
+<script src="./js/app.js"></script>
 </body>
 </html>
