@@ -15,8 +15,8 @@ html[data-theme="night"]{--bg:#111829;--card:#172036;--ink:#ece7dc;--ink-soft:#a
 html{overflow-x:clip;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%;transition:background-color 1.2s ease,color 1.2s ease}
 html[data-theme="night"].is-dusk{--bg:#0a0f1c;--ink:#ece7dc;--ink-soft:#a3a29c}
 html.is-dusk .end{background:transparent}
-html.is-dusk .dock{background:rgba(34,45,70,.86);box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 0 0 1px rgba(236,231,220,.13),inset 0 1px 0 rgba(236,231,220,.12)}
-html.is-dusk .dock a.is-here{color:#1f2940}
+html.is-dusk .dock{background:rgba(40,52,80,.62);box-shadow:0 12px 34px rgba(0,0,0,.4),0 1px 3px rgba(0,0,0,.3),inset 0 0 0 1px rgba(255,255,255,.1),inset 0 1px 1px rgba(255,255,255,.18)}
+html.is-dusk .dock a::before{background:rgba(236,231,220,.16)}
 .statement .lead,.statement .sub,.who small,.who h2,.statement .links a{transition:color 1.2s ease}
 body{font-family:var(--latin),var(--sans);font-size:14px;line-height:1.7;overflow-x:clip;font-feature-settings:"palt" 1;font-kerning:normal}
 h1,h2,h3,.t{text-wrap:balance}
@@ -65,14 +65,15 @@ html[data-theme="night"] .theme .rays{transform:rotate(60deg) scale(.4);opacity:
   .top{grid-template-columns:1fr auto}.top nav{display:none}
   /* the menu at the bottom, after Apple's rules: a capsule's corners are half its height, and the lozenge
      inside keeps the same centre (its radius is the bar's less the 5px of padding), so the two nest exactly */
-  .dock{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;position:fixed;z-index:31;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));gap:2px;padding:5px;border-radius:999px;
-    background:rgba(243,241,236,.74);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 8px 28px rgba(23,27,38,.12),inset 0 0 0 .5px rgba(23,27,38,.08),inset 0 1px 0 rgba(255,255,255,.55);
+  .dock{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;position:fixed;z-index:31;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));gap:2px;padding:6px;border-radius:999px;
+    background:rgba(250,249,246,.6);backdrop-filter:blur(24px) saturate(1.8);-webkit-backdrop-filter:blur(24px) saturate(1.8);box-shadow:0 12px 34px rgba(23,27,38,.13),0 1px 3px rgba(23,27,38,.08),inset 0 0 0 1px rgba(255,255,255,.55),inset 0 1px 1px rgba(255,255,255,.85);
     transform:translate(-50%,calc(100% + 40px + env(safe-area-inset-bottom)));visibility:hidden;transition:transform .7s var(--ease),visibility 0s linear .7s,background-color .6s ease,box-shadow .6s ease}
   .dock.is-on{transform:translateX(-50%);visibility:visible;transition:transform .7s var(--ease),background-color .6s ease,box-shadow .6s ease}
-  .dock a{position:relative;z-index:1;isolation:isolate;white-space:nowrap;text-align:center;padding:8px 13px;font-size:12.5px;color:var(--ink-soft);transition:color .4s ease}
-  .dock a.is-here{color:var(--bg)}
-  /* the section you are in: its own dark lozenge fades up behind its name (each has its own, so nothing travels) */
-  .dock a::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:999px;background:var(--ink);opacity:0;transform:scale(.88);transition:opacity .35s ease,transform .5s cubic-bezier(.22,1,.36,1),background-color .6s ease}
+  .dock a{position:relative;z-index:1;isolation:isolate;white-space:nowrap;text-align:center;padding:12px 15px;font-size:13.5px;line-height:1.2;color:var(--ink-soft);transition:color .4s ease}
+  .dock a.is-here{color:var(--ink);font-weight:500}
+  /* the section you are in: a soft lit lozenge fades up behind its name, as on the iPhone's tab bars
+     (each name has its own, so nothing travels) */
+  .dock a::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:999px;background:rgba(23,27,38,.08);opacity:0;transform:scale(.88);transition:opacity .35s ease,transform .5s cubic-bezier(.22,1,.36,1),background-color .6s ease}
   .dock a.is-here::before{opacity:1;transform:none}
 }
 
@@ -168,9 +169,9 @@ html[data-theme="night"] .theme .rays{transform:rotate(60deg) scale(.4);opacity:
 .card .pic.blank svg{width:44px;height:44px;opacity:.45}
 .card .pic.blank small{font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;opacity:.7}
 html[data-theme="night"] .card .pic.blank{background:linear-gradient(160deg,#1e2739,#151c2d)}
-html[data-theme="night"] .dock{background:rgba(34,45,70,.86);box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 0 0 1px rgba(236,231,220,.13),inset 0 1px 0 rgba(236,231,220,.12)}
-html[data-theme="night"].is-dusk .dock{background:rgba(26,35,56,.88)}
-html[data-theme="night"].is-dusk .dock a.is-here{color:#1a2338}
+html[data-theme="night"] .dock{background:rgba(40,52,80,.62);box-shadow:0 12px 34px rgba(0,0,0,.4),0 1px 3px rgba(0,0,0,.3),inset 0 0 0 1px rgba(255,255,255,.1),inset 0 1px 1px rgba(255,255,255,.18)}
+html[data-theme="night"] .dock a::before{background:rgba(236,231,220,.16)}
+html[data-theme="night"].is-dusk .dock{background:rgba(30,40,64,.66)}
 html[data-theme="night"] .veil{background:rgba(0,0,0,.5)}
 /* night: the white behind an outfit is only softened, so it does not glare (it was dimmed to a dull grey before) */
 html[data-theme="night"] .outfits .card .pic,html[data-theme="night"] .pop-hero.tall{filter:brightness(.88) saturate(.95)}
@@ -274,11 +275,20 @@ body.is-pop .pop{transform:translate(-50%,-50%);opacity:1;visibility:visible;tra
   /* the details: name and words at the top, the facts and links settle at the foot */
   .pop-text{display:flex;flex-direction:column;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:28px}
   .pop-text .facts{margin-top:auto;padding-top:26px}
-  .pop-text .facts:empty{display:none}
-  .pop-text .facts:empty + .links-row,.pop-text .facts:empty + .go-link,.pop-text .facts:empty + .muted{margin-top:auto}
-  .pop-text .go-link,.pop-text .links-row{align-self:flex-start}
+  /* the place for links is kept even when there are none, so the facts above sit at the same height */
+  .pt-links{min-height:42px;margin-top:26px}
+  .pt-links .go-link,.pt-links .links-row{margin-top:0}
 }
-@media (max-width:760px){.pop-media.is-empty{display:none}}
+/* the row of thumbnails is always there (one photo shows one, none keeps its space empty) */
+.pop-thumbs{box-sizing:border-box;min-height:83px}
+@media (min-width:761px){.pop-thumbs{min-height:89px}}
+@media (max-width:760px){
+  /* phones: every picture takes the same 4:3 place (an outfit stands within it), so titles start at the same height */
+  .pop-hero,.pop-hero.tall{aspect-ratio:4/3}
+  .pop-hero.tall img{padding-top:3%}
+  .pop-hero.is-blank{display:grid;place-items:center;color:var(--ink-soft)}
+  .pop-hero.is-blank svg{width:40px;height:40px;opacity:.6}
+}
 .pop-text .no{font-size:12.5px;color:var(--gold-ink);font-variant-numeric:tabular-nums}
 .pop-text h3{font-family:var(--sans);font-weight:400;font-size:clamp(24px,2.6vw,34px);letter-spacing:.03em;margin-top:4px;line-height:1.4}
 .pop-text .en{font-weight:300;color:var(--ink-soft)}
@@ -326,3 +336,16 @@ html[data-theme="night"] .copy,html[data-theme="night"] .pop-nav .x{background:r
 .links-row{display:flex;flex-wrap:wrap;gap:10px 14px;margin-top:28px}
 .links-row .go-link{margin-top:0}
 .go-link.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+
+/* the details: the same parts in the same order for every item */
+.pt-desc p{margin-top:16px}
+.pt-desc:empty{display:none}
+.pt-links .muted.later{font-size:12px;line-height:42px;margin-top:0}
+@media (max-width:760px){
+  /* phones: what varies in length (the description) comes last, so the facts and links never move */
+  .pop-text{display:flex;flex-direction:column}
+  .pt-head{order:1}.pop-text .facts{order:2}.pt-links{order:3}.pt-desc{order:4}
+  .pt-links:empty{display:none}
+  .pt-links{margin-top:22px}.pt-links .go-link,.pt-links .links-row{margin-top:0}
+  .pt-desc{margin-top:8px}
+}

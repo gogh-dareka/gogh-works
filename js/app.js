@@ -503,33 +503,40 @@
   const copyBtn = (value, label) => `<button class="copy" type="button" data-copy="${esc(value)}">${esc(label || L().copy)}</button>`;
   const fact = (dt, dd, extra = "<span></span>") => (dd ? `<div><dt>${esc(dt)}</dt><dd>${dd}</dd>${extra}</div>` : "");
 
+  /* The details are built from the same parts in the same order for every item, so things stay in place
+     as you move along: the English name always keeps its line, a room always lists the same facts, and
+     the place for links is kept even when there are none. The description goes last on phones (see the
+     stylesheet), as its length is the one thing that varies */
   function content(kind, i) {
-    const t = L(), x = state[kind][i], n = state[kind].length;
-    const head = `<span class="no">${t.kinds[kind]} ${pad2(i + 1)} / ${pad2(n)}</span><h3>${nameHTML(pick(x, "title") || t.untitled)}</h3>${other(x, "title") ? `<div class="en">${esc(other(x, "title"))}</div>` : ""}`;
+    const t = L(), x = state[kind][i], n = state[kind].length, dash = "—";
+    const head = `<div class="pt-head"><span class="no">${t.kinds[kind]} ${pad2(i + 1)} / ${pad2(n)}</span><h3>${nameHTML(pick(x, "title") || t.untitled)}</h3><div class="en">${esc(other(x, "title")) || "&nbsp;"}</div></div>`;
+    const desc = (text) => `<div class="pt-desc">${text ? `<p>${phrases(text)}</p>` : ""}</div>`;
+    const links = (html) => `<div class="pt-links">${html}</div>`;
     const imgs = imagesOf(kind, x);
     if (kind === "room") {
       const text = pick(x, "description") || pick(x, "summary") || (imgs.length ? "" : t.roomWip);
-      const links = [x.workshopUrl && `<a class="go-link" href="${esc(x.workshopUrl)}" target="_blank" rel="noopener">${esc(t.workshop)} <i>→</i></a>`, x.playlistUrl && `<a class="go-link ghost" href="${esc(x.playlistUrl)}" target="_blank" rel="noopener">${esc(t.playlist)} <i>→</i></a>`].filter(Boolean);
+      const go = [x.workshopUrl && `<a class="go-link" href="${esc(x.workshopUrl)}" target="_blank" rel="noopener">${esc(t.workshop)} <i>→</i></a>`, x.playlistUrl && `<a class="go-link ghost" href="${esc(x.playlistUrl)}" target="_blank" rel="noopener">${esc(t.playlist)} <i>→</i></a>`].filter(Boolean);
       return {
         imgs, tall: false, pos: imgs[0] === x.coverImage ? x.coverPosition : "",
-        text: `${head}${text ? `<p>${phrases(text)}</p>` : ""}
-          <dl class="facts">${fact(t.released, esc(formatDate(x.date)))}${fact(t.type, x.specs.map(esc).join(" / "))}
-          ${fact(t.roomId, esc(x.roomId), copyBtn(x.roomId))}${fact(t.workshopId, esc(x.workshopId), copyBtn(x.workshopId))}${!x.roomId && !imgs.length ? fact(t.status, esc(t.soon)) : ""}</dl>
-          ${links.length ? `<div class="links-row">${links.join("")}</div>` : ""}`
+        text: `${head}${desc(text)}
+          <dl class="facts">${fact(t.released, esc(formatDate(x.date)) || dash)}${fact(t.type, x.specs.map(esc).join(" / ") || dash)}
+          ${x.roomId ? fact(t.roomId, esc(x.roomId), copyBtn(x.roomId)) : fact(t.roomId, `<span class="muted">${esc(t.soon)}</span>`)}${fact(t.workshopId, esc(x.workshopId), copyBtn(x.workshopId))}</dl>
+          ${links(go.length ? `<div class="links-row">${go.join("")}</div>` : "")}`
       };
     }
     if (kind === "outfit") {
       return {
         imgs, tall: true,
-        text: `${head}<p>${phrases(pick(x, "description") || t.outfitHowto)}</p>
-          <dl class="facts">${x.items.map((it) => fact(pick(it, "category") || "—", esc(pick(it, "name")) || "&nbsp;", !it.distributed ? `<span class="muted">${esc(t.wornOnly)}</span>` : it.code ? copyBtn(it.code, t.copyCode) : `<span class="muted">${esc(t.codeSoon)}</span>`)).join("")}</dl>`
+        text: `${head}${desc(pick(x, "description") || t.outfitHowto)}
+          <dl class="facts">${x.items.map((it) => fact(pick(it, "category") || dash, esc(pick(it, "name")) || "&nbsp;", !it.distributed ? `<span class="muted">${esc(t.wornOnly)}</span>` : it.code ? copyBtn(it.code, t.copyCode) : `<span class="muted">${esc(t.codeSoon)}</span>`)).join("")}</dl>
+          ${links("")}`
       };
     }
     return {
       imgs, tall: false,
-      text: `${head}<p>${phrases(pick(x, "summary"))}</p>
-        <dl class="facts">${fact(t.type, esc(x.category))}${fact(t.status, esc(x.status))}</dl>
-        ${x.url ? `<a class="go-link" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(pick(x, "linkLabel") || t.open)} <i>→</i></a>` : `<p class="muted" style="font-size:12px">${esc(t.linkLater)}</p>`}`
+      text: `${head}${desc(pick(x, "summary"))}
+        <dl class="facts">${fact(t.type, esc(x.category) || dash)}${fact(t.status, esc(x.status) || dash)}</dl>
+        ${links(x.url ? `<a class="go-link" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(pick(x, "linkLabel") || t.open)} <i>→</i></a>` : `<p class="muted later">${esc(t.linkLater)}</p>`)}`
     };
   }
   function toast(msg) {
@@ -548,11 +555,11 @@
     const dir = anim === "r" ? " from-r" : anim === "l" ? " from-l" : "";
     const label = (k) => (kind === "outfit" ? L().viewLabels[k] || `${k + 1}` : `${k + 1}`);
     const media = c.imgs.length
-      ? `<div class="pop-media${dir}"><div class="pop-hero${c.tall ? " tall" : ""}"><img src="${esc(assetUrl(c.imgs[0]))}" alt=""${c.pos ? ` style="object-position:${POSITIONS[c.pos]}"` : ""}></div>${c.imgs.length > 1 ? `<div class="pop-thumbs">${c.imgs.map((s, k) => `<button type="button" class="${k ? "" : "is-on"}" data-src="${esc(assetUrl(s))}" aria-label="${esc(label(k))}"><img src="${esc(assetUrl(s))}" alt="" decoding="async"></button>`).join("")}</div>` : ""}</div>`
+      ? `<div class="pop-media${dir}"><div class="pop-hero${c.tall ? " tall" : ""}"><img src="${esc(assetUrl(c.imgs[0]))}" alt=""${c.pos ? ` style="object-position:${POSITIONS[c.pos]}"` : ""}></div><div class="pop-thumbs">${c.imgs.map((s, k) => `<button type="button" class="${k ? "" : "is-on"}" data-src="${esc(assetUrl(s))}" aria-label="${esc(label(k))}"><img src="${esc(assetUrl(s))}" alt="" decoding="async"></button>`).join("")}</div></div>`
       : "";
     body.classList.toggle("no-media", !media);
     // wide screens keep the picture's place even without a picture, so every popup is the same size
-    const blank = `<div class="pop-media is-empty${dir}"><div class="pop-hero is-blank">${MARK}</div></div>`;
+    const blank = `<div class="pop-media is-empty${dir}"><div class="pop-hero is-blank">${MARK}</div><div class="pop-thumbs" aria-hidden="true"></div></div>`;
     body.innerHTML = `${media || blank}<div class="pop-text${dir || (anim ? " swap" : "")}">${c.text}</div>`;
     body.scrollTop = 0;
     watchImages(body);
@@ -686,7 +693,11 @@
     const m = h.match(/^#(room|outfit|tool)[-/](.+)$/);
     if (!m) return;
     const i = state[m[1]].findIndex((x) => x.id === m[2]);
-    if (i >= 0) open(m[1], i, null);
+    if (i < 0) return;
+    // a link straight to one item skips the opening, so its mark never shows over the popup
+    readyDone = true;
+    document.body.classList.add("is-ready");
+    open(m[1], i, null);
   }
 
   /* ------------------------------------------------------------------------
