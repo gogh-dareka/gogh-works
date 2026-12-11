@@ -175,7 +175,8 @@ html[data-theme="night"] .dock{--dock-bg:rgba(34,45,70,.86);--dock-shade:rgba(0,
 html[data-theme="night"].is-dusk .dock{--dock-bg:rgba(26,35,56,.88)}
 html[data-theme="night"].is-dusk .dock a.is-here{color:#1a2338}
 html[data-theme="night"] .veil{background:rgba(0,0,0,.5)}
-html[data-theme="night"] .outfits .card .pic,html[data-theme="night"] .pop-hero.tall{filter:brightness(.72) saturate(.9)}
+/* night: the white behind an outfit is only softened, so it does not glare (it was dimmed to a dull grey before) */
+html[data-theme="night"] .outfits .card .pic,html[data-theme="night"] .pop-hero.tall{filter:brightness(.88) saturate(.95)}
 .card .no{display:block;margin-top:14px;font-size:11.5px;color:var(--ink-soft);font-variant-numeric:tabular-nums;letter-spacing:.04em}
 .card .soon{margin-left:10px;font-family:var(--sans);font-size:11px;letter-spacing:.08em}
 .card .new{position:absolute;left:12px;top:12px;font-size:10.5px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:#171b26;background:rgba(243,241,236,.92);padding:3px 8px;border-radius:2px}
@@ -188,6 +189,8 @@ html[data-theme="night"] .outfits .card .pic,html[data-theme="night"] .pop-hero.
 .outfits .card .pic img{object-fit:contain;object-position:50% 100%;padding-top:6%}
 .outfits.is-few{--cw:min(320px,100%);display:grid;grid-template-columns:repeat(auto-fill,var(--cw));gap:22px;overflow:visible;padding:26px var(--pad) 0}
 .outfits.is-few .card .pic{aspect-ratio:4/5}
+/* phones: one or two outfits fill the width, instead of a fixed-width card sitting to the left */
+@media (max-width:760px){.outfits.is-few{--cw:100%;grid-template-columns:1fr}.outfits.is-few:has(> :nth-child(2)){grid-template-columns:1fr 1fr;gap:14px}}
 
 /* tools: a catalogue of text rows */
 .tools{margin:10px var(--pad) 0}
