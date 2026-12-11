@@ -325,7 +325,6 @@
     $$("[data-site]").forEach((el) => (el.textContent = str(state.site[el.dataset.site]) || el.textContent));
     $$(".lang button").forEach((b) => { b.classList.toggle("is-on", b.dataset.lang === state.lang); b.setAttribute("aria-pressed", String(b.dataset.lang === state.lang)); });
     $("allBtn").textContent = $("roomStrip").classList.contains("is-grid") ? t.inRow : t.seeAll;
-    $("intro").innerHTML = phrases(pick(state.site, "intro"));
     if (heroRoom >= 0) $("showingName").innerHTML = nameHTML(pick(state.room[heroRoom], "title"));
   }
   function renderAll() {
@@ -470,11 +469,17 @@
     io.observe(s);
   }
   $("allBtn").addEventListener("click", () => {
-    const s = $("roomStrip"), grid = s.classList.toggle("is-grid");
+    const s = $("roomStrip"), cards = [...s.children], before = cards.map((c) => c.getBoundingClientRect());
+    const grid = s.classList.toggle("is-grid");
+    if (!grid) s.scrollLeft = 0;
     $("allBtn").textContent = grid ? L().inRow : L().seeAll;
     document.querySelector('.arrows[data-for="roomStrip"]').classList.toggle("is-off", grid);
-    if (!reduceMotion()) [...s.children].forEach((c, k) => c.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: 600, delay: k * 45, easing: "cubic-bezier(.22,1,.36,1)", fill: "backwards" }));
-    if (!grid) s.scrollTo({ left: 0 });
+    if (reduceMotion()) return;
+    cards.forEach((c, k) => {
+      const a = c.getBoundingClientRect(), dx = before[k].left - a.left, dy = before[k].top - a.top;
+      if (Math.abs(dx) + Math.abs(dy) < 1) return;
+      c.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: "none" }], { duration: 800, delay: k * 30, easing: "cubic-bezier(.22,1,.36,1)", fill: "backwards" });
+    });
   });
 
   /* ------------------------------------------------------------------------
@@ -523,18 +528,19 @@
   }
   // the neighbours' pictures are fetched ahead, so moving along is instant
   function preload(kind, i) {
-    [i - 1, i + 1].forEach((k) => { const x = state[kind][k]; const src = x && imagesOf(kind, x)[0]; if (src) new Image().src = assetUrl(src); });
+    [i - 1, i + 1].forEach((k) => { const x = state[kind][k]; if (x) imagesOf(kind, x).slice(0, 6).forEach((src) => (new Image().src = assetUrl(src))); });
   }
   function fill(kind, i, anim) {
     const c = content(kind, i), x = state[kind][i];
     const dir = anim === "r" ? " from-r" : anim === "l" ? " from-l" : "";
     const label = (k) => (kind === "outfit" ? L().viewLabels[k] || `${k + 1}` : `${k + 1}`);
     const media = c.imgs.length
-      ? `<div class="pop-media${dir}"><div class="pop-hero${c.tall ? " tall" : ""}"><img src="${esc(assetUrl(c.imgs[0]))}" alt=""${c.pos ? ` style="object-position:${POSITIONS[c.pos]}"` : ""}></div>${c.imgs.length > 1 ? `<div class="pop-thumbs">${c.imgs.map((s, k) => `<button type="button" class="${k ? "" : "is-on"}" data-src="${esc(assetUrl(s))}" aria-label="${esc(label(k))}"><img src="${esc(assetUrl(s))}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}</div>`
+      ? `<div class="pop-media${dir}"><div class="pop-hero${c.tall ? " tall" : ""}"><img src="${esc(assetUrl(c.imgs[0]))}" alt=""${c.pos ? ` style="object-position:${POSITIONS[c.pos]}"` : ""}></div>${c.imgs.length > 1 ? `<div class="pop-thumbs">${c.imgs.map((s, k) => `<button type="button" class="${k ? "" : "is-on"}" data-src="${esc(assetUrl(s))}" aria-label="${esc(label(k))}"><img src="${esc(assetUrl(s))}" alt="" decoding="async"></button>`).join("")}</div>` : ""}</div>`
       : "";
     body.classList.toggle("no-media", !media);
     body.innerHTML = `${media}<div class="pop-text${dir || (anim ? " swap" : "")}">${c.text}</div>`;
     body.scrollTop = 0;
+    watchImages(body);
     $("popWhere").innerHTML = `${L().kinds[kind]}s<b>${nameHTML(pick(x, "title"))}</b>`;
     $("popWhere").classList.remove("has-name");
     $("popPrev").disabled = i <= 0;
@@ -696,7 +702,7 @@
     note.style.color = e > 0.6 ? "#f3f1ec" : "";
     const showing = heroRoom >= 0 && p > 0.92 && sb.bottom > H * 0.6;
     $("showing").classList.toggle("is-on", showing);
-    $("intro").style.opacity = showing ? "0" : "";
+    stage.firstElementChild.classList.toggle("has-name", showing);
     top.classList.toggle("on-photo", y < 52 && sb.bottom > 60);
     top.classList.toggle("is-solid", sb.bottom <= 60);
     $("dock").classList.toggle("is-on", sb.bottom < H * 0.5);

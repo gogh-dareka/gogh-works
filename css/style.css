@@ -28,6 +28,7 @@ body.is-locked{overflow:hidden}
 .jp{font-family:var(--sans)}
 img{display:block;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none;user-select:none}
 a{color:inherit;text-decoration:none}
+a,button{-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
 
 /* header: ink on paper, light over the opened photo, a frosted bar while reading */
@@ -60,7 +61,7 @@ html[data-theme="night"] .theme .rays{transform:rotate(60deg) scale(.4);opacity:
 @media (max-width:760px){
   .top{grid-template-columns:1fr auto}.top nav{display:none}
   .dock{display:flex;position:fixed;z-index:31;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));gap:2px;padding:5px;border-radius:99px;
-    background:rgba(243,241,236,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 28px rgba(23,27,38,.1),inset 0 0 0 .5px rgba(23,27,38,.06);
+    background:rgba(243,241,236,.78);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 8px 28px rgba(23,27,38,.12),inset 0 0 0 .5px rgba(23,27,38,.08),inset 0 1px 0 rgba(255,255,255,.55);
     transform:translate(-50%,calc(100% + 40px + env(safe-area-inset-bottom)));opacity:0;visibility:hidden;transition:transform .7s var(--ease),opacity .5s ease,visibility 0s linear .7s,background-color .6s ease,box-shadow .6s ease}
   .dock.is-on{transform:translateX(-50%);opacity:1;visibility:visible;transition:transform .7s var(--ease),opacity .5s ease,background-color .6s ease,box-shadow .6s ease}
   .dock a{position:relative;z-index:1;white-space:nowrap;padding:8px 13px;border-radius:99px;font-size:12.5px;color:var(--ink-soft);transition:color .5s ease}
@@ -76,7 +77,7 @@ html[data-theme="night"] .theme .rays{transform:rotate(60deg) scale(.4);opacity:
 .giant{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;justify-content:space-between;padding:0 var(--pad);
   font-weight:300;font-size:clamp(44px,calc(((100vw - min(34vw, 340px)) / 2 - var(--pad) - 28px) / 3),240px);letter-spacing:-.05em;line-height:1;pointer-events:none}
 .giant span:last-child{text-align:right}
-.stage-note{position:absolute;left:var(--pad);right:var(--pad);bottom:24px;display:flex;justify-content:space-between;align-items:flex-end;font-size:12px;color:var(--ink-soft);transition:color .4s}
+.stage-note{position:absolute;left:var(--pad);right:var(--pad);bottom:24px;display:flex;justify-content:flex-end;align-items:flex-end;font-size:12px;color:var(--ink-soft);transition:color .4s}
 .stage-note .jp{transition:opacity .5s ease;line-height:1.9}
 .ph{display:inline-block}
 .cue{display:inline-flex;align-items:center;gap:10px}
@@ -93,6 +94,11 @@ html[data-theme="night"] .theme .rays{transform:rotate(60deg) scale(.4);opacity:
 .window{opacity:0;transition:opacity 1.2s ease .2s}.is-ready .window{opacity:1}
 .giant span{opacity:0;transition:opacity 1.4s ease}
 .is-ready .giant span{opacity:1}.is-ready .giant span:last-child{transition-delay:.15s}
+/* a soft shade rises under the room's name, so it reads on any photo (a bright sky included) */
+.stage-sticky::after{content:"";position:absolute;left:0;right:0;bottom:0;height:48%;z-index:1;pointer-events:none;background:linear-gradient(to top,rgba(8,12,22,.58),rgba(8,12,22,.24) 45%,rgba(8,12,22,0));opacity:0;transition:opacity .9s ease}
+.stage-sticky.has-name::after{opacity:1}
+.stage-note{z-index:2}
+.showing{text-shadow:0 1px 16px rgba(0,0,0,.35)}
 .showing{position:absolute;left:var(--pad);bottom:64px;z-index:2;color:#f3f1ec;opacity:0;transform:translateY(10px);transition:opacity .8s ease,transform .9s var(--ease);pointer-events:none}
 .showing.is-on{opacity:1;transform:none;pointer-events:auto}
 .showing small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.75}
@@ -211,7 +217,8 @@ body.is-pop .pop{transform:translate(-50%,-50%);opacity:1;visibility:visible;tra
 .pop-media{position:sticky;top:0}
 .pop-bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:calc(14px + env(safe-area-inset-top)) 22px 14px;font-size:12.5px;color:var(--ink-soft)}
 .pop-bar .grab{display:none}
-.pop-where{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pop-where{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:clip}
+.pop-where.has-name{text-overflow:ellipsis}
 .pop-where b{font-weight:400;color:var(--ink);font-family:var(--sans);margin-left:10px;opacity:0;transition:opacity .4s}
 .pop-where.has-name b{opacity:1}
 .pop-nav{display:flex;gap:6px;align-items:center;flex:none}
@@ -224,14 +231,18 @@ body.is-pop .pop{transform:translate(-50%,-50%);opacity:1;visibility:visible;tra
 .from-r{animation:from-r .5s var(--ease)}.from-l{animation:from-l .5s var(--ease)}
 @keyframes from-r{from{opacity:0;transform:translateX(24px)}}@keyframes from-l{from{opacity:0;transform:translateX(-24px)}}
 .pop-nav .x{margin-left:8px;background:rgba(23,27,38,.07)}
-.pop-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.pop-body{flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .pop-hero{aspect-ratio:16/10;background:var(--mist);overflow:hidden}
 .pop-hero.tall{aspect-ratio:4/5;background:#fff}
 .pop-hero.tall img{object-fit:contain;object-position:50% 100%;padding-top:6%}
 .pop-hero.none{aspect-ratio:auto;height:0}
-.pop-thumbs{display:flex;gap:8px;padding:10px 22px 0;overflow-x:auto;scrollbar-width:none}
+.pop-thumbs{display:flex;gap:8px;padding:10px 22px 2px;overflow-x:auto;scrollbar-width:none}
 .pop-thumbs button{flex:none;width:76px;aspect-ratio:4/3;border-radius:4px;overflow:hidden;opacity:.5;transition:opacity .4s}
-.pop-thumbs button.is-on{opacity:1;box-shadow:0 0 0 1px var(--ink)}
+/* the chosen photo's frame is drawn inside the thumbnail, so the strip never cuts it off */
+.pop-thumbs button{position:relative}
+.pop-thumbs button::after{content:"";position:absolute;inset:0;border-radius:4px;box-shadow:inset 0 0 0 1.5px var(--ink);opacity:0;transition:opacity .4s}
+.pop-thumbs button.is-on{opacity:1}.pop-thumbs button.is-on::after{opacity:1}
+.pop-thumbs img,.pop-hero img{opacity:0;transition:opacity .5s ease}.pop-thumbs img.is-loaded,.pop-hero img.is-loaded{opacity:1}
 .pop-text{padding:30px clamp(22px,3vw,40px) 60px;max-width:640px}
 .pop-text .no{font-size:12.5px;color:var(--gold-ink);font-variant-numeric:tabular-nums}
 .pop-text h3{font-family:var(--sans);font-weight:400;font-size:clamp(24px,2.6vw,34px);letter-spacing:.03em;margin-top:4px;line-height:1.4}
