@@ -438,6 +438,7 @@
     let down = false, sx = 0, sl = 0;
     const stop = () => { if (!down) return; down = false; s.style.scrollSnapType = ""; setTimeout(() => (dragged = false), 0); };
     s.addEventListener("dragstart", (e) => e.preventDefault());
+    s.addEventListener("touchstart", () => [...s.children].forEach((c) => c.getAnimations().forEach((a) => a.finish())), { passive: true });
     s.addEventListener("pointerdown", (e) => {
       if (e.pointerType !== "mouse" || e.button !== 0 || s.classList.contains("is-few") || s.classList.contains("is-grid")) return;
       down = true; dragged = false; sx = e.clientX; sl = s.scrollLeft; s.style.scrollSnapType = "none";
@@ -466,16 +467,31 @@
     io.observe(s);
   }
   $("allBtn").addEventListener("click", () => {
-    const s = $("roomStrip"), cards = [...s.children], before = cards.map((c) => c.getBoundingClientRect());
+    const s = $("roomStrip"), cards = [...s.children];
+    cards.forEach((c) => c.getAnimations().forEach((a) => a.finish()));
+    // what could be seen before: a card hidden off the side of the row does not fly across the page
+    const box = s.getBoundingClientRect();
+    const seen = (r) => r.right > Math.max(0, box.left) + 4 && r.left < Math.min(innerWidth, box.right) - 4 && r.bottom > 0 && r.top < innerHeight;
+    const before = cards.map((c) => c.getBoundingClientRect()), wasSeen = before.map(seen);
     const grid = s.classList.toggle("is-grid");
     if (!grid) s.scrollLeft = 0;
     $("allBtn").textContent = grid ? L().inRow : L().seeAll;
     document.querySelector('.arrows[data-for="roomStrip"]').classList.toggle("is-off", grid);
     if (reduceMotion()) return;
+    const box2 = s.getBoundingClientRect();
+    let n = 0;
     cards.forEach((c, k) => {
-      const a = c.getBoundingClientRect(), dx = before[k].left - a.left, dy = before[k].top - a.top;
-      if (Math.abs(dx) + Math.abs(dy) < 1) return;
-      c.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: "none" }], { duration: 800, delay: k * 30, easing: "cubic-bezier(.22,1,.36,1)", fill: "backwards" });
+      const a = c.getBoundingClientRect();
+      const nowSeen = a.right > Math.max(0, box2.left) + 4 && a.left < Math.min(innerWidth, box2.right) - 4 && a.bottom > 0 && a.top < innerHeight;
+      if (!nowSeen) return;
+      if (wasSeen[k]) {
+        // seen before and after: it glides to its new place
+        const dx = before[k].left - a.left, dy = before[k].top - a.top;
+        if (Math.abs(dx) + Math.abs(dy) >= 1) c.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: "none" }], { duration: 650, easing: "cubic-bezier(.22,1,.36,1)" });
+      } else {
+        // newly in view: it rises gently into its place, one after another
+        c.animate([{ opacity: 0, transform: "translateY(18px)" }, { opacity: 1, transform: "none" }], { duration: 600, delay: 120 + n++ * 60, easing: "cubic-bezier(.22,1,.36,1)", fill: "backwards" });
+      }
     });
   });
 
@@ -584,6 +600,8 @@
   addEventListener("popstate", () => { if (cur && !(history.state && history.state.pop)) shut(); });
   $("popClose").addEventListener("click", close);
   $("veil").addEventListener("click", close);
+  $("veil").addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
+  $("popBar").addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
   body.addEventListener("scroll", () => { const h = body.querySelector("h3"); if (h) $("popWhere").classList.toggle("has-name", h.getBoundingClientRect().bottom < body.getBoundingClientRect().top + 10); }, { passive: true });
   pop.addEventListener("keydown", (e) => {
     if (e.key !== "Tab") return;
@@ -705,6 +723,7 @@
     $("dock").classList.toggle("is-on", sb.bottom < H * 0.5);
     let here = null;
     ["rooms", "outfits", "tools", "about"].forEach((id) => { const sec = $(id); if (!sec.hidden && sec.getBoundingClientRect().top < H * 0.45) here = id; });
+    if (scrollY + H >= document.documentElement.scrollHeight - 4) here = "about";
     if (sb.bottom > H * 0.5) here = null;
     mark($("topNav"), heading || here);
     mark($("dock"), heading || here);

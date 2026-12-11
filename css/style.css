@@ -141,7 +141,8 @@ html[data-theme="night"] .theme .rays{transform:rotate(60deg) scale(.4);opacity:
 /* sideways strips (rooms; outfits once there are three or more) */
 .strip{--cw:clamp(220px,24vw,330px);display:flex;gap:clamp(12px,1.6vw,22px);overflow-x:auto;scroll-snap-type:x mandatory;padding:26px var(--pad) 18px;scroll-padding:0 var(--pad);scrollbar-width:none;overscroll-behavior-x:contain}
 .strip::-webkit-scrollbar{display:none}
-.strip.nudge{animation:nudge 1.6s var(--ease) .3s}
+/* the hint moves the cards, not the strip, so the next card slides into view instead of a gap */
+.strip.nudge > *{animation:nudge 1.6s var(--ease) .3s}
 @keyframes nudge{30%{transform:translateX(-46px)}100%{transform:none}}
 .strip.is-grid{display:grid;grid-template-columns:repeat(auto-fill,var(--cw));justify-content:start;gap:34px clamp(12px,1.6vw,22px);overflow:clip}
 @media (max-width:760px){.strip.is-grid{--cw:calc((100vw - 2 * var(--pad) - 12px) / 2)}}
@@ -208,7 +209,7 @@ html[data-theme="night"] .outfits .card .pic,html[data-theme="night"] .pop-hero.
 
 /* ---- the popup: one for rooms, outfits and tools ----
    wide screens: a panel on the right; phones: a sheet rising over the whole screen */
-.veil{position:fixed;inset:0;z-index:60;background:rgba(23,27,38,.38);opacity:0;visibility:hidden;transition:opacity .6s ease,visibility 0s linear .6s}
+.veil{touch-action:none;position:fixed;inset:0;z-index:60;background:rgba(23,27,38,.38);opacity:0;visibility:hidden;transition:opacity .6s ease,visibility 0s linear .6s}
 .pop{position:fixed;z-index:61;top:50%;left:50%;width:min(1100px,92vw);height:min(84vh,780px);background:var(--bg);display:flex;flex-direction:column;border-radius:10px;overflow:hidden;
   transform:translate(-50%,-47%) scale(.985);opacity:0;visibility:hidden;transition:transform .7s var(--ease),opacity .45s ease,visibility 0s linear .7s}
 body.is-pop .veil{opacity:1;visibility:visible;transition:opacity .6s ease}
