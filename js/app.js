@@ -733,25 +733,35 @@
   }
   // a marker slides to the section you are in
   function mark(nav, id) {
-    const ind = nav.querySelector(".ind"), links = $$("a", nav), a = links.find((l) => l.getAttribute("href") === `#${id}`);
+    const links = $$("a", nav), a = links.find((l) => l.getAttribute("href") === `#${id}`);
     links.forEach((l) => l.classList.toggle("is-here", l === a));
-    if (!a) { ind.style.opacity = "0"; ind.dataset.to = ""; return; }
-    const x = a.offsetLeft, w = a.offsetWidth, to = `${x}/${w}`;
-    if (ind.dataset.to === to) return;
-    const shown = ind.style.opacity === "1";
-    // the move is its own animation, started once per change: iPhone's Safari restarted a stylesheet
-    // transition whenever the page's colours changed at dusk, which sent the marker back for a moment
-    const cs = getComputedStyle(ind), fromT = cs.transform === "none" ? "translateX(0px)" : cs.transform, fromW = cs.width;
-    ind.getAnimations().filter((an) => an.id === "ind").forEach((an) => an.cancel());
-    ind.style.width = `${w}px`;
-    ind.style.transform = `translateX(${x}px)`;
-    ind.style.opacity = "1";
-    ind.dataset.to = to;
-    if (shown && !reduceMotion()) {
-      const an = ind.animate([{ transform: fromT, width: fromW }, { transform: `translateX(${x}px)`, width: `${w}px` }], { duration: 600, easing: "cubic-bezier(.22,1,.36,1)" });
-      an.id = "ind";
-    }
   }
+  /** a capsule with Apple-style continuous ends: each end is half a superellipse, whose bend grows from
+      nothing where it leaves the straight edge (a plain semicircle starts bending all at once, which is
+      the visible join). Worked out as points, enough of them to be smooth at any screen density */
+  function squircle(w, h) {
+    const b = h / 2, a = Math.min(w / 2, h * 0.6), n = 2.6, steps = 28, f = (v) => +v.toFixed(2), pts = [];
+    const end = (cx, from, to) => {
+      for (let k = 0; k <= steps; k++) {
+        const t = from + ((to - from) * k) / steps, c = Math.cos(t), sn = Math.sin(t);
+        pts.push(`${f(cx + a * Math.sign(c) * Math.pow(Math.abs(c), 2 / n))} ${f(b - b * Math.sign(sn) * Math.pow(Math.abs(sn), 2 / n))}`);
+      }
+    };
+    end(w - a, Math.PI / 2, -Math.PI / 2); // right end, from the top edge round to the bottom edge
+    end(a, -Math.PI / 2, -(3 * Math.PI) / 2); // left end, from the bottom edge round to the top edge
+    return `M${pts.join("L")}Z`;
+  }
+  function shapeDock() {
+    const dock = $("dock");
+    if (!dock.offsetWidth) return;
+    const d = squircle(dock.offsetWidth, dock.offsetHeight);
+    dock.style.setProperty("--sq", `path("${d}")`);
+    dock.querySelector(".dock-edge path").setAttribute("d", d);
+    $$("a", dock).forEach((a) => a.offsetWidth && a.style.setProperty("--sq", `path("${squircle(a.offsetWidth, a.offsetHeight)}")`));
+  }
+  if (window.ResizeObserver) new ResizeObserver(shapeDock).observe($("dock"));
+  if (document.fonts) document.fonts.ready.then(shapeDock);
+  addEventListener("resize", shapeDock);
   // jumping to a section: an eased glide, then its heading line draws itself.
   // The section chosen from a menu stays marked until you scroll by hand: on an iPhone the toolbar
   // grows and shrinks as the page moves, which could make the page briefly look like the previous section

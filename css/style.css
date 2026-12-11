@@ -15,7 +15,7 @@ html[data-theme="night"]{--bg:#111829;--card:#172036;--ink:#ece7dc;--ink-soft:#a
 html{overflow-x:clip;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%;transition:background-color 1.2s ease,color 1.2s ease}
 html[data-theme="night"].is-dusk{--bg:#0a0f1c;--ink:#ece7dc;--ink-soft:#a3a29c}
 html.is-dusk .end{background:transparent}
-html.is-dusk .dock{background:rgba(34,45,70,.86);box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 0 0 1px rgba(236,231,220,.13)}
+html.is-dusk .dock{--dock-bg:rgba(34,45,70,.86);--dock-shade:rgba(0,0,0,.55);--edge-top:rgba(236,231,220,.3);--edge-bottom:rgba(236,231,220,.08)}
 html.is-dusk .dock a.is-here{color:#1f2940}
 .statement .lead,.statement .sub,.who small,.who h2,.statement .links a{transition:color 1.2s ease}
 body{font-family:var(--latin),var(--sans);font-size:14px;line-height:1.7;overflow-x:clip;font-feature-settings:"palt" 1;font-kerning:normal}
@@ -38,9 +38,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .top.is-solid{background-color:rgba(243,241,236,.84);background-color:color-mix(in srgb,var(--bg) 84%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .top .name{font-weight:500;letter-spacing:-.01em}.top .name span{font-weight:300;opacity:.7;margin-left:6px}
 .top nav{position:relative;display:flex;gap:24px}
-.top nav a{opacity:.6;transition:opacity .4s ease}
+.top nav a{position:relative;opacity:.6;transition:opacity .4s ease}
 .top nav a:hover,.top nav a.is-here{opacity:1}
-.top nav .ind{position:absolute;left:0;bottom:-7px;height:1px;width:0;background:currentColor;opacity:0;transition:opacity .4s ease}
+/* the section you are in: a line draws itself under its name (each name has its own, so nothing travels) */
+.top nav a::after{content:"";position:absolute;left:0;right:0;bottom:-7px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .5s cubic-bezier(.22,1,.36,1)}
+.top nav a.is-here::after{transform:none}
 .top .meta{justify-self:end;display:flex;align-items:center;gap:16px;font-weight:300}
 /* one button for both languages: a tap anywhere on "JP / EN" switches to the other */
 .lang{display:flex;align-items:center;gap:5px;font-size:12px;letter-spacing:.04em;padding:10px 8px;margin:-10px -8px;min-height:44px}
@@ -61,13 +63,22 @@ html[data-theme="night"] .theme .rays{transform:rotate(60deg) scale(.4);opacity:
 .dock{display:none}
 @media (max-width:760px){
   .top{grid-template-columns:1fr auto}.top nav{display:none}
-  .dock{display:flex;position:fixed;z-index:31;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));gap:2px;padding:5px;border-radius:99px;
-    background:rgba(243,241,236,.78);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 8px 28px rgba(23,27,38,.12),inset 0 0 0 .5px rgba(23,27,38,.08),inset 0 1px 0 rgba(255,255,255,.55);
-    transform:translate(-50%,calc(100% + 40px + env(safe-area-inset-bottom)));opacity:0;visibility:hidden;transition:transform .7s var(--ease),opacity .5s ease,visibility 0s linear .7s,background-color .6s ease,box-shadow .6s ease}
-  .dock.is-on{transform:translateX(-50%);opacity:1;visibility:visible;transition:transform .7s var(--ease),opacity .5s ease,background-color .6s ease,box-shadow .6s ease}
-  .dock a{position:relative;z-index:1;white-space:nowrap;padding:8px 13px;border-radius:99px;font-size:12.5px;color:var(--ink-soft);transition:color .5s ease}
+  /* the menu at the bottom: Apple's continuous corners (the curve eases into the straight edge, no visible join).
+     The shape is a path worked out in the script for the bar's size; glass, edge and shadow are separate layers */
+  .dock{display:flex;position:fixed;z-index:31;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));gap:2px;padding:5px;
+    --dock-bg:rgba(243,241,236,.72);--dock-shade:rgba(23,27,38,.2);--edge-top:rgba(255,255,255,.85);--edge-bottom:rgba(23,27,38,.12);
+    transform:translate(-50%,calc(100% + 40px + env(safe-area-inset-bottom)));visibility:hidden;transition:transform .7s var(--ease),visibility 0s linear .7s}
+  .dock.is-on{transform:translateX(-50%);visibility:visible;transition:transform .7s var(--ease)}
+  .dock-shade,.dock-glass,.dock-edge{position:absolute;inset:0;pointer-events:none}
+  .dock-shade{filter:blur(12px);transform:translateY(7px)}
+  .dock-shade i{position:absolute;inset:0;background:var(--dock-shade);clip-path:var(--sq,inset(0 round 99px));transition:background-color .6s ease}
+  .dock-glass{clip-path:var(--sq,inset(0 round 99px));background:var(--dock-bg);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);transition:background-color .6s ease}
+  .dock-edge{width:100%;height:100%;overflow:visible}
+  .dock a{position:relative;z-index:1;isolation:isolate;white-space:nowrap;padding:8px 13px;font-size:12.5px;color:var(--ink-soft);transition:color .4s ease}
   .dock a.is-here{color:var(--bg)}
-  .dock .ind{position:absolute;left:0;top:5px;bottom:5px;width:0;border-radius:99px;background:var(--ink);opacity:0;transition:opacity .4s ease,background-color .6s ease}
+  /* the section you are in: its own dark lozenge fades up behind its name (each has its own, so nothing travels) */
+  .dock a::before{content:"";position:absolute;inset:0;z-index:-1;clip-path:var(--sq,inset(0 round 99px));background:var(--ink);opacity:0;transform:scale(.88);transition:opacity .35s ease,transform .5s cubic-bezier(.22,1,.36,1),background-color .6s ease}
+  .dock a.is-here::before{opacity:1;transform:none}
 }
 
 /* first screen: the arch window opens to the whole picture */
@@ -160,8 +171,8 @@ html[data-theme="night"] .theme .rays{transform:rotate(60deg) scale(.4);opacity:
 .card .pic.blank svg{width:44px;height:44px;opacity:.45}
 .card .pic.blank small{font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;opacity:.7}
 html[data-theme="night"] .card .pic.blank{background:linear-gradient(160deg,#1e2739,#151c2d)}
-html[data-theme="night"] .dock{background:rgba(34,45,70,.86);box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 0 0 1px rgba(236,231,220,.13)}
-html[data-theme="night"].is-dusk .dock{background:rgba(26,35,56,.88)}
+html[data-theme="night"] .dock{--dock-bg:rgba(34,45,70,.86);--dock-shade:rgba(0,0,0,.55);--edge-top:rgba(236,231,220,.3);--edge-bottom:rgba(236,231,220,.08)}
+html[data-theme="night"].is-dusk .dock{--dock-bg:rgba(26,35,56,.88)}
 html[data-theme="night"].is-dusk .dock a.is-here{color:#1a2338}
 html[data-theme="night"] .veil{background:rgba(0,0,0,.5)}
 html[data-theme="night"] .outfits .card .pic,html[data-theme="night"] .pop-hero.tall{filter:brightness(.72) saturate(.9)}
