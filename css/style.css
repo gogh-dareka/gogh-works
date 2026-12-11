@@ -5,7 +5,7 @@
 :root{
   --bg:#f3f1ec; --card:#fbfaf6; --ink:#171b26; --ink-soft:#5e6270; --line:rgba(23,27,38,.14);
   --night:#111829; --mist:#e3e6eb; --gold-ink:#8f7442;
-  --latin:"Inter Tight","Helvetica Neue",Arial,sans-serif; --display:"Fraunces",Georgia,"Times New Roman",serif; --sans:"Zen Kaku Gothic New","Hiragino Sans",sans-serif;
+  --latin:"Inter Tight","Helvetica Neue",Arial,sans-serif; --display:"Fraunces",Georgia,"Times New Roman",serif; --sans:"Zen Kaku Gothic New","Hiragino Sans",sans-serif; --mincho:"Zen Old Mincho","Hiragino Mincho ProN","Yu Mincho",serif; /* names and the maker's line, beside the serif headings; small text stays in gothic */
   --r:6px; --ease:cubic-bezier(.22,1,.36,1); --pad:clamp(16px,3.4vw,48px);
 }
 /* dusk: when the page reaches the maker, the lights go down to the brand's indigo (in both themes) */
@@ -113,7 +113,7 @@ html[data-theme="night"] .theme .rays{transform:rotate(60deg) scale(.4);opacity:
 .showing{position:absolute;left:var(--pad);bottom:64px;z-index:2;color:#f3f1ec;opacity:var(--name,0);transform:translateY(calc((1 - var(--name,0)) * 10px));pointer-events:none}
 .showing.is-on{pointer-events:auto}
 .showing small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.75}
-.showing b{display:block;font-family:var(--sans);font-weight:400;font-size:clamp(24px,2.4vw,32px);letter-spacing:.03em;margin-top:4px;line-height:1.35}
+.showing b{display:block;font-family:var(--mincho);font-weight:400;font-size:clamp(24px,2.4vw,32px);letter-spacing:.03em;margin-top:4px;line-height:1.35}
 .showing span{display:inline-block;margin-top:10px;font-size:12.5px}
 @supports (animation-timeline: view()){
   .window{animation:win-open linear both;animation-timeline:--open;animation-range:contain 0% contain 100%;animation-timing-function:cubic-bezier(.33,1,.68,1)}
@@ -183,7 +183,7 @@ html[data-theme="night"] .outfits .card .pic,html[data-theme="night"] .pop-hero.
 .card .no{display:block;margin-top:14px;font-size:11.5px;color:var(--ink-soft);font-variant-numeric:tabular-nums;letter-spacing:.04em}
 .card .soon{margin-left:10px;font-family:var(--sans);font-size:11px;letter-spacing:.08em}
 .card .new{position:absolute;left:12px;top:12px;font-size:10.5px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:#171b26;background:rgba(243,241,236,.92);padding:3px 8px;border-radius:2px}
-.card .t{display:block;margin-top:2px;font-family:var(--sans);font-size:15.5px;letter-spacing:.04em}
+.card .t{display:block;margin-top:2px;font-family:var(--mincho);font-size:15.5px;letter-spacing:.04em}
 .card .e{display:block;font-weight:300;font-size:12.5px;color:var(--ink-soft)}
 
 /* outfits: tall cards for a whole figure; a plain row while there are few, a strip once there are more */
@@ -200,7 +200,7 @@ html[data-theme="night"] .outfits .card .pic,html[data-theme="night"] .pop-hero.
 .tool{display:grid;grid-template-columns:4.5em minmax(0,2.2fr) minmax(0,1.4fr) 8em 2em;gap:16px;align-items:baseline;width:100%;padding:26px 0;transition:padding .6s var(--ease)}
 .tool:hover{padding-left:10px}
 .tool .no{font-weight:300;color:var(--ink-soft);font-variant-numeric:tabular-nums}
-.tool .t{font-family:var(--sans);font-weight:500;font-size:clamp(17px,1.7vw,21px);letter-spacing:.02em}
+.tool .t{font-family:var(--mincho);font-weight:500;font-size:clamp(17px,1.7vw,21px);letter-spacing:.02em}
 .tool .t small{display:block;font-weight:400;font-size:12.5px;color:var(--ink-soft);margin-top:4px;letter-spacing:.02em}
 .tool .k{font-weight:300;color:var(--ink-soft)}
 .tool .s{font-size:12px}
@@ -215,7 +215,7 @@ html[data-theme="night"] .outfits .card .pic,html[data-theme="night"] .pop-hero.
 .who .face{width:clamp(64px,7vw,96px);aspect-ratio:1;border-radius:50%;overflow:hidden;flex:none}
 .who h2{font-family:var(--display);font-weight:200;font-variation-settings:"opsz" 144;font-size:clamp(52px,8vw,120px);letter-spacing:.02em;line-height:.9}
 .who small{display:block;font-family:var(--sans);font-size:12.5px;color:var(--ink-soft);margin-top:10px;letter-spacing:.06em}
-.statement .lead{font-family:var(--sans);font-size:clamp(17px,1.7vw,22px);line-height:1.9;margin-top:36px;letter-spacing:.03em}
+.statement .lead{font-family:var(--mincho);font-size:clamp(17px,1.7vw,22px);line-height:1.9;margin-top:36px;letter-spacing:.03em}
 .statement .sub{font-family:var(--sans);font-size:13px;color:var(--ink-soft);margin-top:12px;line-height:2}
 .statement .links{display:flex;gap:26px;margin-top:26px}
 .statement .links a{font-size:13px;opacity:.75;transition:opacity .3s}.statement .links a:hover{opacity:1}
@@ -296,7 +296,7 @@ body.is-pop .pop{transform:translate(-50%,-50%);opacity:1;visibility:visible;tra
   .pop-hero.is-blank svg{width:40px;height:40px;opacity:.6}
 }
 .pop-text .no{font-size:12.5px;color:var(--gold-ink);font-variant-numeric:tabular-nums}
-.pop-text h3{font-family:var(--sans);font-weight:400;font-size:clamp(24px,2.6vw,34px);letter-spacing:.03em;margin-top:4px;line-height:1.4}
+.pop-text h3{font-family:var(--mincho);font-weight:400;font-size:clamp(24px,2.6vw,34px);letter-spacing:.03em;margin-top:4px;line-height:1.4}
 .pop-text .en{font-weight:300;color:var(--ink-soft)}
 .pop-text p{font-family:var(--sans);font-size:13.5px;color:var(--ink-soft);margin-top:16px;line-height:2.05}
 .facts{margin-top:26px;display:grid;gap:12px}
