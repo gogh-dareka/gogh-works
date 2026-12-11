@@ -15,7 +15,7 @@ html[data-theme="night"]{--bg:#111829;--card:#172036;--ink:#ece7dc;--ink-soft:#a
 html{overflow-x:clip;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%;transition:background-color 1.2s ease,color 1.2s ease}
 html[data-theme="night"].is-dusk{--bg:#0a0f1c;--ink:#ece7dc;--ink-soft:#a3a29c}
 html.is-dusk .end{background:transparent}
-html.is-dusk .dock{--dock-bg:rgba(34,45,70,.86);--dock-shade:rgba(0,0,0,.55);--edge-top:rgba(236,231,220,.3);--edge-bottom:rgba(236,231,220,.08)}
+html.is-dusk .dock{background:rgba(34,45,70,.86);box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 0 0 1px rgba(236,231,220,.13),inset 0 1px 0 rgba(236,231,220,.12)}
 html.is-dusk .dock a.is-here{color:#1f2940}
 .statement .lead,.statement .sub,.who small,.who h2,.statement .links a{transition:color 1.2s ease}
 body{font-family:var(--latin),var(--sans);font-size:14px;line-height:1.7;overflow-x:clip;font-feature-settings:"palt" 1;font-kerning:normal}
@@ -24,7 +24,7 @@ p{text-wrap:pretty;hanging-punctuation:allow-end}
 .no,sup,.k{font-variant-numeric:tabular-nums}
 :focus-visible{outline:1px solid var(--ink);outline-offset:4px;border-radius:2px}
 ::selection{background:var(--ink);color:var(--bg)}
-body.is-locked{overflow:hidden}
+body.is-locked,html.is-locked{overflow:hidden}
 .jp{font-family:var(--sans)}
 img{display:block;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none;user-select:none}
 a{color:inherit;text-decoration:none}
@@ -63,21 +63,16 @@ html[data-theme="night"] .theme .rays{transform:rotate(60deg) scale(.4);opacity:
 .dock{display:none}
 @media (max-width:760px){
   .top{grid-template-columns:1fr auto}.top nav{display:none}
-  /* the menu at the bottom: Apple's continuous corners (the curve eases into the straight edge, no visible join).
-     The shape is a path worked out in the script for the bar's size; glass, edge and shadow are separate layers */
-  .dock{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;position:fixed;z-index:31;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));gap:2px;padding:5px;
-    --dock-bg:rgba(243,241,236,.72);--dock-shade:rgba(23,27,38,.2);--edge-top:rgba(255,255,255,.85);--edge-bottom:rgba(23,27,38,.12);
-    transform:translate(-50%,calc(100% + 40px + env(safe-area-inset-bottom)));visibility:hidden;transition:transform .7s var(--ease),visibility 0s linear .7s}
-  .dock.is-on{transform:translateX(-50%);visibility:visible;transition:transform .7s var(--ease)}
-  .dock-shade,.dock-glass,.dock-edge{position:absolute;inset:0;pointer-events:none}
-  .dock-shade{filter:blur(12px);transform:translateY(7px)}
-  .dock-shade i{position:absolute;inset:0;background:var(--dock-shade);clip-path:var(--sq,inset(0 round 99px));transition:background-color .6s ease}
-  .dock-glass{clip-path:var(--sq,inset(0 round 99px));background:var(--dock-bg);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);transition:background-color .6s ease}
-  .dock-edge{width:100%;height:100%;overflow:visible}
+  /* the menu at the bottom, after Apple's rules: a capsule's corners are half its height, and the lozenge
+     inside keeps the same centre (its radius is the bar's less the 5px of padding), so the two nest exactly */
+  .dock{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;position:fixed;z-index:31;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));gap:2px;padding:5px;border-radius:999px;
+    background:rgba(243,241,236,.74);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);box-shadow:0 8px 28px rgba(23,27,38,.12),inset 0 0 0 .5px rgba(23,27,38,.08),inset 0 1px 0 rgba(255,255,255,.55);
+    transform:translate(-50%,calc(100% + 40px + env(safe-area-inset-bottom)));visibility:hidden;transition:transform .7s var(--ease),visibility 0s linear .7s,background-color .6s ease,box-shadow .6s ease}
+  .dock.is-on{transform:translateX(-50%);visibility:visible;transition:transform .7s var(--ease),background-color .6s ease,box-shadow .6s ease}
   .dock a{position:relative;z-index:1;isolation:isolate;white-space:nowrap;text-align:center;padding:8px 13px;font-size:12.5px;color:var(--ink-soft);transition:color .4s ease}
   .dock a.is-here{color:var(--bg)}
   /* the section you are in: its own dark lozenge fades up behind its name (each has its own, so nothing travels) */
-  .dock a::before{content:"";position:absolute;inset:0;z-index:-1;clip-path:var(--sq,inset(0 round 99px));background:var(--ink);opacity:0;transform:scale(.88);transition:opacity .35s ease,transform .5s cubic-bezier(.22,1,.36,1),background-color .6s ease}
+  .dock a::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:999px;background:var(--ink);opacity:0;transform:scale(.88);transition:opacity .35s ease,transform .5s cubic-bezier(.22,1,.36,1),background-color .6s ease}
   .dock a.is-here::before{opacity:1;transform:none}
 }
 
@@ -86,9 +81,11 @@ html[data-theme="night"] .theme .rays{transform:rotate(60deg) scale(.4);opacity:
 .stage-sticky{position:sticky;top:0;height:100svh;overflow:hidden}
 .window{position:absolute;inset:0}
 .window img,.window video{display:block;width:100%;height:100%;object-fit:cover;transform:scale(var(--z,1.15))}
-.giant{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;justify-content:center;gap:calc(min(34vw, 340px) + 2 * clamp(28px, 3.2vw, 64px));padding:0 var(--pad);
+.giant{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;justify-content:center;padding:0 var(--pad);
   font-weight:300;font-size:clamp(44px,calc(((100vw - min(34vw, 340px)) / 2 - var(--pad) - 28px) / 3),240px);letter-spacing:-.05em;line-height:1;pointer-events:none}
 .giant span:last-child{text-align:right}
+/* wide screens: each word stands the same distance from the window (measured to the letters' ink in the script) */
+@media (min-width:761px){.giant{display:grid;grid-template-columns:minmax(0,1fr) calc(min(34vw, 340px) + 2 * clamp(28px, 3.2vw, 64px)) minmax(0,1fr)}.giant span:first-child{grid-column:1;justify-self:end}.giant span:last-child{grid-column:3;justify-self:start;text-align:left}}
 .stage-note{position:absolute;left:var(--pad);right:var(--pad);bottom:24px;display:flex;justify-content:flex-end;align-items:flex-end;font-size:12px;color:var(--ink-soft);transition:color .4s}
 .stage-note .jp{transition:opacity .5s ease;line-height:1.9}
 .ph{display:inline-block}
@@ -171,8 +168,8 @@ html[data-theme="night"] .theme .rays{transform:rotate(60deg) scale(.4);opacity:
 .card .pic.blank svg{width:44px;height:44px;opacity:.45}
 .card .pic.blank small{font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;opacity:.7}
 html[data-theme="night"] .card .pic.blank{background:linear-gradient(160deg,#1e2739,#151c2d)}
-html[data-theme="night"] .dock{--dock-bg:rgba(34,45,70,.86);--dock-shade:rgba(0,0,0,.55);--edge-top:rgba(236,231,220,.3);--edge-bottom:rgba(236,231,220,.08)}
-html[data-theme="night"].is-dusk .dock{--dock-bg:rgba(26,35,56,.88)}
+html[data-theme="night"] .dock{background:rgba(34,45,70,.86);box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 0 0 1px rgba(236,231,220,.13),inset 0 1px 0 rgba(236,231,220,.12)}
+html[data-theme="night"].is-dusk .dock{background:rgba(26,35,56,.88)}
 html[data-theme="night"].is-dusk .dock a.is-here{color:#1a2338}
 html[data-theme="night"] .veil{background:rgba(0,0,0,.5)}
 /* night: the white behind an outfit is only softened, so it does not glare (it was dimmed to a dull grey before) */
@@ -252,30 +249,36 @@ body.is-pop .pop{transform:translate(-50%,-50%);opacity:1;visibility:visible;tra
 .pop-hero.tall{aspect-ratio:4/5;background:#fff}
 .pop-hero.tall img{object-fit:contain;object-position:50% 100%;padding-top:6%}
 .pop-hero.none{aspect-ratio:auto;height:0}
-.pop-thumbs{display:flex;gap:8px;padding:10px 22px 2px;overflow-x:auto;scrollbar-width:none}
-.pop-thumbs button{flex:none;width:76px;aspect-ratio:4/3;border-radius:4px;overflow:hidden;opacity:.5;transition:opacity .4s}
+.pop-thumbs{display:flex;gap:8px;padding:12px 22px 14px;overflow-x:auto;scrollbar-width:none}
+/* clip-path rounds the photo itself too (Safari can let a fading picture escape a plain rounded corner) */
+.pop-thumbs button{flex:none;width:76px;aspect-ratio:4/3;border-radius:6px;overflow:hidden;clip-path:inset(0 round 6px);opacity:.5;transition:opacity .4s}
 /* the chosen photo's frame is drawn inside the thumbnail, so the strip never cuts it off */
 .pop-thumbs button{position:relative}
-.pop-thumbs button::after{content:"";position:absolute;inset:0;border-radius:4px;box-shadow:inset 0 0 0 1.5px var(--ink);opacity:0;transition:opacity .4s}
+.pop-thumbs button::after{content:"";position:absolute;inset:0;border-radius:6px;box-shadow:inset 0 0 0 1.5px var(--ink);opacity:0;transition:opacity .4s}
 .pop-thumbs button.is-on{opacity:1}.pop-thumbs button.is-on::after{opacity:1}
 .pop-thumbs img,.pop-hero img{opacity:0;transition:opacity .5s ease}.pop-thumbs img.is-loaded,.pop-hero img.is-loaded{opacity:1}
 .pop-text{padding:30px clamp(22px,3vw,40px) 60px;max-width:640px}
 @media (min-width:761px){
-  .pop{height:auto;max-height:min(88vh,820px);transition:transform .7s var(--ease),opacity .45s ease,visibility 0s linear .7s,width .5s var(--ease)}
-  body.is-pop .pop{transition:transform .7s var(--ease),opacity .45s ease,width .5s var(--ease)}
-  .pop.is-text{width:min(680px,92vw)}
-  .pop-body{align-items:stretch}
-  .pop-media{align-self:start}
-  /* an outfit stands at full height beside its details */
-  .pop-hero.tall{aspect-ratio:auto;height:calc(min(88vh, 820px) - 76px)}
-  .pop-media:has(.pop-thumbs) .pop-hero.tall{height:calc(min(88vh, 820px) - 168px)}
-  /* the details: name and words at the top, the facts and links settle at the foot, level with the picture */
-  .pop-text{display:flex;flex-direction:column;padding-bottom:28px}
+  /* wide screens: every popup is the same size, so the arrows stay put as you move from one to the next.
+     The picture fills the left side; the details sit on the right and scroll on their own if long */
+  .pop{height:min(86vh,640px)}
+  .pop-body{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-items:stretch;overflow:hidden}
+  .pop-body.no-media{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+  .pop-media{position:static;display:flex;flex-direction:column;min-height:0}
+  .pop-hero,.pop-hero.tall{flex:1;min-height:0;aspect-ratio:auto;height:auto}
+  .pop-hero img{width:100%;height:100%;object-fit:cover}
+  .pop-hero.tall img{object-fit:contain;padding-top:4%}
+  .pop-hero.is-blank{display:grid;place-items:center;color:var(--ink-soft)}
+  .pop-hero.is-blank svg{width:44px;height:44px;opacity:.6}
+  .pop-thumbs{flex:none;padding:14px 22px 18px}
+  /* the details: name and words at the top, the facts and links settle at the foot */
+  .pop-text{display:flex;flex-direction:column;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:28px}
   .pop-text .facts{margin-top:auto;padding-top:26px}
   .pop-text .facts:empty{display:none}
-  .pop-text .facts:empty + .links-row,.pop-text .facts:empty + .go-link{margin-top:auto}
+  .pop-text .facts:empty + .links-row,.pop-text .facts:empty + .go-link,.pop-text .facts:empty + .muted{margin-top:auto}
   .pop-text .go-link,.pop-text .links-row{align-self:flex-start}
 }
+@media (max-width:760px){.pop-media.is-empty{display:none}}
 .pop-text .no{font-size:12.5px;color:var(--gold-ink);font-variant-numeric:tabular-nums}
 .pop-text h3{font-family:var(--sans);font-weight:400;font-size:clamp(24px,2.6vw,34px);letter-spacing:.03em;margin-top:4px;line-height:1.4}
 .pop-text .en{font-weight:300;color:var(--ink-soft)}

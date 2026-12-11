@@ -551,8 +551,9 @@
       ? `<div class="pop-media${dir}"><div class="pop-hero${c.tall ? " tall" : ""}"><img src="${esc(assetUrl(c.imgs[0]))}" alt=""${c.pos ? ` style="object-position:${POSITIONS[c.pos]}"` : ""}></div>${c.imgs.length > 1 ? `<div class="pop-thumbs">${c.imgs.map((s, k) => `<button type="button" class="${k ? "" : "is-on"}" data-src="${esc(assetUrl(s))}" aria-label="${esc(label(k))}"><img src="${esc(assetUrl(s))}" alt="" decoding="async"></button>`).join("")}</div>` : ""}</div>`
       : "";
     body.classList.toggle("no-media", !media);
-    pop.classList.toggle("is-text", !media);
-    body.innerHTML = `${media}<div class="pop-text${dir || (anim ? " swap" : "")}">${c.text}</div>`;
+    // wide screens keep the picture's place even without a picture, so every popup is the same size
+    const blank = `<div class="pop-media is-empty${dir}"><div class="pop-hero is-blank">${MARK}</div></div>`;
+    body.innerHTML = `${media || blank}<div class="pop-text${dir || (anim ? " swap" : "")}">${c.text}</div>`;
     body.scrollTop = 0;
     watchImages(body);
     $("popWhere").innerHTML = `${L().kinds[kind]}s<b>${nameHTML(pick(x, "title"))}</b>`;
@@ -572,7 +573,7 @@
     const pic = from && from.querySelector(".pic");
     if (pic && innerWidth > 760 && !reduceMotion()) {
       pop.style.transition = "none";
-      document.body.classList.add("is-pop", "is-locked");
+      document.body.classList.add("is-pop", "is-locked"); root.classList.add("is-locked");
       const P = pop.getBoundingClientRect(), C = pic.getBoundingClientRect();
       const clamp = (v, max) => Math.max(0, Math.min(max, v));
       const t = clamp(C.top - P.top, P.height), l = clamp(C.left - P.left, P.width);
@@ -585,11 +586,12 @@
       pop.style.opacity = "1";
       pop.style.clipPath = "inset(0px 0px 0px 0px round 10px)";
       setTimeout(() => { pop.classList.remove("is-growing"); pop.style.clipPath = ""; pop.style.opacity = ""; }, 900);
-    } else document.body.classList.add("is-pop", "is-locked");
+    } else document.body.classList.add("is-pop", "is-locked"); root.classList.add("is-locked");
     setTimeout(() => $("popClose").focus({ preventScroll: true }), 50);
   }
   function shut() {
     document.body.classList.remove("is-pop", "is-locked");
+    root.classList.remove("is-locked");
     pop.style.transform = "";
     cur = null;
     if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
@@ -603,7 +605,8 @@
   $("veil").addEventListener("click", close);
   $("veil").addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
   $("popBar").addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
-  body.addEventListener("scroll", () => { const h = body.querySelector("h3"); if (h) $("popWhere").classList.toggle("has-name", h.getBoundingClientRect().bottom < body.getBoundingClientRect().top + 10); }, { passive: true });
+  // the name appears in the top bar once it has scrolled away (the whole sheet on phones, the details on wide screens)
+  body.addEventListener("scroll", () => { const h = body.querySelector("h3"); if (h) $("popWhere").classList.toggle("has-name", h.getBoundingClientRect().bottom < body.getBoundingClientRect().top + 10); }, { passive: true, capture: true });
   pop.addEventListener("keydown", (e) => {
     if (e.key !== "Tab") return;
     const f = $$("button:not(:disabled), a[href]", pop);
@@ -737,33 +740,24 @@
     const links = $$("a", nav), a = links.find((l) => l.getAttribute("href") === `#${id}`);
     links.forEach((l) => l.classList.toggle("is-here", l === a));
   }
-  /** a capsule with Apple-style continuous ends: each end is half a superellipse, whose bend grows from
-      nothing where it leaves the straight edge (a plain semicircle starts bending all at once, which is
-      the visible join). Worked out as points, enough of them to be smooth at any screen density */
-  function squircle(w, h) {
-    const b = h / 2, a = Math.min(w / 2, h * 0.54), n = 2.25, steps = 32, f = (v) => +v.toFixed(2), pts = [];
-    const end = (cx, from, to) => {
-      for (let k = 0; k <= steps; k++) {
-        const t = from + ((to - from) * k) / steps, c = Math.cos(t), sn = Math.sin(t);
-        pts.push(`${f(cx + a * Math.sign(c) * Math.pow(Math.abs(c), 2 / n))} ${f(b - b * Math.sign(sn) * Math.pow(Math.abs(sn), 2 / n))}`);
-      }
-    };
-    end(w - a, Math.PI / 2, -Math.PI / 2); // right end, from the top edge round to the bottom edge
-    end(a, -Math.PI / 2, -(3 * Math.PI) / 2); // left end, from the bottom edge round to the top edge
-    return `M${pts.join("L")}Z`;
+  // the two big words stand the same distance from the window, measured to the letters themselves:
+  // the "h" ends in a straight stem, while the "w" starts with a slanted stroke and some empty space
+  function trimGiant() {
+    const [g, w] = parts;
+    g.style.marginRight = w.style.marginLeft = "";
+    if (innerWidth <= 760) return;
+    const cs = getComputedStyle(g), size = parseFloat(cs.fontSize), ls = parseFloat(cs.letterSpacing) || 0;
+    const ctx = document.createElement("canvas").getContext("2d");
+    if (!ctx || !ctx.measureText) return;
+    ctx.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;
+    const h = ctx.measureText("h"), ww = ctx.measureText("w");
+    if (!("actualBoundingBoxRight" in h)) return;
+    g.style.marginRight = `${-(h.width + ls - h.actualBoundingBoxRight)}px`;
+    w.style.marginLeft = `${-(-ww.actualBoundingBoxLeft)}px`;
   }
-  function shapeDock() {
-    const dock = $("dock");
-    if (!dock.offsetWidth) return;
-    const d = squircle(dock.offsetWidth, dock.offsetHeight);
-    dock.style.setProperty("--sq", `path("${d}")`);
-    dock.querySelector(".dock-edge path").setAttribute("d", d);
-    $$("a", dock).forEach((a) => a.offsetWidth && a.style.setProperty("--sq", `path("${squircle(a.offsetWidth, a.offsetHeight)}")`));
-  }
-  // redrawn whenever the bar or any of its places changes size (the web font arriving late, for one)
-  if (window.ResizeObserver) { const ro = new ResizeObserver(shapeDock); [$("dock"), ...$$("#dock a")].forEach((el) => ro.observe(el)); }
-  if (document.fonts) document.fonts.ready.then(shapeDock);
-  addEventListener("resize", shapeDock);
+  trimGiant();
+  if (document.fonts) document.fonts.ready.then(trimGiant);
+  addEventListener("resize", trimGiant);
   // jumping to a section: an eased glide, then its heading line draws itself.
   // The section chosen from a menu stays marked until you scroll by hand: on an iPhone the toolbar
   // grows and shrinks as the page moves, which could make the page briefly look like the previous section
