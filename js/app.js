@@ -902,7 +902,7 @@
     return res.json();
   }
   state.lang = initialLang();
-  let started = false, heroKey = "";
+  let started = false, heroKey = "", partKeys = {};
   // the data, as read from data/*.json, or as handed over by the admin page in a preview
   function applyData([site, rooms, outfits, tools]) {
     state.site = site.status === "fulfilled" && site.value && typeof site.value === "object" ? site.value : {};
@@ -910,11 +910,20 @@
     state.outfit = outfits.status === "fulfilled" ? normalizeOutfits(itemsOf(outfits.value)) : [];
     state.tool = tools.status === "fulfilled" ? normalizeTools(itemsOf(tools.value)) : [];
     const key = JSON.stringify([state.site.heroMode, state.site.heroImage, state.site.heroImages, state.site.heroVideos, state.site.heroVideo, state.site.heroPosition, state.room.map((r) => [r.showInHero, r.gallery, r.coverImage])]);
+    // what each part was made from: an update redraws only the parts that changed, so the rest stays still
+    const parts = { site: JSON.stringify(state.site), room: JSON.stringify(state.room), outfit: JSON.stringify(state.outfit), tool: JSON.stringify(state.tool) };
+    const was = partKeys;
+    partKeys = parts;
     if (started) {
       if (key !== heroKey) renderHero();
       heroKey = key;
-      renderAll();
-      if (cur && state[cur.kind][cur.i]) fill(cur.kind, cur.i, false);
+      if (parts.site !== was.site) { applyText(); renderAbout(); }
+      if (parts.room !== was.room) renderRooms();
+      if (parts.outfit !== was.outfit) renderOutfits();
+      if (parts.tool !== was.tool) renderTools();
+      watchImages();
+      $$(".strip").forEach((s) => s.dispatchEvent(new Event("scroll")));
+      if (cur && state[cur.kind][cur.i]) { if (parts[cur.kind] !== was[cur.kind] || parts.site !== was.site) fill(cur.kind, cur.i, false); }
       else if (cur) close();
       frame();
       return;
@@ -948,17 +957,20 @@
     document.body.insertAdjacentHTML("beforeend", `<div class="preview-band" role="status">${state.lang === "en" ? "Preview — not published yet" : "プレビュー　まだ公開されていない内容です"}</div>`);
     const host = window.opener || (window.parent !== window ? window.parent : null);
     const say = () => { try { if (host) host.postMessage({ type: "gw-preview-ready" }, "*"); } catch { /* the admin page has gone */ } };
-    let got = false, focusKey = "";
+    let got = false, focusKey = "", lastData = "", fresh = false;
     const ok = (v) => v && typeof v === "object";
     addEventListener("message", (e) => {
       if (!host || e.source !== host || !ok(e.data) || e.data.type !== "gw-preview" || !ok(e.data.data)) return;
       const d = e.data.data;
       if (ok(e.data.assets)) Object.entries(e.data.assets).forEach(([name, url]) => {
-        if (/^[\w.-]+$/.test(name) && typeof url === "string" && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(url)) previewAssets.set(name, url);
+        if (/^[\w.-]+$/.test(name) && typeof url === "string" && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(url) && previewAssets.get(name) !== url) { previewAssets.set(name, url); fresh = true; partKeys = {}; }
       });
       got = true;
+      const same = JSON.stringify(d) === lastData;
+      lastData = JSON.stringify(d);
       const wrap = (v) => (v === undefined ? { status: "rejected", reason: "not sent" } : { status: "fulfilled", value: v });
-      applyData([wrap(d.site), wrap(d.rooms), wrap(d.outfits), wrap(d.projects)]);
+      if (!same || fresh) applyData([wrap(d.site), wrap(d.rooms), wrap(d.outfits), wrap(d.projects)]);
+      fresh = false;
       if (e.data.reroll) renderHero();
       // show the part being edited: the opening, the maker, or one room / outfit / tool
       const f = e.data.focus, fk = JSON.stringify(f || null);
