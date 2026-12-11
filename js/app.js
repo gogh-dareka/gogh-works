@@ -11,7 +11,7 @@
     jp: {
       skip: "本文へ移動",
       ariaMenu: "メニュー",
-      ariaLang: "言語を切り替える（JP / EN）",
+      ariaLang: "English に切り替える",
       theme: "夜の表示",
       rooms: "ルーム",
       outfits: "コーデ",
@@ -54,7 +54,7 @@
     en: {
       skip: "Skip to content",
       ariaMenu: "Menu",
-      ariaLang: "Switch language (JP / EN)",
+      ariaLang: "日本語に切り替える (Switch to Japanese)",
       theme: "Night view",
       rooms: "Multi rooms",
       outfits: "Outfits",
@@ -323,7 +323,7 @@
     $$("[data-i18n]").forEach((el) => { if (typeof t[el.dataset.i18n] === "string") el.textContent = t[el.dataset.i18n]; });
     $$("[data-i18n-label]").forEach((el) => { if (typeof t[el.dataset.i18nLabel] === "string") el.setAttribute("aria-label", t[el.dataset.i18nLabel]); });
     $$("[data-site]").forEach((el) => (el.textContent = str(state.site[el.dataset.site]) || el.textContent));
-    $$(".lang button").forEach((b) => { b.classList.toggle("is-on", b.dataset.lang === state.lang); b.setAttribute("aria-pressed", String(b.dataset.lang === state.lang)); });
+    $$(".lang span").forEach((s) => s.classList.toggle("is-on", s.dataset.lang === state.lang));
     $("allBtn").textContent = $("roomStrip").classList.contains("is-grid") ? t.inRow : t.seeAll;
     if (heroRoom >= 0) $("showingName").innerHTML = nameHTML(pick(state.room[heroRoom], "title"));
   }
@@ -357,15 +357,12 @@
     try { const s = localStorage.getItem(LANG_KEY); if (s === "en" || s === "jp") return s; } catch { /* storage unavailable */ }
     return (navigator.language || "ja").toLowerCase().startsWith("ja") ? "jp" : "en";
   }
-  $$(".lang button").forEach((b) =>
-    b.addEventListener("click", () => {
-      if (b.dataset.lang === state.lang) return;
-      state.lang = b.dataset.lang;
-      try { localStorage.setItem(LANG_KEY, state.lang); } catch { /* storage unavailable */ }
-      renderAll();
-      if (cur) fill(cur.kind, cur.i, false);
-    })
-  );
+  $("langBtn").addEventListener("click", () => {
+    state.lang = state.lang === "jp" ? "en" : "jp";
+    try { localStorage.setItem(LANG_KEY, state.lang); } catch { /* storage unavailable */ }
+    renderAll();
+    if (cur) fill(cur.kind, cur.i, false);
+  });
 
   /* ------------------------------------------------------------------------
      Day / night: the device's setting; the switch changes it for this visit only,
@@ -709,8 +706,8 @@
     let here = null;
     ["rooms", "outfits", "tools", "about"].forEach((id) => { const sec = $(id); if (!sec.hidden && sec.getBoundingClientRect().top < H * 0.45) here = id; });
     if (sb.bottom > H * 0.5) here = null;
-    mark($("topNav"), here);
-    mark($("dock"), here);
+    mark($("topNav"), heading || here);
+    mark($("dock"), heading || here);
     // dusk: when the page reaches the maker, the lights go down to the brand's indigo
     const dusk = $("about").getBoundingClientRect().top < H * 0.62;
     if (dusk !== root.classList.contains("is-dusk")) { root.classList.toggle("is-dusk", dusk); themeColor(); }
@@ -728,6 +725,7 @@
     if (first) requestAnimationFrame(() => (ind.style.transition = ""));
   }
   // jumping to a section: an eased glide, then its heading line draws itself
+  let heading = null;
   function glide(to, done) {
     if (reduceMotion()) { scrollTo(0, to); if (done) done(); return; }
     const from = scrollY, d = to - from, dur = Math.min(1400, Math.max(650, Math.abs(d) * 0.35)), t0 = performance.now();
@@ -745,13 +743,15 @@
     if (!a) return;
     const id = a.getAttribute("href").slice(1);
     e.preventDefault();
-    if (!id) return glide(0);
+    if (!id) { heading = null; return glide(0); }
     const sec = $(id);
     if (!sec) return;
     if (a.classList.contains("skip")) { scrollTo(0, sec.getBoundingClientRect().top + scrollY - 76); return; }
     const head = sec.querySelector(".sec-top") || sec;
     sec.classList.remove("is-arrived");
-    glide(Math.round(head.getBoundingClientRect().top + scrollY - 76), () => { void sec.offsetWidth; sec.classList.add("is-arrived"); setTimeout(() => sec.classList.remove("is-arrived"), 1400); });
+    heading = id;
+    frame();
+    glide(Math.round(head.getBoundingClientRect().top + scrollY - 76), () => { heading = null; void sec.offsetWidth; sec.classList.add("is-arrived"); setTimeout(() => sec.classList.remove("is-arrived"), 1400); });
   });
   addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(frame); }, { passive: true });
   addEventListener("resize", frame);
@@ -759,6 +759,24 @@
   /* ------------------------------------------------------------------------
      Start
      ------------------------------------------------------------------------ */
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  const SPOT = "gw-spot";
+  addEventListener("pagehide", () => {
+    let spot = { y: scrollY };
+    for (const id of ["about", "tools", "outfits", "rooms"]) {
+      const el = $(id), t = el.getBoundingClientRect().top;
+      if (!el.hidden && t <= 90) { spot = { id, d: t }; break; }
+    }
+    try { sessionStorage.setItem(SPOT, JSON.stringify(spot)); } catch { /* storage unavailable */ }
+  });
+  function restoreSpot() {
+    let spot = null;
+    try { spot = JSON.parse(sessionStorage.getItem(SPOT) || "null"); sessionStorage.removeItem(SPOT); } catch { /* storage unavailable */ }
+    const nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+    if (!spot || location.hash || (nav && nav.type !== "reload" && nav.type !== "back_forward")) return;
+    const el = spot.id && $(spot.id);
+    scrollTo(0, el ? el.getBoundingClientRect().top + scrollY - spot.d : spot.y);
+  }
   async function loadJson(path) {
     const res = await fetch(path, { cache: "no-cache" });
     if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
@@ -780,6 +798,7 @@
     hint();
     const io = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("is-in"); io.unobserve(en.target); } }), { threshold: 0.12 });
     $$(".up").forEach((el) => io.observe(el));
+    restoreSpot();
     frame();
     fromHash();
   });

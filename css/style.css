@@ -12,13 +12,13 @@
 html.is-dusk{--bg:#111829;--ink:#ece7dc;--ink-soft:#a3a29c;--line:rgba(236,231,220,.14);--mist:#1b2335;--gold-ink:#c9ae74}
 html[data-theme="night"]{--bg:#111829;--card:#172036;--ink:#ece7dc;--ink-soft:#a3a29c;--line:rgba(236,231,220,.14);--night:#0a0f1c;--mist:#1b2335;--gold-ink:#c9ae74}
 *{box-sizing:border-box;margin:0;padding:0}
-html{background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%;transition:background-color 1.2s ease,color 1.2s ease}
+html{overflow-x:clip;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%;transition:background-color 1.2s ease,color 1.2s ease}
 html[data-theme="night"].is-dusk{--bg:#0a0f1c;--ink:#ece7dc;--ink-soft:#a3a29c}
 html.is-dusk .end{background:transparent}
 html.is-dusk .dock{background:rgba(34,45,70,.86);box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 0 0 1px rgba(236,231,220,.13)}
 html.is-dusk .dock a.is-here{color:#1f2940}
 .statement .lead,.statement .sub,.who small,.who h2,.statement .links a{transition:color 1.2s ease}
-body{font-family:var(--latin),var(--sans);font-size:14px;line-height:1.7;overflow-x:hidden;font-feature-settings:"palt" 1;font-kerning:normal}
+body{font-family:var(--latin),var(--sans);font-size:14px;line-height:1.7;overflow-x:clip;font-feature-settings:"palt" 1;font-kerning:normal}
 h1,h2,h3,.t{text-wrap:balance}
 p{text-wrap:pretty;hanging-punctuation:allow-end}
 .no,sup,.k{font-variant-numeric:tabular-nums}
@@ -42,9 +42,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .top nav a:hover,.top nav a.is-here{opacity:1}
 .top nav .ind{position:absolute;left:0;bottom:-7px;height:1px;width:0;background:currentColor;opacity:0;transition:transform .7s var(--ease),width .7s var(--ease),opacity .4s ease}
 .top .meta{justify-self:end;display:flex;align-items:center;gap:16px;font-weight:300}
-.lang{display:flex;align-items:center;gap:2px;font-size:12px;letter-spacing:.04em}
-.lang button{padding:4px 3px;opacity:.5;transition:opacity .4s ease}
-.lang button.is-on{opacity:1}
+/* one button for both languages: a tap anywhere on "JP / EN" switches to the other */
+.lang{display:flex;align-items:center;gap:5px;font-size:12px;letter-spacing:.04em;padding:10px 8px;margin:-10px -8px;min-height:44px}
+.lang span{opacity:.5;transition:opacity .4s ease}
+.lang span.is-on{opacity:1}
 .lang i{font-style:normal;opacity:.35}
 /* day / night: the sun stays on the left, the moon on the right; a ring moves to the one in use */
 /* day / night: one mark in one place; a shadow crosses the sun, the rays fold away, and it turns into the moon */
@@ -142,7 +143,7 @@ html[data-theme="night"] .theme .rays{transform:rotate(60deg) scale(.4);opacity:
 .strip::-webkit-scrollbar{display:none}
 .strip.nudge{animation:nudge 1.6s var(--ease) .3s}
 @keyframes nudge{30%{transform:translateX(-46px)}100%{transform:none}}
-.strip.is-grid{display:grid;grid-template-columns:repeat(auto-fill,var(--cw));justify-content:start;gap:34px clamp(12px,1.6vw,22px);overflow:visible}
+.strip.is-grid{display:grid;grid-template-columns:repeat(auto-fill,var(--cw));justify-content:start;gap:34px clamp(12px,1.6vw,22px);overflow:clip}
 @media (max-width:760px){.strip.is-grid{--cw:calc((100vw - 2 * var(--pad) - 12px) / 2)}}
 .all{font-size:12.5px;color:var(--ink);min-width:5.5em;text-align:center}
 .card{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;align-self:flex-start;flex:0 0 var(--cw);width:var(--cw);scroll-snap-align:start}
