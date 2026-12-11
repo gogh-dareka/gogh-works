@@ -107,12 +107,11 @@ html[data-theme="night"] .theme .rays{transform:rotate(60deg) scale(.4);opacity:
 .giant span{opacity:0;transition:opacity 1.4s ease}
 .is-ready .giant span{opacity:1}.is-ready .giant span:last-child{transition-delay:.15s}
 /* a soft shade rises under the room's name, so it reads on any photo (a bright sky included) */
-.stage-sticky::after{content:"";position:absolute;left:0;right:0;bottom:0;height:56%;z-index:1;pointer-events:none;background:linear-gradient(to top,rgba(8,12,22,.72),rgba(8,12,22,.36) 45%,rgba(8,12,22,0));opacity:0;transition:opacity .9s ease}
-.stage-sticky.has-name::after{opacity:1}
+.stage-sticky::after{content:"";position:absolute;left:0;right:0;bottom:0;height:56%;z-index:1;pointer-events:none;background:linear-gradient(to top,rgba(8,12,22,.72),rgba(8,12,22,.36) 45%,rgba(8,12,22,0));opacity:var(--name,0)}
 .stage-note{z-index:2}
 .showing{text-shadow:0 1px 16px rgba(0,0,0,.35)}
-.showing{position:absolute;left:var(--pad);bottom:64px;z-index:2;color:#f3f1ec;opacity:0;transform:translateY(10px);transition:opacity .8s ease,transform .9s var(--ease);pointer-events:none}
-.showing.is-on{opacity:1;transform:none;pointer-events:auto}
+.showing{position:absolute;left:var(--pad);bottom:64px;z-index:2;color:#f3f1ec;opacity:var(--name,0);transform:translateY(calc((1 - var(--name,0)) * 10px));pointer-events:none}
+.showing.is-on{pointer-events:auto}
 .showing small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.75}
 .showing b{display:block;font-family:var(--sans);font-weight:400;font-size:clamp(24px,2.4vw,32px);letter-spacing:.03em;margin-top:4px;line-height:1.35}
 .showing span{display:inline-block;margin-top:10px;font-size:12.5px}
@@ -123,9 +122,6 @@ html[data-theme="night"] .theme .rays{transform:rotate(60deg) scale(.4);opacity:
   @keyframes win-zoom{from{transform:scale(1.15)}to{transform:scale(1)}}
   .giant{animation:giant-fade linear both;animation-timeline:--open;animation-range:contain 0% contain 80%}
   @keyframes giant-fade{to{opacity:0}}
-  .giant span:first-child,.giant span:last-child{animation:part linear both;animation-timeline:--open;animation-range:contain 0% contain 100%;animation-timing-function:cubic-bezier(.33,1,.68,1)}
-  .giant span:first-child{--dir:-1}.giant span:last-child{--dir:1}
-  @keyframes part{to{translate:calc(var(--dir) * 60vw) 0}}
 }
 /* phones: "gogh" just above the window and "works" just below, the same distance from it (trimmed to the letters in the script) */
 @media (max-width:760px){
@@ -358,10 +354,3 @@ html[data-theme="night"] .copy,html[data-theme="night"] .pop-nav .x{background:r
   .pt-links{margin-top:22px}.pt-links .go-link,.pt-links .links-row{margin-top:0}
   .pt-desc{margin-top:8px}
 }
-
-/* the maker's part of the page: by day the sky goes from dusk into night (a low warm glow under the indigo);
-   at night it is the dark before dawn, with a faint light coming at the bottom */
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity 1.4s ease;
-  background:linear-gradient(180deg,#111829 0%,#151d36 45%,#2f2d4d 76%,#6a4652 100%)}
-html.is-dusk body::before{opacity:1}
-html[data-theme="night"] body::before{background:linear-gradient(180deg,#0a0f1c 0%,#0e1528 50%,#1c2645 80%,#3a4064 100%)}

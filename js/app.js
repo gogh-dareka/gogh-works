@@ -725,14 +725,16 @@
     if (!native) { // older browsers: the same movement, driven from here
       win.style.clipPath = `inset(${y}px ${W - x - w}px ${H - y - h}px ${x}px round ${r}px ${r}px 0 0)`;
       win.style.setProperty("--z", (1.15 - 0.15 * e).toFixed(3));
-      parts[0].style.transform = `translateX(${-e * W * 0.6}px)`;
-      parts[1].style.transform = `translateX(${e * W * 0.6}px)`;
       giant.style.opacity = String(1 - e * 1.2);
     }
+    // the two words part as the window opens (moved from here in every browser: on an iPhone the stylesheet's
+    // version could leave them pushed aside after a reload)
+    parts[0].style.transform = `translateX(${-e * W * 0.6}px)`;
+    parts[1].style.transform = `translateX(${e * W * 0.6}px)`;
     note.style.color = e > 0.6 ? "#f3f1ec" : "";
     const showing = heroRoom >= 0 && p > 0.8 && sb.bottom > H * 0.4;
     $("showing").classList.toggle("is-on", showing);
-    stage.firstElementChild.classList.toggle("has-name", showing);
+    nameTo(showing);
     top.classList.toggle("on-photo", y < 52 && sb.bottom > 60);
     top.classList.toggle("is-solid", sb.bottom <= 60);
     $("dock").classList.toggle("is-on", sb.bottom < H * 0.5);
@@ -745,6 +747,22 @@
     // dusk: when the page reaches the maker, the lights go down to the brand's indigo
     const dusk = $("about").getBoundingClientRect().top < H * 0.62;
     if (dusk !== root.classList.contains("is-dusk")) { root.classList.toggle("is-dusk", dusk); themeColor(); }
+  }
+  // the room's name and the shade under it fade in and out over a moment (eased from here: on an iPhone
+  // a stylesheet fade that starts while the page is moving could jump straight to the end)
+  let nameOn = false, nameV = 0, nameRaf = 0;
+  function nameTo(on) {
+    if (on === nameOn) return;
+    nameOn = on;
+    const sticky = stage.firstElementChild, from = nameV, to = on ? 1 : 0, dur = on ? 900 : 500, t0 = performance.now();
+    cancelAnimationFrame(nameRaf);
+    const step = (now) => {
+      const k = reduceMotion() ? 1 : Math.min(1, (now - t0) / dur);
+      nameV = from + (to - from) * (1 - Math.pow(1 - k, 3));
+      sticky.style.setProperty("--name", nameV.toFixed(3));
+      if (k < 1) nameRaf = requestAnimationFrame(step);
+    };
+    nameRaf = requestAnimationFrame(step);
   }
   // a marker slides to the section you are in
   function mark(nav, id) {
