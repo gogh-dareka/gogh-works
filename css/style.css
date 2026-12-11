@@ -123,12 +123,14 @@ html[data-theme="night"] .theme .rays{transform:rotate(60deg) scale(.4);opacity:
   .giant{animation:giant-fade linear both;animation-timeline:--open;animation-range:contain 0% contain 80%}
   @keyframes giant-fade{to{opacity:0}}
 }
-/* phones: "gogh" just above the window and "works" just below, the same distance from it (trimmed to the letters in the script) */
+/* phones: "gogh" just above the window and "works" just below, the same distance from it and centred on it (both trimmed to the letters in the script) */
 @media (max-width:760px){
   .giant{top:2svh;bottom:-2svh;transform:none;display:grid;padding:0 var(--pad);font-size:27vw;
     grid-template-rows:minmax(0,1fr) calc(min(52svh, min(34vw, 340px) * 1.45) + 2 * clamp(14px, 3svh, 26px)) minmax(0,1fr)}
-  .giant span:first-child{grid-row:1;align-self:end;justify-self:start}
-  .giant span:last-child{grid-row:3;align-self:start;justify-self:end}
+  .giant{grid-template-columns:minmax(0,1fr);justify-content:stretch}
+  .giant span{position:relative;justify-self:center;text-align:center}
+  .giant span:first-child{grid-row:1;align-self:end}
+  .giant span:last-child{grid-row:3;align-self:start}
 }
 
 /* section heads */

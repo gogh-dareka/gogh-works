@@ -777,7 +777,7 @@
   // the "h" ends in a straight stem, while the "w" starts with a slanted stroke and some empty space
   function trimGiant() {
     const [g, w] = parts;
-    g.style.marginRight = w.style.marginLeft = g.style.marginBottom = w.style.marginTop = "";
+    g.style.marginRight = w.style.marginLeft = g.style.marginBottom = w.style.marginTop = g.style.left = w.style.left = "";
     const cs = getComputedStyle(g), size = parseFloat(cs.fontSize), ls = parseFloat(cs.letterSpacing) || 0;
     const ctx = document.createElement("canvas").getContext("2d");
     if (!ctx || !ctx.measureText) return;
@@ -789,6 +789,11 @@
       const lh = parseFloat(cs.lineHeight) || size, base = (lh - (a.fontBoundingBoxAscent + a.fontBoundingBoxDescent)) / 2 + a.fontBoundingBoxAscent;
       g.style.marginBottom = `${-(lh - (base + a.actualBoundingBoxDescent))}px`;
       w.style.marginTop = `${-(base - b.actualBoundingBoxAscent)}px`;
+      // and each word is centred on the window by its letters, not by its box (the "h" and the "s" end differently)
+      [[g, "gogh", a], [w, "works", b]].forEach(([el, t, m]) => {
+        const inkMid = (m.actualBoundingBoxRight + (t.length - 1) * ls - m.actualBoundingBoxLeft) / 2, boxMid = (m.width + t.length * ls) / 2;
+        el.style.left = `${(boxMid - inkMid).toFixed(1)}px`;
+      });
       return;
     }
     const h = ctx.measureText("h"), ww = ctx.measureText("w");
