@@ -390,7 +390,8 @@
        older forms still work: "image" / no mode with heroImage, and "video" with heroVideo
      ------------------------------------------------------------------------ */
   let heroRoom = -1;
-  const anyOf = (list) => list[Math.floor(Math.random() * list.length)];
+  let pickSeed = null; // the admin page's preview: two pages side by side pick the same photo
+  const anyOf = (list) => list[Math.min(list.length - 1, Math.floor((pickSeed === null ? Math.random() : pickSeed) * list.length))];
   function renderHero() {
     const s = state.site, mode = str(s.heroMode), still = str(s.heroImage);
     const stills = toList(s.heroImages), clips = toList(s.heroVideos);
@@ -425,14 +426,62 @@
     media.addEventListener("error", ready, { once: true });
     setTimeout(ready, 2500);
   }
+  /* ------------------------------------------------------------------------
+     Typefaces (site.json "displayFont" for the big words and headings, "nameFont" for the names).
+     Each comes with its own weights, spacing and size, so that any of them sits well
+     ------------------------------------------------------------------------ */
+  const DISPLAY_FONTS = {
+    "fraunces": { family: "Fraunces", q: "Fraunces:opsz,wght@9..144,100..300", hero: 100, head: 200, opsz: 144, lsHero: "-.03em", lsHead: ".02em", scale: 1 },
+    "cormorant": { family: "Cormorant Garamond", q: "Cormorant+Garamond:wght@300;400", hero: 300, head: 300, lsHero: "-.01em", lsHead: ".03em", scale: 1.12 },
+    "noto-serif-display": { family: "Noto Serif Display", q: "Noto+Serif+Display:wght@100..300", hero: 100, head: 200, lsHero: "-.02em", lsHead: ".02em", scale: 1 },
+    "newsreader": { family: "Newsreader", q: "Newsreader:opsz,wght@6..72,200..300", hero: 200, head: 200, opsz: 72, lsHero: "-.025em", lsHead: ".015em", scale: 1.03 },
+    "playfair": { family: "Playfair", q: "Playfair:opsz,wght@5..1200,300..400", hero: 300, head: 300, opsz: 300, lsHero: "-.02em", lsHead: ".02em", scale: 1 },
+    "instrument-serif": { family: "Instrument Serif", q: "Instrument+Serif", hero: 400, head: 400, lsHero: "-.015em", lsHead: ".03em", scale: 1.06 },
+    "bodoni-moda": { family: "Bodoni Moda", q: "Bodoni+Moda:opsz,wght@6..96,400", hero: 400, head: 400, opsz: 96, lsHero: "-.03em", lsHead: ".01em", scale: 0.96 },
+    "inter-tight": { family: "Inter Tight", q: "Inter+Tight:wght@200;300", hero: 300, head: 300, lsHero: "-.05em", lsHead: "-.045em", scale: 1 },
+    "jost": { family: "Jost", q: "Jost:wght@200;300", hero: 300, head: 300, lsHero: "-.035em", lsHead: "-.01em", scale: 1 },
+    "tenor-sans": { family: "Tenor Sans", q: "Tenor+Sans", hero: 400, head: 400, lsHero: "-.02em", lsHead: ".02em", scale: 0.94 }
+  };
+  const NAME_FONTS = {
+    "zen-old-mincho": { family: "Zen Old Mincho", q: "", ls: "0em" },
+    "shippori-mincho": { family: "Shippori Mincho", q: "Shippori+Mincho:wght@400;500", ls: ".01em" },
+    "noto-serif-jp": { family: "Noto Serif JP", q: "Noto+Serif+JP:wght@300;400;500", ls: "0em" },
+    "zen-kaku-gothic": { family: "Zen Kaku Gothic New", q: "", ls: "-.01em" }
+  };
+  const fontKey = () => `${str(state.site.displayFont)}|${str(state.site.nameFont)}`;
+  let faceReady = Promise.resolve(), fontsOn = "";
+  function applyFonts() {
+    const d = DISPLAY_FONTS[str(state.site.displayFont)] || DISPLAY_FONTS.fraunces;
+    const n = NAME_FONTS[str(state.site.nameFont)] || NAME_FONTS["zen-old-mincho"];
+    const q = [d.q !== DISPLAY_FONTS.fraunces.q ? d.q : "", n.q].filter(Boolean);
+    let link = document.getElementById("gwFonts");
+    if (q.length) {
+      const href = `https://fonts.googleapis.com/css2?${q.map((x) => `family=${x}`).join("&")}&display=swap`;
+      if (!link) { link = document.createElement("link"); link.id = "gwFonts"; link.rel = "stylesheet"; document.head.appendChild(link); }
+      if (link.href !== href) link.href = href;
+    } else if (link) link.remove();
+    const st = root.style;
+    st.setProperty("--display", `"${d.family}", Georgia, "Times New Roman", serif`);
+    st.setProperty("--d-hero-w", d.hero);
+    st.setProperty("--d-head-w", d.head);
+    st.setProperty("--d-opsz", d.opsz ? `"opsz" ${d.opsz}` : "normal");
+    st.setProperty("--d-hero-ls", d.lsHero);
+    st.setProperty("--d-head-ls", d.lsHead);
+    st.setProperty("--d-scale", d.scale);
+    st.setProperty("--mincho", `"${n.family}", "Hiragino Mincho ProN", "Yu Mincho", serif`);
+    st.setProperty("--n-ls", n.ls);
+    // the big words wait for their typeface (never more than a moment), so they do not change shape as they appear
+    faceReady = document.fonts && document.fonts.load
+      ? Promise.race([document.fonts.load(`${d.hero} 64px "${d.family}"`).catch(() => {}), new Promise((r) => setTimeout(r, 2500))])
+      : Promise.resolve();
+    faceReady.then(trimGiant);
+    fontsOn = fontKey();
+  }
+
   // the opening: the mark draws itself, then the window and the name appear (at once on later visits)
   let seen = false;
   try { seen = sessionStorage.getItem("gw-seen") === "1"; sessionStorage.setItem("gw-seen", "1"); } catch { /* storage unavailable */ }
   let readyDone = false;
-  // the big words wait for their typeface too (never more than a moment), so they do not change shape as they appear
-  const faceReady = document.fonts && document.fonts.load
-    ? Promise.race([document.fonts.load('100 64px "Fraunces"').catch(() => {}), new Promise((r) => setTimeout(r, 2500))])
-    : Promise.resolve();
   function ready() {
     if (readyDone) return;
     readyDone = true;
@@ -804,8 +853,9 @@
     const k = boxWidth / (m.width + text.length * ls);
     return { left: (left - x0) * k, right: (right - x0 + (text.length - 1) * ls) * k, m };
   }
-  function trimGiant() {
+  function trimGiant(fitted) {
     const [g, w] = parts;
+    if (fitted !== true) giant.style.fontSize = "";
     g.style.marginRight = w.style.marginLeft = g.style.marginBottom = w.style.marginTop = g.style.left = w.style.left = "";
     const cs = getComputedStyle(g), size = parseFloat(cs.fontSize), ls = parseFloat(cs.letterSpacing) || 0;
     const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
@@ -817,6 +867,15 @@
       iw = inkOf(ctx, "works", size, ls, w.getBoundingClientRect().width);
     } catch { return; }
     if (!ig || !iw) return;
+    // room for each word: its column beside the window, or the width of a phone
+    const gs = getComputedStyle(giant), pad = parseFloat(gs.paddingLeft) || 0;
+    const cols = gs.gridTemplateColumns.split(" ").map(parseFloat);
+    const room = innerWidth <= 760 ? [giant.clientWidth - 2 * pad, giant.clientWidth - 2 * pad] : cols.length === 3 ? [cols[0], cols[2]] : null;
+    const over = room ? Math.min(room[0] / (ig.right - ig.left), room[1] / (iw.right - iw.left)) : 1;
+    if (fitted !== true && over < 1) {
+      giant.style.fontSize = `${(size * over * 0.97).toFixed(1)}px`;
+      return trimGiant(true);
+    }
     if (innerWidth <= 760) {
       // phones: the words sit above and below the window, so it is the tail of the "g" and the top of the "k" that count
       const a = ig.m, b = iw.m;
@@ -836,7 +895,6 @@
   }
   trimGiant();
   if (document.fonts) document.fonts.ready.then(trimGiant);
-  faceReady.then(trimGiant);
   addEventListener("resize", trimGiant);
   // jumping to a section: an eased glide, then its heading line draws itself.
   // The section chosen from a menu stays marked until you scroll by hand: on an iPhone the toolbar
@@ -915,6 +973,7 @@
     const was = partKeys;
     partKeys = parts;
     if (started) {
+      if (fontKey() !== fontsOn) applyFonts();
       if (key !== heroKey) renderHero();
       heroKey = key;
       if (parts.site !== was.site) { applyText(); renderAbout(); }
@@ -930,6 +989,7 @@
     }
     started = true;
     heroKey = key;
+    applyFonts();
     if (site.status === "rejected" || rooms.status === "rejected") {
       console.error("[gogh works]", site.reason || rooms.reason);
       document.body.insertAdjacentHTML("beforeend", `<p class="load-error" role="alert">${esc(L().loadError)}</p>`);
@@ -966,12 +1026,14 @@
         if (/^[\w.-]+$/.test(name) && typeof url === "string" && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(url) && previewAssets.get(name) !== url) { previewAssets.set(name, url); fresh = true; partKeys = {}; }
       });
       got = true;
+      if (typeof e.data.seed === "number" && e.data.seed >= 0 && e.data.seed < 1) pickSeed = e.data.seed;
       const same = JSON.stringify(d) === lastData;
       lastData = JSON.stringify(d);
       const wrap = (v) => (v === undefined ? { status: "rejected", reason: "not sent" } : { status: "fulfilled", value: v });
       if (!same || fresh) applyData([wrap(d.site), wrap(d.rooms), wrap(d.outfits), wrap(d.projects)]);
       fresh = false;
       if (e.data.reroll) renderHero();
+      if (e.data.theme === "night" || e.data.theme === "day") { chosen = e.data.theme; applyTheme(chosen); }
       // show the part being edited: the opening, the maker, or one room / outfit / tool
       const f = e.data.focus, fk = JSON.stringify(f || null);
       if (fk === focusKey) return;
