@@ -417,10 +417,14 @@
   let seen = false;
   try { seen = sessionStorage.getItem("gw-seen") === "1"; sessionStorage.setItem("gw-seen", "1"); } catch { /* storage unavailable */ }
   let readyDone = false;
+  // the big words wait for their typeface too (never more than a moment), so they do not change shape as they appear
+  const faceReady = document.fonts && document.fonts.load
+    ? Promise.race([document.fonts.load('100 64px "Fraunces"').catch(() => {}), new Promise((r) => setTimeout(r, 2500))])
+    : Promise.resolve();
   function ready() {
     if (readyDone) return;
     readyDone = true;
-    setTimeout(() => document.body.classList.add("is-ready"), seen || reduceMotion() ? 0 : 1100);
+    faceReady.then(() => setTimeout(() => document.body.classList.add("is-ready"), seen || reduceMotion() ? 0 : 1100));
   }
   $("showing").addEventListener("click", () => heroRoom >= 0 && open("room", heroRoom, null));
 

@@ -5,7 +5,7 @@
 :root{
   --bg:#f3f1ec; --card:#fbfaf6; --ink:#171b26; --ink-soft:#5e6270; --line:rgba(23,27,38,.14);
   --night:#111829; --mist:#e3e6eb; --gold-ink:#8f7442;
-  --latin:"Inter Tight","Helvetica Neue",Arial,sans-serif; --sans:"Zen Kaku Gothic New","Hiragino Sans",sans-serif;
+  --latin:"Inter Tight","Helvetica Neue",Arial,sans-serif; --display:"Fraunces",Georgia,"Times New Roman",serif; --sans:"Zen Kaku Gothic New","Hiragino Sans",sans-serif;
   --r:6px; --ease:cubic-bezier(.22,1,.36,1); --pad:clamp(16px,3.4vw,48px);
 }
 /* dusk: when the page reaches the maker, the lights go down to the brand's indigo (in both themes) */
@@ -85,7 +85,7 @@ html[data-theme="night"] .theme .rays{transform:rotate(60deg) scale(.4);opacity:
 .window{position:absolute;inset:0}
 .window img,.window video{display:block;width:100%;height:100%;object-fit:cover;transform:scale(var(--z,1.15))}
 .giant{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;justify-content:center;padding:0 var(--pad);
-  font-weight:300;font-size:clamp(44px,calc(((100vw - min(34vw, 340px)) / 2 - var(--pad) - 28px) / 3),240px);letter-spacing:-.05em;line-height:1;pointer-events:none}
+  font-family:var(--display);font-weight:100;font-variation-settings:"opsz" 144;font-size:clamp(44px,calc(((100vw - min(34vw, 340px)) / 2 - var(--pad) - 28px) / 3),240px);letter-spacing:-.03em;line-height:1;pointer-events:none}
 .giant span:last-child{text-align:right}
 /* wide screens: each word stands the same distance from the window (measured to the letters' ink in the script) */
 @media (min-width:761px){.giant{display:grid;grid-template-columns:minmax(0,1fr) calc(min(34vw, 340px) + 2 * clamp(28px, 3.2vw, 64px)) minmax(0,1fr)}.giant span:first-child{grid-column:1;justify-self:end}.giant span:last-child{grid-column:3;justify-self:start;text-align:left}}
@@ -139,8 +139,9 @@ html[data-theme="night"] .theme .rays{transform:rotate(60deg) scale(.4);opacity:
 .sec.is-arrived .sec-top h2{animation:rise 1s var(--ease)}
 @keyframes line{0%{transform:scaleX(0);opacity:1}55%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}
 @keyframes rise{from{opacity:0;transform:translateY(22px)}}
-.sec-top h2{font-weight:300;font-size:clamp(46px,7vw,110px);letter-spacing:-.045em;line-height:.9}
-.sec-top h2 sup{font-size:.22em;font-weight:400;letter-spacing:0;vertical-align:top;margin-left:.2em;color:var(--gold-ink)}
+/* the big headings share the opening's serif, a little more open than it (they are smaller) */
+.sec-top h2{font-family:var(--display);font-weight:200;font-variation-settings:"opsz" 144;font-size:clamp(46px,7vw,110px);letter-spacing:.02em;line-height:.9}
+.sec-top h2 sup{font-family:var(--latin);font-variation-settings:normal;font-size:.22em;font-weight:400;letter-spacing:0;vertical-align:top;margin-left:.2em;color:var(--gold-ink)}
 .sec-top .right{display:flex;align-items:center;gap:14px;font-size:12.5px;color:var(--ink-soft)}
 .arrows{display:flex;gap:6px}
 .arrows button{width:40px;height:40px;border-radius:50%;font-size:18px;font-weight:300;text-align:center;opacity:.55;transition:opacity .35s,background .35s}
@@ -212,7 +213,7 @@ html[data-theme="night"] .outfits .card .pic,html[data-theme="night"] .pop-hero.
 .statement{padding:clamp(120px,15vw,200px) var(--pad) 0;max-width:1100px}
 .who{display:flex;align-items:center;gap:clamp(16px,2vw,28px)}
 .who .face{width:clamp(64px,7vw,96px);aspect-ratio:1;border-radius:50%;overflow:hidden;flex:none}
-.who h2{font-weight:300;font-size:clamp(52px,8vw,120px);letter-spacing:-.045em;line-height:.9}
+.who h2{font-family:var(--display);font-weight:200;font-variation-settings:"opsz" 144;font-size:clamp(52px,8vw,120px);letter-spacing:.02em;line-height:.9}
 .who small{display:block;font-family:var(--sans);font-size:12.5px;color:var(--ink-soft);margin-top:10px;letter-spacing:.06em}
 .statement .lead{font-family:var(--sans);font-size:clamp(17px,1.7vw,22px);line-height:1.9;margin-top:36px;letter-spacing:.03em}
 .statement .sub{font-family:var(--sans);font-size:13px;color:var(--ink-soft);margin-top:12px;line-height:2}
