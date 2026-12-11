@@ -735,13 +735,22 @@
   function mark(nav, id) {
     const ind = nav.querySelector(".ind"), links = $$("a", nav), a = links.find((l) => l.getAttribute("href") === `#${id}`);
     links.forEach((l) => l.classList.toggle("is-here", l === a));
-    if (!a) { ind.style.opacity = "0"; return; }
-    const first = ind.style.opacity !== "1";
-    if (first) ind.style.transition = "none";
-    ind.style.width = `${a.offsetWidth}px`;
-    ind.style.transform = `translateX(${a.offsetLeft}px)`;
+    if (!a) { ind.style.opacity = "0"; ind.dataset.to = ""; return; }
+    const x = a.offsetLeft, w = a.offsetWidth, to = `${x}/${w}`;
+    if (ind.dataset.to === to) return;
+    const shown = ind.style.opacity === "1";
+    // the move is its own animation, started once per change: iPhone's Safari restarted a stylesheet
+    // transition whenever the page's colours changed at dusk, which sent the marker back for a moment
+    const cs = getComputedStyle(ind), fromT = cs.transform === "none" ? "translateX(0px)" : cs.transform, fromW = cs.width;
+    ind.getAnimations().filter((an) => an.id === "ind").forEach((an) => an.cancel());
+    ind.style.width = `${w}px`;
+    ind.style.transform = `translateX(${x}px)`;
     ind.style.opacity = "1";
-    if (first) requestAnimationFrame(() => (ind.style.transition = ""));
+    ind.dataset.to = to;
+    if (shown && !reduceMotion()) {
+      const an = ind.animate([{ transform: fromT, width: fromW }, { transform: `translateX(${x}px)`, width: `${w}px` }], { duration: 600, easing: "cubic-bezier(.22,1,.36,1)" });
+      an.id = "ind";
+    }
   }
   // jumping to a section: an eased glide, then its heading line draws itself
   let heading = null;

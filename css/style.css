@@ -40,7 +40,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .top nav{position:relative;display:flex;gap:24px}
 .top nav a{opacity:.6;transition:opacity .4s ease}
 .top nav a:hover,.top nav a.is-here{opacity:1}
-.top nav .ind{position:absolute;left:0;bottom:-7px;height:1px;width:0;background:currentColor;opacity:0;transition:transform .7s var(--ease),width .7s var(--ease),opacity .4s ease}
+.top nav .ind{position:absolute;left:0;bottom:-7px;height:1px;width:0;background:currentColor;opacity:0;transition:opacity .4s ease}
 .top .meta{justify-self:end;display:flex;align-items:center;gap:16px;font-weight:300}
 /* one button for both languages: a tap anywhere on "JP / EN" switches to the other */
 .lang{display:flex;align-items:center;gap:5px;font-size:12px;letter-spacing:.04em;padding:10px 8px;margin:-10px -8px;min-height:44px}
@@ -67,7 +67,7 @@ html[data-theme="night"] .theme .rays{transform:rotate(60deg) scale(.4);opacity:
   .dock.is-on{transform:translateX(-50%);opacity:1;visibility:visible;transition:transform .7s var(--ease),opacity .5s ease,background-color .6s ease,box-shadow .6s ease}
   .dock a{position:relative;z-index:1;white-space:nowrap;padding:8px 13px;border-radius:99px;font-size:12.5px;color:var(--ink-soft);transition:color .5s ease}
   .dock a.is-here{color:var(--bg)}
-  .dock .ind{position:absolute;left:0;top:5px;bottom:5px;width:0;border-radius:99px;background:var(--ink);opacity:0;transition:transform .6s var(--ease),width .6s var(--ease),opacity .4s ease}
+  .dock .ind{position:absolute;left:0;top:5px;bottom:5px;width:0;border-radius:99px;background:var(--ink);opacity:0;transition:opacity .4s ease,background-color .6s ease}
 }
 
 /* first screen: the arch window opens to the whole picture */
