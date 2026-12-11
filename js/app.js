@@ -519,7 +519,7 @@
       return {
         imgs, tall: false, pos: imgs[0] === x.coverImage ? x.coverPosition : "",
         text: `${head}${desc(text)}
-          <dl class="facts">${fact(t.released, esc(formatDate(x.date)) || dash)}${fact(t.type, x.specs.map(esc).join(" / ") || dash)}
+          <dl class="facts">${fact(t.released, esc(formatDate(x.date)) || dash)}
           ${x.roomId ? fact(t.roomId, esc(x.roomId), copyBtn(x.roomId)) : fact(t.roomId, `<span class="muted">${esc(t.soon)}</span>`)}${fact(t.workshopId, esc(x.workshopId), copyBtn(x.workshopId))}</dl>
           ${links(go.length ? `<div class="links-row">${go.join("")}</div>` : "")}`
       };
@@ -535,7 +535,7 @@
     return {
       imgs, tall: false,
       text: `${head}${desc(pick(x, "summary"))}
-        <dl class="facts">${fact(t.type, esc(x.category) || dash)}${fact(t.status, esc(x.status) || dash)}</dl>
+        <dl class="facts">${fact(t.status, esc(x.status) || dash)}</dl>
         ${links(x.url ? `<a class="go-link" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(pick(x, "linkLabel") || t.open)} <i>→</i></a>` : `<p class="muted later">${esc(t.linkLater)}</p>`)}`
     };
   }
@@ -730,7 +730,7 @@
       giant.style.opacity = String(1 - e * 1.2);
     }
     note.style.color = e > 0.6 ? "#f3f1ec" : "";
-    const showing = heroRoom >= 0 && p > 0.92 && sb.bottom > H * 0.6;
+    const showing = heroRoom >= 0 && p > 0.8 && sb.bottom > H * 0.4;
     $("showing").classList.toggle("is-on", showing);
     stage.firstElementChild.classList.toggle("has-name", showing);
     top.classList.toggle("on-photo", y < 52 && sb.bottom > 60);
@@ -755,12 +755,20 @@
   // the "h" ends in a straight stem, while the "w" starts with a slanted stroke and some empty space
   function trimGiant() {
     const [g, w] = parts;
-    g.style.marginRight = w.style.marginLeft = "";
-    if (innerWidth <= 760) return;
+    g.style.marginRight = w.style.marginLeft = g.style.marginBottom = w.style.marginTop = "";
     const cs = getComputedStyle(g), size = parseFloat(cs.fontSize), ls = parseFloat(cs.letterSpacing) || 0;
     const ctx = document.createElement("canvas").getContext("2d");
     if (!ctx || !ctx.measureText) return;
     ctx.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;
+    if (innerWidth <= 760) {
+      // phones: the words sit above and below the window, so it is the tail of the "g" and the top of the "k" that count
+      const a = ctx.measureText("gogh"), b = ctx.measureText("works");
+      if (!("fontBoundingBoxAscent" in a)) return;
+      const lh = parseFloat(cs.lineHeight) || size, base = (lh - (a.fontBoundingBoxAscent + a.fontBoundingBoxDescent)) / 2 + a.fontBoundingBoxAscent;
+      g.style.marginBottom = `${-(lh - (base + a.actualBoundingBoxDescent))}px`;
+      w.style.marginTop = `${-(base - b.actualBoundingBoxAscent)}px`;
+      return;
+    }
     const h = ctx.measureText("h"), ww = ctx.measureText("w");
     if (!("actualBoundingBoxRight" in h)) return;
     g.style.marginRight = `${-(h.width + ls - h.actualBoundingBoxRight)}px`;
