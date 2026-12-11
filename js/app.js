@@ -723,7 +723,7 @@
     $("dock").classList.toggle("is-on", sb.bottom < H * 0.5);
     let here = null;
     ["rooms", "outfits", "tools", "about"].forEach((id) => { const sec = $(id); if (!sec.hidden && sec.getBoundingClientRect().top < H * 0.45) here = id; });
-    if (scrollY + H >= document.documentElement.scrollHeight - 4) here = "about";
+    if (document.documentElement.scrollHeight - (scrollY + H) < 24) here = "about";
     if (sb.bottom > H * 0.5) here = null;
     mark($("topNav"), heading || here);
     mark($("dock"), heading || here);
@@ -752,8 +752,12 @@
       an.id = "ind";
     }
   }
-  // jumping to a section: an eased glide, then its heading line draws itself
-  let heading = null;
+  // jumping to a section: an eased glide, then its heading line draws itself.
+  // The section chosen from a menu stays marked until you scroll by hand: on an iPhone the toolbar
+  // grows and shrinks as the page moves, which could make the page briefly look like the previous section
+  let heading = null, gliding = false;
+  const letGo = () => { if (heading && !gliding) { heading = null; if (!raf) raf = requestAnimationFrame(frame); } };
+  ["touchstart", "wheel", "keydown"].forEach((ev) => addEventListener(ev, letGo, { passive: true }));
   function glide(to, done) {
     if (reduceMotion()) { scrollTo(0, to); if (done) done(); return; }
     const from = scrollY, d = to - from, dur = Math.min(1400, Math.max(650, Math.abs(d) * 0.35)), t0 = performance.now();
@@ -778,8 +782,9 @@
     const head = sec.querySelector(".sec-top") || sec;
     sec.classList.remove("is-arrived");
     heading = id;
+    gliding = true;
     frame();
-    glide(Math.round(head.getBoundingClientRect().top + scrollY - 76), () => { heading = null; void sec.offsetWidth; sec.classList.add("is-arrived"); setTimeout(() => sec.classList.remove("is-arrived"), 1400); });
+    glide(Math.round(head.getBoundingClientRect().top + scrollY - 76), () => { gliding = false; void sec.offsetWidth; sec.classList.add("is-arrived"); setTimeout(() => sec.classList.remove("is-arrived"), 1400); });
   });
   addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(frame); }, { passive: true });
   addEventListener("resize", frame);
