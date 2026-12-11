@@ -773,36 +773,58 @@
     const links = $$("a", nav), a = links.find((l) => l.getAttribute("href") === `#${id}`);
     links.forEach((l) => l.classList.toggle("is-here", l === a));
   }
-  // the two big words stand the same distance from the window, measured to the letters themselves:
-  // the "h" ends in a straight stem, while the "w" starts with a slanted stroke and some empty space
+  // the two big words stand the same distance from the window, measured to the letters themselves
+  // (the "h" ends in a straight stem, the "w" starts with a slanted stroke). The letters are found by
+  // drawing the word and looking for ink, as Safari's own measurements of a glyph's left edge can be off
+  function inkOf(ctx, text, size, ls, boxWidth) {
+    const m = ctx.measureText(text), W = Math.ceil(m.width + size), H = Math.ceil(size * 1.6), x0 = Math.round(size * 0.4);
+    const cv = ctx.canvas;
+    cv.width = W; cv.height = H;
+    ctx.font = ctx.fontSpec; ctx.textBaseline = "alphabetic"; ctx.fillStyle = "#000";
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillText(text, x0, Math.round(size * 1.15));
+    const data = ctx.getImageData(0, 0, W, H).data;
+    let left = -1, right = -1;
+    for (let x = 0; x < W && left < 0; x++) for (let y = 0; y < H; y++) if (data[(y * W + x) * 4 + 3] > 40) { left = x; break; }
+    for (let x = W - 1; x >= 0 && right < 0; x--) for (let y = 0; y < H; y++) if (data[(y * W + x) * 4 + 3] > 40) { right = x + 1; break; }
+    if (left < 0) return null;
+    // letter-spacing is added by hand, and everything is scaled to the word as the page lays it out
+    const k = boxWidth / (m.width + text.length * ls);
+    return { left: (left - x0) * k, right: (right - x0 + (text.length - 1) * ls) * k, m };
+  }
   function trimGiant() {
     const [g, w] = parts;
     g.style.marginRight = w.style.marginLeft = g.style.marginBottom = w.style.marginTop = g.style.left = w.style.left = "";
     const cs = getComputedStyle(g), size = parseFloat(cs.fontSize), ls = parseFloat(cs.letterSpacing) || 0;
-    const ctx = document.createElement("canvas").getContext("2d");
+    const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
     if (!ctx || !ctx.measureText) return;
-    ctx.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;
+    ctx.fontSpec = ctx.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;
+    let ig, iw;
+    try {
+      ig = inkOf(ctx, "gogh", size, ls, g.getBoundingClientRect().width);
+      iw = inkOf(ctx, "works", size, ls, w.getBoundingClientRect().width);
+    } catch { return; }
+    if (!ig || !iw) return;
     if (innerWidth <= 760) {
       // phones: the words sit above and below the window, so it is the tail of the "g" and the top of the "k" that count
-      const a = ctx.measureText("gogh"), b = ctx.measureText("works");
-      if (!("fontBoundingBoxAscent" in a)) return;
-      const lh = parseFloat(cs.lineHeight) || size, base = (lh - (a.fontBoundingBoxAscent + a.fontBoundingBoxDescent)) / 2 + a.fontBoundingBoxAscent;
-      g.style.marginBottom = `${-(lh - (base + a.actualBoundingBoxDescent))}px`;
-      w.style.marginTop = `${-(base - b.actualBoundingBoxAscent)}px`;
-      // and each word is centred on the window by its letters, not by its box (the "h" and the "s" end differently)
-      [[g, "gogh", a], [w, "works", b]].forEach(([el, t, m]) => {
-        const inkMid = (m.actualBoundingBoxRight + (t.length - 1) * ls - m.actualBoundingBoxLeft) / 2, boxMid = (m.width + t.length * ls) / 2;
-        el.style.left = `${(boxMid - inkMid).toFixed(1)}px`;
+      const a = ig.m, b = iw.m;
+      if ("fontBoundingBoxAscent" in a) {
+        const lh = parseFloat(cs.lineHeight) || size, base = (lh - (a.fontBoundingBoxAscent + a.fontBoundingBoxDescent)) / 2 + a.fontBoundingBoxAscent;
+        g.style.marginBottom = `${-(lh - (base + a.actualBoundingBoxDescent))}px`;
+        w.style.marginTop = `${-(base - b.actualBoundingBoxAscent)}px`;
+      }
+      // and each word is centred on the window by its letters, not by its box
+      [[g, ig], [w, iw]].forEach(([el, ink]) => {
+        el.style.left = `${(el.getBoundingClientRect().width / 2 - (ink.left + ink.right) / 2).toFixed(1)}px`;
       });
       return;
     }
-    const h = ctx.measureText("h"), ww = ctx.measureText("w");
-    if (!("actualBoundingBoxRight" in h)) return;
-    g.style.marginRight = `${-(h.width + ls - h.actualBoundingBoxRight)}px`;
-    w.style.marginLeft = `${-(-ww.actualBoundingBoxLeft)}px`;
+    g.style.marginRight = `${-(g.getBoundingClientRect().width - ig.right).toFixed(1)}px`;
+    w.style.marginLeft = `${-iw.left.toFixed(1)}px`;
   }
   trimGiant();
   if (document.fonts) document.fonts.ready.then(trimGiant);
+  faceReady.then(trimGiant);
   addEventListener("resize", trimGiant);
   // jumping to a section: an eased glide, then its heading line draws itself.
   // The section chosen from a menu stays marked until you scroll by hand: on an iPhone the toolbar

@@ -88,7 +88,7 @@ html[data-theme="night"] .theme .rays{transform:rotate(60deg) scale(.4);opacity:
   font-family:var(--display);font-weight:100;font-variation-settings:"opsz" 144;font-size:clamp(44px,calc(((100vw - min(34vw, 340px)) / 2 - var(--pad) - 28px) / 3),240px);letter-spacing:-.03em;line-height:1;pointer-events:none}
 .giant span:last-child{text-align:right}
 /* wide screens: each word stands the same distance from the window (measured to the letters' ink in the script) */
-@media (min-width:761px){.giant{display:grid;grid-template-columns:minmax(0,1fr) calc(min(34vw, 340px) + 2 * clamp(28px, 3.2vw, 64px)) minmax(0,1fr)}.giant span:first-child{grid-column:1;justify-self:end}.giant span:last-child{grid-column:3;justify-self:start;text-align:left}}
+@media (min-width:761px){.giant{display:grid;grid-template-columns:minmax(0,1fr) calc(min(34vw, 340px) + 2 * clamp(36px, 5vw, 96px)) minmax(0,1fr)}.giant span:first-child{grid-column:1;justify-self:end}.giant span:last-child{grid-column:3;justify-self:start;text-align:left}}
 .stage-note{position:absolute;left:var(--pad);right:var(--pad);bottom:24px;display:flex;justify-content:flex-end;align-items:flex-end;font-size:12px;color:var(--ink-soft);transition:color .4s}
 .stage-note .jp{transition:opacity .5s ease;line-height:1.9}
 .ph{display:inline-block}
