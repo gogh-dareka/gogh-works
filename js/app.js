@@ -140,11 +140,14 @@
     const m = formatDate(raw).match(/^([A-Z][a-z]{2}) (\d{4})$/);
     return m ? +m[2] * 12 + MONTHS.indexOf(m[1]) : 0;
   };
+  // pictures not uploaded yet, sent by the admin page while previewing (file name -> picture)
+  const previewAssets = new Map();
   /** an image path that works under https://user.github.io/repo/ ("/assets/x.jpg" and "assets/x.jpg" alike) */
   function assetUrl(src) {
     const s = str(src);
     if (!s) return "";
     if (/^(https?:)?\/\//i.test(s) || /^(data|blob):/i.test(s)) return s;
+    if (previewAssets.size && previewAssets.has(s.split("/").pop())) return previewAssets.get(s.split("/").pop());
     const rel = "./" + s.replace(/^(\.\/)+/, "").replace(/^\/+/, "");
     try {
       return encodeURI(decodeURI(rel));
@@ -380,32 +383,41 @@
   $("themeBtn").addEventListener("click", () => { chosen = root.dataset.theme === "night" ? "day" : "night"; applyTheme(chosen); });
 
   /* ------------------------------------------------------------------------
-     The first picture (site.json "heroMode"):
-       "image" with heroImage — that one photo, always
-       "video" — a short silent loop (heroVideo) over heroImage
-       otherwise — a photo picked at random on each visit from the rooms marked for the top
+     The first picture (site.json "heroMode"), picked again on each visit:
+       "rooms" — a photo from the rooms marked for the top
+       "images" — one of the photos listed in heroImages
+       "videos" — one of the short silent loops in heroVideos, over heroImage while it loads
+       older forms still work: "image" / no mode with heroImage, and "video" with heroVideo
      ------------------------------------------------------------------------ */
   let heroRoom = -1;
+  const anyOf = (list) => list[Math.floor(Math.random() * list.length)];
   function renderHero() {
-    const s = state.site, mode = str(s.heroMode), still = str(s.heroImage), video = str(s.heroVideo);
+    const s = state.site, mode = str(s.heroMode), still = str(s.heroImage);
+    const stills = toList(s.heroImages), clips = toList(s.heroVideos);
     const win = $("win");
-    let src = "", pos = "center";
+    let src = "", clip = "", pos = str(s.heroPosition) || "center";
     heroRoom = -1;
-    if (still && mode !== "rooms") { src = still; pos = str(s.heroPosition) || "center"; }
-    else {
+    if (mode === "images" && stills.length) src = anyOf(stills);
+    else if (mode === "videos" && clips.length) { clip = anyOf(clips); src = still; }
+    else if (mode === "video" && str(s.heroVideo)) { clip = str(s.heroVideo); src = still; }
+    else if (still && !["rooms", "images", "videos"].includes(mode)) src = still;
+    if (clip && reduceMotion()) clip = "";
+    if (!src && !clip) {
       // photos from the featured rooms; the extra photos come first, as covers often carry the title
       const featured = state.room.filter((r) => r.showInHero);
       const from = featured.length ? featured : state.room.slice(0, 1);
       let pool = from.flatMap((r) => r.gallery.map((g) => ({ src: g, r })));
       if (!pool.length) pool = from.filter((r) => r.coverImage).map((r) => ({ src: r.coverImage, r, pos: r.coverPosition }));
-      const one = pool[Math.floor(Math.random() * pool.length)];
+      const one = anyOf(pool);
+      pos = "center";
       if (one) { src = one.src; pos = one.pos || "center"; heroRoom = state.room.indexOf(one.r); }
     }
     const p = POSITIONS[pos] || POSITIONS.center;
-    win.innerHTML = mode === "video" && video && !reduceMotion()
-      ? `<video src="${esc(assetUrl(video))}" ${src ? `poster="${esc(assetUrl(src))}"` : ""} autoplay muted loop playsinline aria-hidden="true" style="object-position:${p}"></video>`
+    win.innerHTML = clip
+      ? `<video src="${esc(assetUrl(clip))}" ${src ? `poster="${esc(assetUrl(src))}"` : ""} autoplay muted loop playsinline aria-hidden="true" style="object-position:${p}"></video>`
       : src ? `<img src="${esc(assetUrl(src))}" alt="" fetchpriority="high" style="object-position:${p}">` : "";
     $("showing").hidden = heroRoom < 0;
+    if (heroRoom >= 0) $("showingName").innerHTML = nameHTML(pick(state.room[heroRoom], "title"));
     const media = win.firstElementChild;
     if (!media) return ready();
     if (media.tagName === "VIDEO") media.muted = true;
@@ -890,11 +902,25 @@
     return res.json();
   }
   state.lang = initialLang();
-  Promise.allSettled(["site", "rooms", "outfits", "projects"].map((n) => loadJson(`./data/${n}.json`))).then(([site, rooms, outfits, tools]) => {
+  let started = false, heroKey = "";
+  // the data, as read from data/*.json, or as handed over by the admin page in a preview
+  function applyData([site, rooms, outfits, tools]) {
     state.site = site.status === "fulfilled" && site.value && typeof site.value === "object" ? site.value : {};
     state.room = rooms.status === "fulfilled" ? normalizeRooms(itemsOf(rooms.value)) : [];
     state.outfit = outfits.status === "fulfilled" ? normalizeOutfits(itemsOf(outfits.value)) : [];
     state.tool = tools.status === "fulfilled" ? normalizeTools(itemsOf(tools.value)) : [];
+    const key = JSON.stringify([state.site.heroMode, state.site.heroImage, state.site.heroImages, state.site.heroVideos, state.site.heroVideo, state.site.heroPosition, state.room.map((r) => [r.showInHero, r.gallery, r.coverImage])]);
+    if (started) {
+      if (key !== heroKey) renderHero();
+      heroKey = key;
+      renderAll();
+      if (cur && state[cur.kind][cur.i]) fill(cur.kind, cur.i, false);
+      else if (cur) close();
+      frame();
+      return;
+    }
+    started = true;
+    heroKey = key;
     if (site.status === "rejected" || rooms.status === "rejected") {
       console.error("[gogh works]", site.reason || rooms.reason);
       document.body.insertAdjacentHTML("beforeend", `<p class="load-error" role="alert">${esc(L().loadError)}</p>`);
@@ -905,8 +931,54 @@
     hint();
     const io = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("is-in"); io.unobserve(en.target); } }), { threshold: 0.12 });
     $$(".up").forEach((el) => io.observe(el));
-    restoreSpot();
+    if (!PREVIEW) restoreSpot();
     frame();
     fromHash();
-  });
+  }
+  const loadFiles = () => Promise.allSettled(["site", "rooms", "outfits", "projects"].map((n) => loadJson(`./data/${n}.json`))).then(applyData);
+
+  /* ------------------------------------------------------------------------
+     Preview (…/?preview): the local admin page shows here what its edits would look like,
+     before anything is published. It sends the data and any new pictures; nothing is stored,
+     and a band at the top always says this is a preview
+     ------------------------------------------------------------------------ */
+  const PREVIEW = new URLSearchParams(location.search).has("preview");
+  if (!PREVIEW) loadFiles();
+  else {
+    document.body.insertAdjacentHTML("beforeend", `<div class="preview-band" role="status">${state.lang === "en" ? "Preview — not published yet" : "プレビュー　まだ公開されていない内容です"}</div>`);
+    const host = window.opener || (window.parent !== window ? window.parent : null);
+    const say = () => { try { if (host) host.postMessage({ type: "gw-preview-ready" }, "*"); } catch { /* the admin page has gone */ } };
+    let got = false, focusKey = "";
+    const ok = (v) => v && typeof v === "object";
+    addEventListener("message", (e) => {
+      if (!host || e.source !== host || !ok(e.data) || e.data.type !== "gw-preview" || !ok(e.data.data)) return;
+      const d = e.data.data;
+      if (ok(e.data.assets)) Object.entries(e.data.assets).forEach(([name, url]) => {
+        if (/^[\w.-]+$/.test(name) && typeof url === "string" && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(url)) previewAssets.set(name, url);
+      });
+      got = true;
+      const wrap = (v) => (v === undefined ? { status: "rejected", reason: "not sent" } : { status: "fulfilled", value: v });
+      applyData([wrap(d.site), wrap(d.rooms), wrap(d.outfits), wrap(d.projects)]);
+      if (e.data.reroll) renderHero();
+      // show the part being edited: the opening, the maker, or one room / outfit / tool
+      const f = e.data.focus, fk = JSON.stringify(f || null);
+      if (fk === focusKey) return;
+      focusKey = fk;
+      readyDone = true;
+      document.body.classList.add("is-ready");
+      if (ok(f) && /^(room|outfit|tool)$/.test(f.kind)) {
+        const i = state[f.kind].findIndex((x) => x.id === f.id);
+        if (i >= 0) { if (cur) fill(f.kind, i, false); else open(f.kind, i, null); }
+        else if (cur) close();
+      } else {
+        if (cur) close();
+        if (f === "about") setTimeout(() => $("about").scrollIntoView(), cur ? 450 : 0);
+        else if (f === "hero") scrollTo(0, 0);
+      }
+    });
+    say();
+    const again = setInterval(() => (got ? clearInterval(again) : say()), 500);
+    // opened without the admin page: show what is published, under the same band
+    setTimeout(() => { if (!got) { clearInterval(again); loadFiles(); } }, 5000);
+  }
 })();
