@@ -138,9 +138,7 @@ html[data-theme="night"] .theme .rays{transform:rotate(60deg) scale(.4);opacity:
 .sec-top{position:relative;display:grid;grid-template-columns:1fr auto;align-items:end;gap:16px;margin:0 var(--pad);padding-bottom:14px}
 .sec-top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--ink);transform-origin:0 50%;transform:scaleX(0);opacity:0}
 .sec.is-arrived .sec-top::after{animation:line 1.2s var(--ease)}
-.sec.is-arrived .sec-top h2{animation:rise 1s var(--ease)}
 @keyframes line{0%{transform:scaleX(0);opacity:1}55%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}
-@keyframes rise{from{opacity:0;transform:translateY(22px)}}
 /* the big headings share the opening's serif, a little more open than it (they are smaller) */
 .sec-top h2{font-family:var(--display);font-weight:200;font-variation-settings:"opsz" 144;font-size:clamp(46px,7vw,110px);letter-spacing:.02em;line-height:.9}
 .sec-top h2 sup{font-family:var(--latin);font-variation-settings:normal;font-size:.22em;font-weight:400;letter-spacing:0;vertical-align:top;margin-left:.2em;color:var(--gold-ink)}
