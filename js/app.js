@@ -466,7 +466,13 @@
     "klee-one": { family: "Klee One", q: "Klee+One:wght@400;600", ls: ".01em" },
     "zen-maru-gothic": { family: "Zen Maru Gothic", q: "Zen+Maru+Gothic:wght@400;500", ls: "0em" }
   };
-  const fontKey = () => `${str(state.site.displayFont)}|${str(state.site.nameFont)}`;
+  const fontKey = () => JSON.stringify([str(state.site.displayFont), str(state.site.nameFont), state.site.fontSpacing || null]);
+  // the letter spacing the admin page measured for this typeface (site.json "fontSpacing"), when it is for this one
+  const spacingOf = (id) => {
+    const f = state.site.fontSpacing;
+    const fine = (v) => typeof v === "number" && Number.isFinite(v) && v > -0.2 && v < 0.2;
+    return f && typeof f === "object" && f.for === id && fine(f.hero) && fine(f.head) ? f : null;
+  };
   let faceReady = Promise.resolve(), fontsOn = "";
   function applyFonts() {
     const d = DISPLAY_FONTS[str(state.site.displayFont)] || DISPLAY_FONTS.fraunces;
@@ -483,8 +489,9 @@
     st.setProperty("--d-hero-w", d.hero);
     st.setProperty("--d-head-w", d.head);
     st.setProperty("--d-opsz", d.opsz ? `"opsz" ${d.opsz}` : "normal");
-    st.setProperty("--d-hero-ls", d.lsHero);
-    st.setProperty("--d-head-ls", d.lsHead);
+    const sp = spacingOf(DISPLAY_FONTS[str(state.site.displayFont)] ? str(state.site.displayFont) : "fraunces");
+    st.setProperty("--d-hero-ls", sp ? `${sp.hero}em` : d.lsHero);
+    st.setProperty("--d-head-ls", sp ? `${sp.head}em` : d.lsHead);
     st.setProperty("--d-scale", d.scale);
     st.setProperty("--mincho", `"${n.family}", "Hiragino Mincho ProN", "Yu Mincho", serif`);
     st.setProperty("--n-ls", n.ls);
@@ -1036,7 +1043,7 @@
     document.body.insertAdjacentHTML("beforeend", `<div class="preview-band" role="status">${state.lang === "en" ? "Preview — not published yet" : "プレビュー　まだ公開されていない内容です"}</div>`);
     const host = window.opener || (window.parent !== window ? window.parent : null);
     // what this version of the site can show, so the admin page can say when the site is older than it
-    const say = () => { try { if (host) host.postMessage({ type: "gw-preview-ready", can: ["fonts", "place", "sync"], fonts: { display: Object.keys(DISPLAY_FONTS), name: Object.keys(NAME_FONTS) } }, "*"); } catch { /* the admin page has gone */ } };
+    const say = () => { try { if (host) host.postMessage({ type: "gw-preview-ready", can: ["fonts", "place", "sync", "spacing"], fonts: { display: Object.keys(DISPLAY_FONTS), name: Object.keys(NAME_FONTS) } }, "*"); } catch { /* the admin page has gone */ } };
     let got = false, focusKey = "", lastData = "", fresh = false, quietUntil = 0, sent = -1;
     const ok = (v) => v && typeof v === "object";
     // two previews side by side scroll together: this one says where it is, and follows the other
