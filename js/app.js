@@ -1016,11 +1016,31 @@
   else {
     document.body.insertAdjacentHTML("beforeend", `<div class="preview-band" role="status">${state.lang === "en" ? "Preview — not published yet" : "プレビュー　まだ公開されていない内容です"}</div>`);
     const host = window.opener || (window.parent !== window ? window.parent : null);
-    const say = () => { try { if (host) host.postMessage({ type: "gw-preview-ready" }, "*"); } catch { /* the admin page has gone */ } };
-    let got = false, focusKey = "", lastData = "", fresh = false;
+    // what this version of the site can show, so the admin page can say when the site is older than it
+    const say = () => { try { if (host) host.postMessage({ type: "gw-preview-ready", can: ["fonts", "place", "sync"] }, "*"); } catch { /* the admin page has gone */ } };
+    let got = false, focusKey = "", lastData = "", fresh = false, quietUntil = 0, sent = -1;
     const ok = (v) => v && typeof v === "object";
+    // two previews side by side scroll together: this one says where it is, and follows the other
+    addEventListener("scroll", () => {
+      if (!host || cur || Date.now() < quietUntil) return;
+      requestAnimationFrame(() => {
+        const y = Math.round(scrollY);
+        if (y === sent) return;
+        sent = y;
+        try { host.postMessage({ type: "gw-preview-scroll", y }, "*"); } catch { /* gone */ }
+      });
+    }, { passive: true });
     addEventListener("message", (e) => {
-      if (!host || e.source !== host || !ok(e.data) || e.data.type !== "gw-preview" || !ok(e.data.data)) return;
+      if (!host || e.source !== host || !ok(e.data)) return;
+      if (e.data.type === "gw-preview-scrollto") {
+        const y = Number(e.data.y);
+        if (cur || !Number.isFinite(y)) return;
+        quietUntil = Date.now() + 250;
+        sent = Math.round(y);
+        scrollTo(0, y);
+        return;
+      }
+      if (e.data.type !== "gw-preview" || !ok(e.data.data)) return;
       const d = e.data.data;
       if (ok(e.data.assets)) Object.entries(e.data.assets).forEach(([name, url]) => {
         if (/^[\w.-]+$/.test(name) && typeof url === "string" && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(url) && previewAssets.get(name) !== url) { previewAssets.set(name, url); fresh = true; partKeys = {}; }
@@ -1046,8 +1066,19 @@
         else if (cur) close();
       } else {
         if (cur) close();
-        if (f === "about") setTimeout(() => $("about").scrollIntoView(), cur ? 450 : 0);
-        else if (f === "hero") scrollTo(0, 0);
+        if (f === "about" || f === "rooms" || f === "outfits" || f === "tools") {
+          // the same spot the menu goes to: the heading near the top
+          // (measured again for a few frames, as the opening changes size while the page scrolls)
+          const go = (n = 0) => {
+            const el = $(f); if (!el) return;
+            const head = el.querySelector(".sec-top") || el, off = head.getBoundingClientRect().top - 76;
+            quietUntil = Date.now() + 400;
+            if (Math.abs(off) > 2) { scrollTo(0, Math.max(0, Math.round(off + scrollY))); frame(); }
+            if (n < 8) requestAnimationFrame(() => go(n + 1));
+            else { sent = Math.round(scrollY); try { host.postMessage({ type: "gw-preview-scroll", y: sent }, "*"); } catch { /* gone */ } }
+          };
+          setTimeout(go, cur ? 450 : 0);
+        } else if (f === "hero") scrollTo(0, 0);
       }
     });
     say();
