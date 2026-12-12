@@ -337,6 +337,8 @@ html[data-theme="night"] .copy,html[data-theme="night"] .pop-nav .x{background:r
 .jp,.lead,.sub,.pop-text p{word-break:auto-phrase}
 .card .pic[data-tone="night"]{--ph:#2b4046}.card .pic[data-tone="breeze"]{--ph:#4d99a6}.card .pic[data-tone="dawn"]{--ph:#c9a99a}.card .pic[data-tone="mist"]{--ph:var(--mist)}
 .empty{margin:26px var(--pad) 0;font-family:var(--sans);font-size:13px;color:var(--ink-soft)}
+.is-preview,.is-preview *{scrollbar-width:none}
+.is-preview::-webkit-scrollbar,.is-preview *::-webkit-scrollbar{display:none}
 .preview-band{position:fixed;left:50%;top:10px;z-index:300;transform:translateX(-50%);padding:6px 16px;border-radius:999px;background:#8f7442;color:#fff;font-family:var(--sans);font-size:12px;letter-spacing:.04em;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.25);white-space:nowrap}
 .load-error{position:fixed;left:50%;bottom:24px;z-index:90;transform:translateX(-50%);max-width:min(560px,92vw);padding:12px 18px;border-radius:10px;background:var(--ink);color:var(--bg);font-family:var(--sans);font-size:12.5px}
 .facts .muted{font-size:12px;color:var(--ink-soft)}

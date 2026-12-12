@@ -440,13 +440,31 @@
     "bodoni-moda": { family: "Bodoni Moda", q: "Bodoni+Moda:opsz,wght@6..96,400", hero: 400, head: 400, opsz: 96, lsHero: "-.03em", lsHead: ".01em", scale: 0.96 },
     "inter-tight": { family: "Inter Tight", q: "Inter+Tight:wght@200;300", hero: 300, head: 300, lsHero: "-.05em", lsHead: "-.045em", scale: 1 },
     "jost": { family: "Jost", q: "Jost:wght@200;300", hero: 300, head: 300, lsHero: "-.035em", lsHead: "-.01em", scale: 1 },
-    "tenor-sans": { family: "Tenor Sans", q: "Tenor+Sans", hero: 400, head: 400, lsHero: "-.02em", lsHead: ".02em", scale: 0.94 }
+    "tenor-sans": { family: "Tenor Sans", q: "Tenor+Sans", hero: 400, head: 400, lsHero: "-.02em", lsHead: ".02em", scale: 0.94 },
+    "spectral": { family: "Spectral", q: "Spectral:wght@200;300", hero: 200, head: 200, lsHero: "-.02em", lsHead: ".02em", scale: 1 },
+    "literata": { family: "Literata", q: "Literata:opsz,wght@7..72,200..300", hero: 200, head: 200, opsz: 72, lsHero: "-.025em", lsHead: ".01em", scale: 1 },
+    "eb-garamond": { family: "EB Garamond", q: "EB+Garamond:wght@400", hero: 400, head: 400, lsHero: "-.015em", lsHead: ".02em", scale: 1.06 },
+    "libre-caslon-display": { family: "Libre Caslon Display", q: "Libre+Caslon+Display", hero: 400, head: 400, lsHero: "-.015em", lsHead: ".03em", scale: 1.04 },
+    "bellefair": { family: "Bellefair", q: "Bellefair", hero: 400, head: 400, lsHero: "-.01em", lsHead: ".04em", scale: 1.04 },
+    "italiana": { family: "Italiana", q: "Italiana", hero: 400, head: 400, lsHero: "0em", lsHead: ".06em", scale: 1 },
+    "marcellus": { family: "Marcellus", q: "Marcellus", hero: 400, head: 400, lsHero: "-.02em", lsHead: ".03em", scale: 0.96 },
+    "josefin-sans": { family: "Josefin Sans", q: "Josefin+Sans:wght@100..300", hero: 100, head: 200, lsHero: "-.02em", lsHead: ".04em", scale: 1 },
+    "raleway": { family: "Raleway", q: "Raleway:wght@100..300", hero: 100, head: 200, lsHero: "-.03em", lsHead: ".02em", scale: 0.98 },
+    "outfit": { family: "Outfit", q: "Outfit:wght@100..300", hero: 100, head: 200, lsHero: "-.04em", lsHead: "-.01em", scale: 1 },
+    "manrope": { family: "Manrope", q: "Manrope:wght@200..300", hero: 200, head: 200, lsHero: "-.05em", lsHead: "-.02em", scale: 0.96 }
   };
   const NAME_FONTS = {
     "zen-old-mincho": { family: "Zen Old Mincho", q: "", ls: "0em" },
     "shippori-mincho": { family: "Shippori Mincho", q: "Shippori+Mincho:wght@400;500", ls: ".01em" },
     "noto-serif-jp": { family: "Noto Serif JP", q: "Noto+Serif+JP:wght@300;400;500", ls: "0em" },
-    "zen-kaku-gothic": { family: "Zen Kaku Gothic New", q: "", ls: "-.01em" }
+    "zen-kaku-gothic": { family: "Zen Kaku Gothic New", q: "", ls: "-.01em" },
+    "kaisei-tokumin": { family: "Kaisei Tokumin", q: "Kaisei+Tokumin:wght@400;500", ls: "0em" },
+    "kaisei-decol": { family: "Kaisei Decol", q: "Kaisei+Decol:wght@400;500", ls: ".01em" },
+    "hina-mincho": { family: "Hina Mincho", q: "Hina+Mincho", ls: ".02em" },
+    "sawarabi-mincho": { family: "Sawarabi Mincho", q: "Sawarabi+Mincho", ls: "0em" },
+    "biz-udp-mincho": { family: "BIZ UDPMincho", q: "BIZ+UDPMincho", ls: "0em" },
+    "klee-one": { family: "Klee One", q: "Klee+One:wght@400;600", ls: ".01em" },
+    "zen-maru-gothic": { family: "Zen Maru Gothic", q: "Zen+Maru+Gothic:wght@400;500", ls: "0em" }
   };
   const fontKey = () => `${str(state.site.displayFont)}|${str(state.site.nameFont)}`;
   let faceReady = Promise.resolve(), fontsOn = "";
@@ -1012,12 +1030,13 @@
      and a band at the top always says this is a preview
      ------------------------------------------------------------------------ */
   const PREVIEW = new URLSearchParams(location.search).has("preview");
+  if (PREVIEW) root.classList.add("is-preview"); // no scroll bars, so it looks as it will on a phone
   if (!PREVIEW) loadFiles();
   else {
     document.body.insertAdjacentHTML("beforeend", `<div class="preview-band" role="status">${state.lang === "en" ? "Preview — not published yet" : "プレビュー　まだ公開されていない内容です"}</div>`);
     const host = window.opener || (window.parent !== window ? window.parent : null);
     // what this version of the site can show, so the admin page can say when the site is older than it
-    const say = () => { try { if (host) host.postMessage({ type: "gw-preview-ready", can: ["fonts", "place", "sync"] }, "*"); } catch { /* the admin page has gone */ } };
+    const say = () => { try { if (host) host.postMessage({ type: "gw-preview-ready", can: ["fonts", "place", "sync"], fonts: { display: Object.keys(DISPLAY_FONTS), name: Object.keys(NAME_FONTS) } }, "*"); } catch { /* the admin page has gone */ } };
     let got = false, focusKey = "", lastData = "", fresh = false, quietUntil = 0, sent = -1;
     const ok = (v) => v && typeof v === "object";
     // two previews side by side scroll together: this one says where it is, and follows the other
