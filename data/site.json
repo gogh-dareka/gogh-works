@@ -13,5 +13,19 @@
   "githubHandle": "",
   "githubUrl": "",
   "noteJp": "個人が運営している gogh の非公式ファンサイトです。",
-  "noteEn": "An unofficial fan site for gogh, created independently."
+  "noteEn": "An unofficial fan site for gogh, created independently.",
+  "heroMode": "rooms",
+  "heroImages": [],
+  "heroVideos": [],
+  "heroImage": "",
+  "heroPosition": "center",
+  "heroVideo": "",
+  "displayFont": "cormorant",
+  "nameFont": "zen-old-mincho",
+  "fontSpacing": {
+    "for": "cormorant",
+    "taste": "normal",
+    "hero": -0.04,
+    "head": 0
+  }
 }
