@@ -32,7 +32,7 @@ export const DIR = Object.freeze({
   rooms: '部屋',
   hosts: 'ホスト',
   photos: '写真',
-  // 写真を入れるフォルダの初期値（v7.4.1 から。新しく入れた人だけ。今使っている人は LEGACY_INBOX のまま）
+  // 記録待ちフォルダの初期値（v7.4.1 から。新しく入れた人だけ。今使っている人は LEGACY_INBOX のまま）
   inbox: '記録待ち',
   avatarSub: 'アバター',
   // 会話ログ・動画（v8.1.0）：写真/<部屋>/会話ログ/・写真/<部屋>/動画/
@@ -41,7 +41,7 @@ export const DIR = Object.freeze({
 });
 // v7.4.0 までの初期値。v7.4.1 で「記録待ち」に変えたとき、今使っている人のフォルダはこの名前で固定した
 export const LEGACY_INBOX = '圧縮済み';
-// 写真を入れるフォルダ（設定で変更できる。v7.4.1 からは設定にフォルダ名をそのまま保存する。空なら DIR.inbox）
+// 記録待ちフォルダ（設定で変更できる。v7.4.1 からは設定にフォルダ名をそのまま保存する。空なら DIR.inbox）
 export function inboxDir() {
   return daysPlugin?.cfg?.inbox || DIR.inbox;
 }

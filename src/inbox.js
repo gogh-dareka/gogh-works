@@ -3,12 +3,12 @@ import {DIR, LEGACY_INBOX, formats, inboxDir} from './constants.js';
 import {tr} from './i18n.js';
 import {action, el, miniDialog, notify, quietName} from './ui.js';
 
-// 「写真を入れるフォルダ」に指定できないフォルダ（部屋・ホスト・写真の中）
+// 「記録待ちフォルダ」に指定できないフォルダ（部屋・ホスト・写真の中）
 export function inboxExcluded(path) {
   return [DIR.rooms, DIR.hosts, DIR.photos].some(d => path === d || path.startsWith(d + '/'));
 }
 
-// 写真を入れるフォルダを変える。なければ作る。指定できないフォルダならエラー
+// 記録待ちフォルダを変える。なければ作る。指定できないフォルダならエラー
 export async function setInbox(p, raw) {
   // 入力されたパスは Obsidian の normalizePath でそろえる（区切りや前後の / など）
   const typed = String(raw || '').trim();
@@ -23,7 +23,7 @@ export async function setInbox(p, raw) {
   return inboxDir();
 }
 
-// v7.4.1：写真を入れるフォルダの初期値を「圧縮済み」から「記録待ち」に変えたときの移行（起動時に1回）。
+// v7.4.1：記録待ちフォルダの初期値を「圧縮済み」から「記録待ち」に変えたときの移行（起動時に1回）。
 // v7.4.0 までは、初期値のまま使っている人の設定を空欄で保存し、実行時に「圧縮済み」で補っていた。
 // - すでに設定がある人で空欄なら、「圧縮済み」のまま固定する
 // - 新しく入れた人（設定ファイルが壊れていた人も）でも、保管庫の「圧縮済み」に写真があれば、そちらを使う。
@@ -44,7 +44,7 @@ export async function settleInbox(p, saved) {
 export function folderPicker(p, current = inboxDir()) {
   return new Promise(resolve => {
     let chosen = null;
-    const m = miniDialog(p, tr('写真を入れるフォルダを選ぶ'), (b, f, m) => {
+    const m = miniDialog(p, tr('記録待ちフォルダを選ぶ'), (b, f, m) => {
       m.modalEl.classList.add('gd-folder-picker');
       const filter = el(b, 'input', '', 'gd-folder-filter');
       filter.type = 'search';

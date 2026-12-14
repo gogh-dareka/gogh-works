@@ -87,7 +87,7 @@ const {chromium} = require('playwright');
   await p.evaluate(() => view.render());
   await p.waitForTimeout(600);
   await p.evaluate(() =>
-    [...document.querySelectorAll('header button')].find(b => /写真を記録/.test(b.textContent))?.click()
+    [...document.querySelectorAll('header button')].find(b => /記録する/.test(b.textContent))?.click()
   );
   await p.waitForTimeout(800);
   await collect('review', '.modal-container');

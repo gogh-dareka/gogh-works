@@ -59,8 +59,8 @@ export class Prefs extends PluginSettingTab {
           })
       );
     new Setting(root)
-      .setName(tr('写真を入れるフォルダ'))
-      .setDesc(tr('gogh で撮った写真をこのフォルダに入れると「記録待ち」になります。'))
+      .setName(tr('記録待ちフォルダ'))
+      .setDesc(tr('gogh の写真や会話ログをこのフォルダに入れると「記録待ち」になります。'))
       .addButton(b => {
         b.setButtonText(inboxDir() + ' ⌄').onClick(async () => {
           const path = await folderPicker(p);
@@ -73,7 +73,7 @@ export class Prefs extends PluginSettingTab {
           b.setButtonText(inboxDir() + ' ⌄');
         });
         b.buttonEl.classList.add('gd-folder-button');
-        quietName(b.buttonEl, tr('写真を入れるフォルダを選ぶ'));
+        quietName(b.buttonEl, tr('記録待ちフォルダを選ぶ'));
       });
     {
       const size = new Setting(root)
@@ -90,7 +90,7 @@ export class Prefs extends PluginSettingTab {
     }
     new Setting(root)
       .setName(tr('取り込み時に確認画面を開く'))
-      .setDesc(tr('写真を入れるフォルダに写真が入ると、記録画面を自動で開きます。'))
+      .setDesc(tr('記録待ちフォルダに写真や会話ログが入ると、記録画面を自動で開きます。'))
       .addToggle(t =>
         t.setValue(p.cfg.popup).onChange(async v => {
           p.cfg.popup = v;

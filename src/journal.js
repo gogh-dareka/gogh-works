@@ -20,7 +20,7 @@ import {PAGES, dayTitle, pageName, tr} from './i18n.js';
 import {avatarDetail, mySpace} from './mypage.js';
 import {RoomForm} from './rooms.js';
 import {amountLabel, dayFiles} from './files.js';
-import {addRoomFiles, dayFilesSection} from './logview.js';
+import {dayFilesSection} from './logview.js';
 import {startCard} from './start.js';
 import {cardsEditor, defaultCards, measures, periods, statistic} from './stats.js';
 import {pinFavorite} from './transactions.js';
@@ -149,7 +149,7 @@ export class Journal extends ItemView {
             ? glideToTop(this.contentEl.querySelector('.gj-main'))
             : this.go(tab)
         ).dataset.page = tab;
-      const record = action(nav, tr('＋ 写真を記録'), () => this.p.openReview(), 'gd-record');
+      const record = action(nav, tr('＋ 記録する'), () => this.p.openReview(), 'gd-record');
       this.inboxBadge = el(record, 'small', '', 'gj64-count');
       this.drawInboxBadge();
       const settings = action(
@@ -245,7 +245,7 @@ export class Journal extends ItemView {
         grid.remove();
         const empty = el(main, 'div', '', 'gd-empty-state');
         el(empty, 'strong', tr('まだ部屋がありません'));
-        el(empty, 'span', tr('部屋は、写真を記録するときにも作れます。'));
+        el(empty, 'span', tr('部屋は、記録するときにも作れます。'));
         return;
       }
       const profiles = rooms.map(r => {
@@ -655,7 +655,6 @@ export class Journal extends ItemView {
           ({add, separator}) => {
             add(tr('部屋情報を編集'), () => new RoomForm(this.p, r, () => this.render(), this).open());
             add(tr('表紙を変更'), () => changeCover(this, r));
-            add(tr('会話ログ・動画を追加'), () => addRoomFiles(this, r));
             add(kind, () =>
               miniDialog(this.p, kind, (b, f, m) => {
                 el(b, 'p', tr('「{0}」の区分を変更します。写真、日付、ホスト情報は引き継がれます。', r.name));
@@ -981,16 +980,8 @@ export class Journal extends ItemView {
         edit.onclick = editNote;
         if (g.guests.length) el(body, 'p', tr('来訪者　{0}', g.guests.join('、')));
         for (const memo of g.memo.slice(1)) el(body, 'p', memo);
-        // 会話ログ・動画（v8.1.0）：写真の下に並べ、最後にこの日へ加えるボタン
-        const tail = () => {
-          dayFilesSection(body, this, r, date, files);
-          action(
-            body,
-            tr('＋ 会話ログ・動画'),
-            () => addRoomFiles(this, r, dated ? date : ''),
-            'gj-sub gd-day-add'
-          );
-        };
+        // 会話ログ・動画（v8.1.0）：写真の下に並べる。加えるのは「＋ 訪問を記録」から
+        const tail = () => dayFilesSection(body, this, r, date, files);
         if (!g.links.length) return tail();
         const paths = ordered(r, g.links);
         const items = paths

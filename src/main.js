@@ -68,8 +68,8 @@ export default class JournalPlugin extends Plugin {
       ...saved
     };
     setLang(resolveLang(this.cfg.language));
-    // v7.4.1：写真を入れるフォルダの初期値（今使っている人のフォルダは変えない）。設定ファイルがある人はここで決める
-    if (saved) await settleInbox(this, saved).catch(e => console.warn('gogh days: 写真を入れるフォルダ', e));
+    // v7.4.1：記録待ちフォルダの初期値（今使っている人のフォルダは変えない）。設定ファイルがある人はここで決める
+    if (saved) await settleInbox(this, saved).catch(e => console.warn('gogh days: 記録待ちフォルダ', e));
     this.index = new Map();
     this.cache = new Map();
     await this.sweep().catch(e => notify(tr('下書きの整理を保留しました。{0}', e.message), {error: true}));
@@ -94,16 +94,16 @@ export default class JournalPlugin extends Plugin {
     });
     this.addCommand({
       id: 'undo',
-      name: tr('直前の写真記録を元に戻す'),
+      name: tr('直前の記録を元に戻す'),
       callback: () => this.undoLast().catch(e => notify(e.message, {error: true}))
     });
-    this.addCommand({id: 'review', name: tr('写真を振り分ける'), callback: () => this.openReview()});
+    this.addCommand({id: 'review', name: tr('記録画面を開く'), callback: () => this.openReview()});
     this.addCommand({id: 'guide', name: tr('使い方を開く'), callback: () => this.openGuide()});
     this.app.workspace.onLayoutReady(() => {
       // 設定ファイルがない（新しく入れた・壊れていた）ときは、保管庫を読み終えてからフォルダを決める
       const settled = saved
         ? Promise.resolve()
-        : settleInbox(this, null).catch(e => console.warn('gogh days: 写真を入れるフォルダ', e));
+        : settleInbox(this, null).catch(e => console.warn('gogh days: 記録待ちフォルダ', e));
       if (broken)
         toast(
           tr(
@@ -278,7 +278,7 @@ export default class JournalPlugin extends Plugin {
       if (!this.app.vault.getAbstractFileByPath(curr)) await this.app.vault.createFolder(curr);
     }
   }
-  // 「写真を入れるフォルダ」を Finder（Windows はエクスプローラー）で開く。
+  // 「記録待ちフォルダ」を Finder（Windows はエクスプローラー）で開く。
   // まだ無ければ先に作る（はじめての人がフォルダを探さなくて済むように。v7.4.0）
   async openInbox() {
     const dir = inboxDir();
@@ -481,7 +481,7 @@ export default class JournalPlugin extends Plugin {
         });
         this.index.delete(n.path);
       }
-      // 会話ログ・動画（v8.1.0）：記録したときにゴミ箱へ移した元のファイルを、写真を入れるフォルダへ書き戻す
+      // 会話ログ・動画（v8.1.0）：記録したときにゴミ箱へ移した元のファイルを、記録待ちフォルダへ書き戻す
       for (const x of u.files || []) {
         if (!x.source || v.getAbstractFileByPath(x.source)) continue;
         const f = v.getAbstractFileByPath(x.created);
@@ -519,7 +519,7 @@ export default class JournalPlugin extends Plugin {
         this.review.finished = true;
         this.review.close();
       }
-      // 写真ファイルを、いまの「写真を入れるフォルダ」へ書き戻す（記録時にゴミ箱へ移した元ファイルの代わり）
+      // 写真ファイルを、いまの「記録待ちフォルダ」へ書き戻す（記録時にゴミ箱へ移した元ファイルの代わり）
       this.quietUntil = Date.now() + 3000;
       const back = inboxDir();
       for (const x of u.draft.rows) {
@@ -617,7 +617,7 @@ export default class JournalPlugin extends Plugin {
     }
   }
   // 会話ログ・動画を部屋の記録に加える（v8.1.0）。items：[{name, date, kind, file?（保管庫の TFile）, bytes?}]
-  // 写真の記録（record）と同じく、ノートの変更前後を undo に残し、写真を入れるフォルダの元ファイルはゴミ箱へ移す
+  // 写真の記録（record）と同じく、ノートの変更前後を undo に残し、記録待ちフォルダの元ファイルはゴミ箱へ移す
   async attach(room, items, undo) {
     if (this.recording || this.batchBusy) throw Error(tr('記録中です。'));
     this.recording = true;

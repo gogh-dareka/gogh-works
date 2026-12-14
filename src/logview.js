@@ -3,18 +3,9 @@
 // - 会話ログを開くと、チャットの形で読める画面（検索・参加者・自分の発言は右側・表でも見られる）
 import {Modal, setIcon} from 'obsidian';
 import {L} from './core.js';
-import {personal} from './data.js';
+import {foldHost, personal} from './data.js';
 import {revealLabel, savePhotos, shortName} from './download.js';
-import {
-  amountLabel,
-  decodeText,
-  detachFile,
-  fileAccept,
-  fileDate,
-  fileKind,
-  parseLog,
-  spanLabel
-} from './files.js';
+import {decodeText, detachFile, parseLog, spanLabel} from './files.js';
 import {dayTitle, tr} from './i18n.js';
 import {batchNotice, commitBatch} from './transactions.js';
 import {
@@ -24,12 +15,10 @@ import {
   formatSize,
   input,
   miniDialog,
-  notify,
   popMenu,
   quietName,
   revealFile,
-  tip,
-  toast
+  tip
 } from './ui.js';
 
 // 読んだ会話ログ（パス・更新日時・大きさが同じなら読み直さない）
@@ -42,11 +31,31 @@ export async function loadLog(p, file) {
   if (logCache.size > 40) logCache.delete(logCache.keys().next().value);
   return log;
 }
-// 自分の発言（右側に並べる）：マイページの名前と、会話ログの画面で「自分」にした名前
+// 自分の発言（右側に並べる）。マイページの名前と、自分のアバターの名前は自動で自分とみなす。
+// 会話ログの画面で名前を押すと切り替えられる（logSelf：自分にした名前／logNotSelf：自動の判定を外した名前）。
+// 名前は、全角・半角、ひらがな・カタカナ、大文字・小文字、空白の違いを区別しない
 export function selfNames(p) {
-  return new Set(
-    [personal(p).name, ...(p.cfg.logSelf || [])].map(s => String(s || '').trim()).filter(Boolean)
-  );
+  const me = personal(p);
+  const auto = new Set([me.name, ...(me.avatars || []).map(a => a.name)].map(foldHost).filter(Boolean));
+  const off = new Set((p.cfg.logNotSelf || []).map(foldHost));
+  const on = new Set((p.cfg.logSelf || []).map(foldHost));
+  return {
+    has: name => !off.has(foldHost(name)) && (auto.has(foldHost(name)) || on.has(foldHost(name))),
+    auto
+  };
+}
+async function toggleSelf(p, name) {
+  const key = foldHost(name),
+    mine = selfNames(p);
+  const drop = list => (list || []).filter(n => foldHost(n) !== key);
+  if (mine.has(name)) {
+    p.cfg.logSelf = drop(p.cfg.logSelf);
+    if (mine.auto.has(key)) p.cfg.logNotSelf = [...drop(p.cfg.logNotSelf), name];
+  } else {
+    p.cfg.logNotSelf = drop(p.cfg.logNotSelf);
+    if (!mine.auto.has(key)) p.cfg.logSelf = [...drop(p.cfg.logSelf), name];
+  }
+  await p.persist();
 }
 // 名前の頭文字（絵文字や結合文字も1文字として）
 export function initial(name) {
@@ -131,15 +140,16 @@ export function logCard(parent, p, entry, {menu, compact = false, still = false}
       });
   return card;
 }
-// 動画のカード。entry：{file, name, src}
-export function videoCard(parent, p, entry, {menu} = {}) {
+// 動画のカード。entry：{file, name, src}。still：記録画面（操作の列を出さず、最初のこまと ▶ の印だけ。再生は videoPlayer）
+export function videoCard(parent, p, entry, {menu, still = false} = {}) {
   const card = el(parent, 'div', '', 'gd-video-card');
   card.dataset.gdPath = entry.file?.path || '';
   const frame = el(card, 'div', '', 'gd-video-frame');
   const src = entry.src || (entry.file ? p.app.vault.getResourcePath(entry.file) : '');
   if (src) {
     const v = el(frame, 'video');
-    v.controls = true;
+    v.controls = !still;
+    v.muted = still;
     v.preload = 'metadata';
     v.playsInline = true;
     // 最初のこま（0 秒ちょうどは黒いことがある）
@@ -150,6 +160,7 @@ export function videoCard(parent, p, entry, {menu} = {}) {
       iconBadge(frame, 'film', 'gd-video-missing');
       el(frame, 'small', tr('この形式は再生できません'), 'gd-video-note');
     });
+    if (still) iconBadge(frame, 'play', 'gd-video-play');
   }
   const info = el(card, 'div', '', 'gd-video-info');
   iconBadge(info, 'film', 'gd-video-icon');
@@ -162,6 +173,32 @@ export function videoCard(parent, p, entry, {menu} = {}) {
     tip(more, tr('動画の操作'));
   }
   return card;
+}
+
+// 動画を大きく再生する（記録画面から）
+export function videoPlayer(p, entry) {
+  const m = new Modal(p.app);
+  m.p = p;
+  m.onOpen = () => {
+    const {body, foot} = dialog(m, entry.name);
+    m.modalEl.classList.add('gd-video-modal');
+    const frame = el(body, 'div', '', 'gd-video-frame');
+    const v = el(frame, 'video');
+    v.controls = true;
+    v.autoplay = true;
+    v.playsInline = true;
+    v.src = entry.src || p.app.vault.getResourcePath(entry.file);
+    quietName(v, entry.name);
+    v.addEventListener('error', () => {
+      frame.replaceChildren();
+      iconBadge(frame, 'film', 'gd-video-missing');
+      el(frame, 'small', tr('この形式は再生できません'), 'gd-video-note');
+    });
+    action(foot, tr('閉じる'), () => m.close(), 'mod-cta');
+  };
+  m.onClose = () => m.contentEl.querySelector('video')?.pause();
+  m.open();
+  return m;
 }
 
 // ───────── 会話ログの画面 ─────────
@@ -204,11 +241,7 @@ function draw(m, p, entry, log, body, foot) {
         people,
         '',
         async () => {
-          const list = new Set(p.cfg.logSelf || []);
-          if (list.has(name)) list.delete(name);
-          else list.add(name);
-          p.cfg.logSelf = [...list];
-          await p.persist();
+          await toggleSelf(p, name);
           drawPeople();
           paint();
         },
@@ -218,12 +251,18 @@ function draw(m, p, entry, log, body, foot) {
       face(chip, name, mine.has(name));
       el(chip, 'span', name);
       el(chip, 'small', String(count));
-      if (personal(p).name?.trim() === name) chip.disabled = true;
     }
   };
   if (log.speakers.length) {
     drawPeople();
-    el(top, 'small', tr('名前を押すと、自分の発言として右側に並べます。'), 'gd-log-hint');
+    el(
+      top,
+      'small',
+      tr(
+        'マイページの名前・自分のアバターの名前と同じ人は、自分の発言として右側に並べます。名前を押すと切り替えられます。'
+      ),
+      'gd-log-hint'
+    );
   }
   const tools = el(top, 'div', '', 'gd-log-tools');
   const search = input(tools, 'search', '', tr('会話ログを検索'));
@@ -473,72 +512,4 @@ export async function deleteFile(p, room, date, f, file) {
   }
   await p.refresh();
   batchNotice(p, tr('「{0}」を削除しました', shortName(f.name)));
-}
-// パソコンから会話ログ・動画を選んで、部屋に加える。date を渡せばその日に、なければ中身・ファイル名の日に
-export function addRoomFiles(view, room, date = '') {
-  const p = view.p;
-  const picker = document.createElement('input');
-  picker.type = 'file';
-  picker.multiple = true;
-  picker.accept = fileAccept;
-  picker.onchange = async () => {
-    try {
-      await attachChosen(p, room, [...picker.files], date);
-    } catch (e) {
-      notify(e.message, {error: true});
-    }
-  };
-  picker.click();
-}
-export async function attachChosen(p, room, chosen, date = '') {
-  const items = [];
-  for (const file of chosen) {
-    const kind = fileKind(file.name);
-    if (!kind) {
-      notify(tr('会話ログ（CSV・TSV・TXT）か動画（MP4・MOV・WebM）を選んでください。'), {kind: 'warning'});
-      continue;
-    }
-    const bytes = await file.arrayBuffer();
-    const log = kind === 'log' ? parseLog(decodeText(bytes), file.name) : null;
-    items.push({
-      bytes,
-      name: file.name,
-      kind,
-      date: date || fileDate(kind, file.name, file.lastModified, log)
-    });
-  }
-  if (!items.length) return;
-  const undo = {notes: [], created: [], files: []};
-  const n = await p.attach(room, items, undo);
-  await p.refresh();
-  if (!n) {
-    notify(tr('同じファイルがすでに記録されています。'), {kind: 'info'});
-    return;
-  }
-  const [logs, videos] = [
-    items.filter(x => x.kind === 'log').length,
-    items.filter(x => x.kind === 'video').length
-  ];
-  toast(tr('{0}を「{1}」に記録しました', amountLabel(0, logs, videos), room.name), [
-    [tr('{0}を見る', dayTitleLong(items[0].date)), () => p.jump(room.file.path, items[0].date)],
-    [tr('元に戻す'), () => revertAttach(p, undo)]
-  ]);
-}
-async function revertAttach(p, undo) {
-  const v = p.app.vault;
-  for (const n of undo.notes) {
-    const f = v.getAbstractFileByPath(n.path);
-    if (!f || (await v.read(f)) !== n.after)
-      throw Error(tr('記録後に部屋ノートが編集されたため、取り消しを中止しました。'));
-  }
-  for (const n of undo.notes) {
-    await v.process(v.getAbstractFileByPath(n.path), s => (s === n.after ? n.before : s));
-    p.index.delete(n.path);
-  }
-  for (const path of undo.created) {
-    const f = v.getAbstractFileByPath(path);
-    if (f && !(await p.isUsed(path))) await p.app.fileManager.trashFile(f);
-  }
-  await p.refresh();
-  toast(tr('元に戻しました'));
 }

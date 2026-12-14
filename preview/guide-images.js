@@ -102,7 +102,7 @@ function sceneMap() {
   return map;
 }
 
-// 記録待ちの見本の写真（架空の部屋の絵）を、写真を入れるフォルダに置く
+// 記録待ちの見本の写真（架空の部屋の絵）を、記録待ちフォルダに置く
 function addInboxPhotos() {
   const s = window.__state;
   const scenes = [
@@ -461,12 +461,12 @@ function tools() {
         ],
         [
           en ? 'Add to folder' : 'フォルダに入れる',
-          en ? 'Folder for new photos' : '写真を入れるフォルダ',
+          en ? 'Queue folder' : '記録待ちフォルダ',
           '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 13h6M12 10v6"/>'
         ],
         [
           en ? 'Waiting' : '記録待ちになる',
-          en ? '+ Add photos' : '＋ 写真を記録',
+          en ? '+ Log' : '＋ 記録する',
           '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
         ],
         [

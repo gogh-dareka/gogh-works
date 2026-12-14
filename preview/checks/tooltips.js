@@ -114,10 +114,10 @@ const verdict = require('./spec.js');
   await p.waitForTimeout(400);
   all.push(...(await scan('日付を選ぶ')));
   await p.evaluate(() => document.querySelectorAll('.modal-container').forEach(m => m.remove()));
-  // 写真を記録
+  // 記録する
   await p.evaluate(() => plugin.openReview());
   await p.waitForTimeout(1200);
-  all.push(...(await scan('写真を記録')));
+  all.push(...(await scan('記録する')));
   const R = {count: all.length, errors: errs};
   const bad = (name, f) => {
     const hits = all.filter(f);

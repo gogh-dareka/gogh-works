@@ -288,8 +288,38 @@ export function prepareForSnapshot(root) {
     }
   };
 }
+// ダイアログを閉じるときも、開くとき（styles.css の gd-modal-in）と同じくらい短く、薄れて消える（v8.1.0）。
+// 閉じる処理（onClose など）は待たせずにすぐ済ませ、見た目だけを写し（中身は押せない）で消していく
+function leaveMotion(modal) {
+  if (modal.gdLeave) return;
+  modal.gdLeave = true;
+  const close = modal.close.bind(modal);
+  modal.close = (...args) => {
+    const container = modal.containerEl,
+      win = container?.ownerDocument?.defaultView;
+    const still = !!container?.isConnected && !win?.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const ghost = still ? container.cloneNode(true) : null;
+    const result = close(...args);
+    if (!ghost || container.isConnected) return result;
+    ghost.classList.add('gd-leaving');
+    ghost.removeAttribute('id');
+    ghost.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+    ghost.querySelectorAll('video').forEach(v => v.removeAttribute('src'));
+    container.ownerDocument.body.append(ghost);
+    const box = ghost.querySelector('.modal'),
+      bg = ghost.querySelector('.modal-bg');
+    const ease = {duration: 140, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards'};
+    const a = box?.animate?.([{opacity: 1}, {opacity: 0, transform: 'translateY(4px) scale(.99)'}], ease);
+    bg?.animate?.([{opacity: getComputedStyle(bg).opacity}, {opacity: 0}], ease);
+    if (a) a.onfinish = a.oncancel = () => ghost.remove();
+    else ghost.remove();
+    setTimeout(() => ghost.remove(), 400);
+    return result;
+  };
+}
 export function dialog(modal, title) {
   modal.modalEl.classList.add('gj-modal');
+  leaveMotion(modal);
   const plugin = modal.p || daysPlugin;
   if (plugin) applyColors(modal.modalEl, plugin);
   modal.titleEl.setText(title);
@@ -532,16 +562,21 @@ export function toastDuration(message, actions = 0, kind = 'success') {
 }
 // 右上の置き場所：タブの列の下。ダイアログ（拡大表示など）が開いているあいだは、その閉じるボタンの下にずらす。
 // 閉じるボタンは画面上の実際の位置（getBoundingClientRect）で測る。テーマや Obsidian の版で作りが違っても避けられるよう、
-// 閉じるボタンらしい要素が見つからないときは、ダイアログの上端から見出しの高さ分（56px）下を基準にする
+// 閉じるボタンらしい要素が見つからないときは、ダイアログの上端から見出しの高さ分（56px）下を基準にする。
+// ダイアログが通知の列にかからないとき（右に通知の入る空きがあるとき）は避けない（v8.1.0）
 const CLOSE_LIKE = '.modal-close-button, [class*="close"], [aria-label="Close"], [aria-label="閉じる"]';
 export function toastTop(doc) {
   const head = doc.querySelector(
     '.mod-root .workspace-tab-header-container, .workspace-tab-header-container'
   );
   let top = Math.max(12, (head?.getBoundingClientRect().bottom || 40) + 12);
+  // 通知の列（右端から 16px、幅 352px まで）。ダイアログと横に重ならなければ、いつもの右上のまま（v8.1.0）
+  const width = doc.defaultView?.innerWidth || 0,
+    column = width - 16 - Math.min(352, width - 32);
   for (const modal of doc.querySelectorAll('.modal-container .modal, .modal')) {
     const m = modal.getBoundingClientRect();
     if (!m.width || !m.height || modal.closest('.gd-toast')) continue;
+    if (width && m.right <= column - 8) continue;
     let bottom = m.top + 56;
     for (const close of modal.parentElement?.querySelectorAll(CLOSE_LIKE) || []) {
       const r = close.getBoundingClientRect();

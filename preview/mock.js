@@ -532,7 +532,16 @@ window.process = {platform: 'darwin'};
         promises: {
           mkdir: async () => {},
           copyFile: async (from, dest) => (window.__saved ||= []).push({kind: 'copy', from, dest}),
-          readFile: async () => new Uint8Array([1, 2, 3]),
+          // ダウンロードフォルダ（v8.1.0「ダウンロードから選ぶ」）：window.__downloads = [{name, data, mtime}]
+          readdir: async () => (window.__downloads || []).map(x => x.name),
+          stat: async full => {
+            const x = (window.__downloads || []).find(d => full.endsWith('/' + d.name));
+            if (!x) throw Error('ENOENT');
+            return {isFile: () => true, mtimeMs: x.mtime, size: x.data.length};
+          },
+          readFile: async full =>
+            (window.__downloads || []).find(d => full.endsWith('/' + d.name))?.data ||
+            new Uint8Array([1, 2, 3]),
           writeFile: async (dest, data) =>
             (window.__saved ||= []).push({kind: 'zip-part', dest, size: data?.length}),
           rename: async (from, dest) => (window.__saved ||= []).push({kind: 'zip', dest}),

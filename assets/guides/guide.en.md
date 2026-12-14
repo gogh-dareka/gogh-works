@@ -3,8 +3,8 @@
 A diary that keeps the rooms you visit in gogh, together with your photos. You can open this page anytime from “⚙ → Read guide”.
 
 > [!tip] Just these three steps
-> 1. Put the photos you took in gogh into your “folder for new photos”
-> 2. Click “+ Add photos” at the top right
+> 1. Put the photos you took in gogh into your “queue folder”
+> 2. Click “+ Log” at the top right
 > 3. Choose the room and log the photos
 >
 > Until you log something, Home shows the same steps. If you kept your records in Notion, see [[#Moving from Notion]].
@@ -19,19 +19,19 @@ A diary that keeps the rooms you visit in gogh, together with your photos. You c
 
 ## Your first record
 
-### Folder for new photos
+### Queue folder
 
 〔画像：flow〕
 
-Photos you take in gogh go into this folder first. It starts out named “記録待ち” (“waiting to be logged”). If you started before version 7.4.1, it keeps its old name, “圧縮済み”. The number of photos in it appears next to “+ Add photos”.
+Photos you take in gogh go into this folder first. It starts out named “記録待ち” (“waiting to be logged”). If you started before version 7.4.1, it keeps its old name, “圧縮済み”. The number of photos in it appears next to “+ Log”.
 
-Open the folder with “Open folder” on the “Your first record” card on Home, or on the logging screen. If the folder doesn't exist yet, it's created first. Then drag your photos into it. You can change the folder in “Settings → Folder for new photos”.
+Open the folder with “Open folder” on the “Your first record” card on Home, or on the logging screen. If the folder doesn't exist yet, it's created first. Then drag your photos into it. You can change the folder in “Settings → Queue folder”.
 
 ### Log your photos
 
 〔画像：review〕
 
-“+ Add photos” lists the waiting photos by the day they were taken. All of them start out selected.
+“+ Log” lists the waiting photos by the day they were taken. All of them start out selected.
 
 1. **Room**: Choose the room with “Choose a room”. For a room you haven't logged before, use “+ Create a new room”.
 2. **Photos**: Clear the check at the top left of any photo you don't want to log. “Zoom” shows it larger.
@@ -48,7 +48,7 @@ A room name is all you need. You can add the room ID, host name, description, an
 
 ## Everyday logging
 
-The usual flow is: put photos in the folder → “+ Add photos” → choose a room → log. If you start from “+ Log visit” on a room page, that room is already chosen (on your own room, it's “+ Log guests”).
+The usual flow is: put photos in the folder → “+ Log” → choose a room → log. If you start from “+ Log visit” on a room page, that room is already chosen (on your own room, it's “+ Log guests”).
 
 - **Visit date**: Comes from the date and time in the photo's file name (for example `20261126143000.webp`). If there's none, the file's modified date is used. If it's wrong, fix it with “⋯ → Change visit date” on the photo.
 - **Note**: Write one with “⋯ → Write a note” on the logging screen. After logging, open the date on the room page to add to it.
@@ -61,7 +61,7 @@ The usual flow is: put photos in the folder → “+ Add photos” → choose a 
 〔画像：home〕
 
 1. **Tabs**: Switch between Home, My page, and Rooms.
-2. **+ Add photos**: The number next to it is how many photos are waiting.
+2. **+ Log**: The number next to it is how many photos are waiting.
 3. **Calendar**: Darker days are days you visited more rooms. Click a date to list that day's records on the right.
 4. **Recent**: Newest first. Click one to open that room's album.
 
@@ -72,7 +72,7 @@ Photos you marked with a heart (♡) appear at the top. “Edit stat cards” ch
 〔画像：room〕
 
 1. **Room ID**: Click to copy it.
-2. **+ Log visit**: Log photos for this room.
+2. **+ Log visit**: Log photos, chat logs and videos for this room.
 3. **Calendar**: Click a day with records to open that day's album.
 4. **Date rows**: Click to open that day's photos and note.
 5. **Select**: Select several photos at once (see [[#Select several photos]]).
@@ -118,9 +118,9 @@ Type part of a room name, host name, or room ID into the search box on the Rooms
 
 ### Chat logs and videos
 
-Chat logs exported from gogh (CSV) and recorded videos (MP4, MOV, WebM) work like photos: put them in the folder for new photos, or drag them onto the logging screen, and they appear at the top. They're logged to the chosen room, a chat log on the day of its first message and a video on the date in its file name.
+Chat logs exported from gogh (CSV) and recorded videos (MP4, MOV, WebM) work like photos: put them in the queue folder, or drag them onto the logging screen, and they appear at the top. Files in Downloads can be added with “Choose from Downloads…” under “+ Add”. They're logged to the chosen room, a chat log on the day of its first message and a video on the date in its file name.
 
-On the room page they appear below that day's photos. Click a chat log to read it as a conversation. Click a name to show that person's messages as yours, on the right. Switch to “Table” to see the file as it was exported. To add one later, use “+ Chat log or video” inside a day.
+On the room page they appear below that day's photos. Click a chat log to read it as a conversation. Messages from your name on My page, or from your avatars' names, appear as yours, on the right. Click a name to switch. Switch to “Table” to see the file as it was exported.
 
 ### Keyboard
 
@@ -137,8 +137,8 @@ On the room page they appear below that day's photos. Click a chat log to read i
 
 Settings open from the ⚙ at the top right.
 
-> [!question] I added photos, but “+ Add photos” shows no number
-> Check that you used the same folder as “Settings → Folder for new photos”. Only JPEG, PNG, and WebP photos can be logged (HEIC is not supported).
+> [!question] I added photos, but “+ Log” shows no number
+> Check that you used the same folder as “Settings → Queue folder”. Only JPEG, PNG, and WebP photos can be logged (HEIC is not supported).
 
 > [!question] The visit date is wrong
 > Before logging, fix it with “⋯ → Change visit date” on the photo. Right after logging, you can “Undo” and then fix it.

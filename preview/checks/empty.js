@@ -1,8 +1,8 @@
 // v7.4.0（確定）：はじめての人の導線と、空っぽの画面。
 // - ホームは、記録が1件もないあいだ「はじめての記録」の3つの手順を出す（部屋の有無は問わない）。
-//   写真が入ると ① に ✓ と「○枚が記録待ちです」、② に主ボタン「写真を記録」。最初の記録ができたら、いつものホーム
-// - 「フォルダを開く」（ホームと記録する画面）は、写真を入れるフォルダを OS のファイル管理アプリで開く。なければ作ってから
-// - v7.4.1：写真を入れるフォルダの初期値は新しく入れた人だけ「記録待ち」。今使っている人は「圧縮済み」のまま
+//   写真が入ると ① に ✓ と「○枚が記録待ちです」、② に主ボタン「記録する」。最初の記録ができたら、いつものホーム
+// - 「フォルダを開く」（ホームと記録する画面）は、記録待ちフォルダを OS のファイル管理アプリで開く。なければ作ってから
+// - v7.4.1：記録待ちフォルダの初期値は新しく入れた人だけ「記録待ち」。今使っている人は「圧縮済み」のまま
 // - 記録する画面（0枚）・訪れた部屋（0件）・部屋選び（0件）・写真のないアルバム・名前のないプロフィール・部屋の作成
 const {chromium} = require('playwright');
 const verdict = require('./spec.js');
@@ -157,7 +157,7 @@ const inbox = ['圧縮済み/20261201203000.webp'];
     [...document.querySelectorAll('.modal p')].map(x => x.textContent).join(' | ')
   );
   await p.close();
-  // 主ボタン「写真を記録」で記録する画面が開く
+  // 主ボタン「記録する」で記録する画面が開く
   p = await open({notes: {}, images: inbox});
   await p.click('.gd-start button.mod-cta');
   await p.waitForTimeout(600);
@@ -181,7 +181,7 @@ const inbox = ['圧縮済み/20261201203000.webp'];
   R.normal = await card(p);
   R.normalStats = await p.evaluate(() => !!document.querySelector('.gj-main .gj-stats'));
   await p.close();
-  // 6. v7.4.1：新しく入れた人（設定ファイルなし）の写真を入れるフォルダは「記録待ち」。
+  // 6. v7.4.1：新しく入れた人（設定ファイルなし）の記録待ちフォルダは「記録待ち」。
   //    「圧縮済み」に写真があれば引き継ぐ。今使っている人（設定ファイルあり・空欄）は「圧縮済み」のまま
   p = await open({notes: {}, images: []}, 'light', {fresh: true});
   R.freshNew = await p.evaluate(() => ({
@@ -207,7 +207,7 @@ const inbox = ['圧縮済み/20261201203000.webp'];
   await b.close();
   const steps = [
     'gogh の写真を「圧縮済み」フォルダに入れる',
-    '「＋ 写真を記録」を押す',
+    '「＋ 記録する」を押す',
     '部屋を選んで、記録する'
   ];
   const same = (c, list) => JSON.stringify(c.steps.map(s => s.text)) === JSON.stringify(list);
@@ -233,7 +233,7 @@ const inbox = ['圧縮済み/20261201203000.webp'];
         R.empty.footAligned
     ],
     [
-      '写真が入ると：① に ✓ と「○枚が記録待ちです」（右上の数と同じ）、② に主ボタン「写真を記録」',
+      '写真が入ると：① に ✓ と「○枚が記録待ちです」（右上の数と同じ）、② に主ボタン「記録する」',
       () =>
         R.inbox.steps[0].done &&
         R.inbox.steps[0].check &&
@@ -241,9 +241,9 @@ const inbox = ['圧縮済み/20261201203000.webp'];
         +R.inbox.badge > 0 &&
         R.inbox.steps[1].buttons.length === 1 &&
         R.inbox.steps[1].buttons[0].cta &&
-        R.inbox.steps[1].buttons[0].text === '写真を記録'
+        R.inbox.steps[1].buttons[0].text === '記録する'
     ],
-    ['「写真を記録」で記録する画面が開く', () => R.ctaOpens],
+    ['「記録する」で記録する画面が開く', () => R.ctaOpens],
     [
       '部屋があっても記録が0件なら「はじめての記録」',
       () => R.oneRoom?.title === 'はじめての記録' && !R.oneRoom.stats
@@ -257,14 +257,15 @@ const inbox = ['圧縮済み/20261201203000.webp'];
         R.openFolder.opened[0].endsWith('/圧縮済み')
     ],
     [
-      '記録する画面（0枚）：見出し・フォルダとのつながり・［フォルダを開く］［写真を選ぶ（主ボタン）］・ドロップの添え書き',
+      '記録する画面（0枚）：見出し・フォルダとのつながり・［フォルダを開く］［ダウンロードから選ぶ］［ファイルを選ぶ（主ボタン）］・ドロップの添え書き',
       () =>
-        R.review.title === '記録待ちの写真はありません' &&
-        R.review.text === 'gogh の写真を「圧縮済み」フォルダに入れると、ここに並びます。' &&
+        R.review.title === '記録待ちはありません' &&
+        R.review.text === 'gogh の写真や会話ログを「圧縮済み」フォルダに入れると、ここに並びます。' &&
         JSON.stringify(R.review.buttons) ===
           JSON.stringify([
             {text: 'フォルダを開く', cta: false},
-            {text: '写真を選ぶ', cta: true}
+            {text: 'ダウンロードから選ぶ', cta: false},
+            {text: 'ファイルを選ぶ', cta: true}
           ]) &&
         R.review.note === 'ここにドロップしても追加できます' &&
         R.reviewOpen.length === 1
@@ -274,7 +275,7 @@ const inbox = ['圧縮済み/20261201203000.webp'];
       () =>
         !R.rooms.search &&
         !R.rooms.sort &&
-        R.rooms.text === 'まだ部屋がありません | 部屋は、写真を記録するときにも作れます。' &&
+        R.rooms.text === 'まだ部屋がありません | 部屋は、記録するときにも作れます。' &&
         R.rooms.create
     ],
     [
@@ -296,7 +297,7 @@ const inbox = ['圧縮済み/20261201203000.webp'];
     ['名前のないプロフィールは「M」ではなく人のアイコン', () => R.portrait.icon && R.portrait.text === ''],
     ['ダークでもカードの面がある', () => R.dark && R.dark.bg !== 'rgba(0, 0, 0, 0)' && R.dark.steps[0].done],
     [
-      '新しく入れた人：写真を入れるフォルダは「記録待ち」（手順の文・フォルダを開く も同じ名前）',
+      '新しく入れた人：記録待ちフォルダは「記録待ち」（手順の文・フォルダを開く も同じ名前）',
       () =>
         R.freshNew.inbox === '記録待ち' &&
         R.freshNew.step === 'gogh の写真を「記録待ち」フォルダに入れる' &&

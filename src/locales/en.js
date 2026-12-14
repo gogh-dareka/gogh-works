@@ -36,7 +36,7 @@ const EN_TEXT = {
   '{0}枚をZIPにまとめて保存しました': n => `Saved ${n} photos as a ZIP`,
   '保存できませんでした：{0}': 'Couldn’t save: {0}',
   // v7.0.2：フォルダを選ぶ
-  写真を入れるフォルダを選ぶ: 'Choose the folder for new photos',
+  記録待ちフォルダを選ぶ: 'Choose the queue folder',
   フォルダを絞り込む: 'Filter folders',
   '一致するフォルダはありません。': 'No matching folders.',
   '保管庫にまだフォルダがありません。': 'Your vault has no folders yet.',
@@ -145,7 +145,7 @@ const EN_TEXT = {
   '一致する部屋はありません。': 'No matching rooms.',
   '＋『{0}』を作成': '+ Create “{0}”',
   写真ごとに選ぶ: 'Choose per photo',
-  写真を記録: 'Add photos',
+  記録する: 'Log',
   '写真を確認中…': 'Checking photos…',
   '下書き画像を読み込めません：{0}': "Couldn't load the draft image: {0}",
   この部屋: 'This room',
@@ -164,8 +164,9 @@ const EN_TEXT = {
   記録先の部屋を選ぶ: 'Choose a room',
   '{0} · 記録先を変更': '{0} · Change room',
   'ひとこと：{0}': 'Note: {0}',
-  写真を選ぶ: 'Choose photos',
-  '＋ 写真を追加': '+ Add photos',
+  '＋ 追加': '+ Add',
+  ファイルを選ぶ: 'Choose files',
+  記録するものを選んでください: 'Choose what to log',
   記録の操作: 'Log actions',
   記録先は後で選べます: 'You can choose the room later',
   'ドロップして追加 · {0}': 'Drop to add · {0}',
@@ -378,7 +379,6 @@ const EN_TEXT = {
   コーデを追加: 'Add outfit',
   'コーデ名（任意）': 'Outfit name (optional)',
   冬のおでかけ: 'Winter outing',
-  追加: 'Add',
   'このコーデはもう追加されています。': 'This outfit is already added.',
   アバター: 'Avatar',
   '＋ コーデを追加': '+ Add outfit',
@@ -419,7 +419,7 @@ const EN_TEXT = {
   模様替えの記録: 'Makeovers',
   '＋ 模様替えを記録': '+ Log a makeover',
   自分の部屋を選ぶ: 'Choose my room',
-  '＋ 写真を記録': '+ Add photos',
+  '＋ 記録する': '+ Log',
   '記録待ち {0}枚': n => n + ' waiting',
   写真日記の設定: 'gogh days settings',
   使い方: 'Guide',
@@ -552,16 +552,16 @@ const EN_TEXT = {
   アバターの名前: 'Avatar name',
   はじめる: 'Get started',
   次へ: 'Next',
-  '準備ができました。写真を「{0}」に入れるか、「＋ 写真を記録」から始めましょう。':
-    "You're all set. Put photos in “{0}” or start with “+ Add photos”.",
+  '準備ができました。写真を「{0}」に入れるか、「＋ 記録する」から始めましょう。':
+    "You're all set. Put photos in “{0}” or start with “+ Log”.",
   'この大きさを超える写真に、記録画面で ⚠ を表示します。保管庫が大きくなりすぎるのを防ぐ目安です。0 でオフ。':
     'Shows ⚠ on photos larger than this in the log screen, to help keep your vault from growing too large. 0 turns it off.',
-  写真を入れるフォルダ: 'Folder for new photos',
-  'gogh で撮った写真をこのフォルダに入れると「記録待ち」になります。':
-    'Photos from gogh that you put in this folder wait here until you log them.',
+  記録待ちフォルダ: 'Queue folder',
+  'gogh の写真や会話ログをこのフォルダに入れると「記録待ち」になります。':
+    'Photos and chat logs from gogh that you put in this folder wait here until you log them.',
   '部屋・ホスト・写真のフォルダは指定できません。': "You can't use the rooms, hosts or photos folder.",
-  '写真を入れるフォルダに写真が入ると、記録画面を自動で開きます。':
-    'Opens the log screen automatically when photos arrive.',
+  '記録待ちフォルダに写真や会話ログが入ると、記録画面を自動で開きます。':
+    'Opens the log screen automatically when photos or chat logs arrive.',
   移行: 'Migration',
   'Notionの写真日記から書き出したデータを、部屋ノートと写真として取り込みます。':
     'Imports data exported from the Notion photo journal as room notes and photos.',
@@ -582,8 +582,7 @@ const EN_TEXT = {
   ' ／ ': ' / ',
   '下書きの整理を保留しました。{0}': 'Draft cleanup postponed. {0}',
   写真日記を開く: 'Open gogh days',
-  直前の写真記録を元に戻す: 'Undo last photo log',
-  写真を振り分ける: 'Sort photos',
+  直前の記録を元に戻す: 'Undo last log',
   '下書き画像を読み取れません。元の画像を選び直してください。':
     "Couldn't read the draft image. Choose the original again.",
   '記録の完了を待ってください。': 'Wait for logging to finish.',
@@ -654,14 +653,14 @@ const EN_TEXT = {
   'Notion から取り込む': 'Import from Notion',
   '「はじめる」のあとに、取り込む画面が開きます': 'The import screen opens after you choose Get started',
   まだ部屋がありません: 'No rooms yet',
-  '部屋は、写真を記録するときにも作れます。': 'You can also create a room while recording photos.',
+  '部屋は、記録するときにも作れます。': 'You can also create a room while logging.',
   'まだ記録がありません。': 'No records yet.',
   'フォルダを開けませんでした。{0}': 'Couldn’t open the folder. {0}',
-  記録待ちの写真はありません: 'No photos waiting',
-  'gogh の写真を「{0}」フォルダに入れると、ここに並びます。':
-    'Put your gogh photos in the “{0}” folder and they’ll appear here.',
+  記録待ちはありません: 'Nothing waiting',
+  'gogh の写真や会話ログを「{0}」フォルダに入れると、ここに並びます。':
+    'Put photos and chat logs from gogh in the “{0}” folder and they’ll appear here.',
   フォルダを開く: 'Open folder',
-  ここにドロップしても追加できます: 'You can also drop photos here',
+  ここにドロップしても追加できます: 'You can also drop files here',
   '部屋の説明・アバター（任意）': 'Description & avatars (optional)',
   任意: 'Optional',
   'はじめての部屋は、上の「＋ 新しい部屋を作成」から作ります。':
@@ -670,7 +669,7 @@ const EN_TEXT = {
   はじめての記録: 'Your first record',
   'gogh の写真を「{0}」フォルダに入れる': 'Put gogh photos in the “{0}” folder',
   '{0}枚が記録待ちです': '{0} waiting to be recorded',
-  '「＋ 写真を記録」を押す': 'Click “+ Add photos”',
+  '「＋ 記録する」を押す': 'Click “+ Log”',
   '部屋を選んで、記録する': 'Choose a room and record',
   'ボタンや見出しの言語です。ノートやフォルダの名前は変わりません。':
     'The language of buttons and headings. Note and folder names stay the same.',
@@ -695,6 +694,16 @@ const EN_TEXT = {
   ノートを開く: 'Open note',
   読み込めない写真: "Can't read photo",
   // v8.1.0：会話ログ・動画、記録画面の写真の削除
+  'ファイルを選ぶ…': 'Choose files…',
+  'ダウンロードから選ぶ…': 'Choose from Downloads…',
+  ダウンロードから選ぶ: 'Choose from Downloads',
+  追加: 'Add',
+  'ダウンロードフォルダを読めませんでした。{0}': 'Couldn’t read the Downloads folder. {0}',
+  'ダウンロードフォルダに、写真・会話ログ・動画はありません。':
+    'There are no photos, chat logs or videos in Downloads.',
+  '元のファイルはダウンロードフォルダに残ります。': 'The original files stay in Downloads.',
+  '{0}件を追加': n => 'Add ' + n,
+  再生: 'Play',
   '会話ログ{0}件': n => plural(n, '# chat log', '# chat logs'),
   '動画{0}本': n => plural(n, '# video', '# videos'),
   '・': ', ',
@@ -702,8 +711,6 @@ const EN_TEXT = {
   '{0}件の発言': n => plural(n, '# message', '# messages'),
   '{0}人': n => plural(n, '# person', '# people'),
   'ファイルの行が変わりました。部屋を開き直してください。': 'The file’s line has changed. Reopen the room.',
-  '会話ログ・動画を追加': 'Add chat logs or videos',
-  '＋ 会話ログ・動画': '+ Chat log or video',
   '会話ログ「{0}」を開く': 'Open chat log “{0}”',
   会話ログ: 'Chat log',
   '読み込み中…': 'Loading…',
@@ -713,8 +720,8 @@ const EN_TEXT = {
   この形式は再生できません: 'This format can’t be played',
   動画の操作: 'Video actions',
   '読み込めませんでした：{0}': 'Couldn’t read the file: {0}',
-  '名前を押すと、自分の発言として右側に並べます。':
-    'Tap a name to show that person’s messages as yours, on the right.',
+  'マイページの名前・自分のアバターの名前と同じ人は、自分の発言として右側に並べます。名前を押すと切り替えられます。':
+    'Messages from your name on My page, or from your avatars’ names, are shown as yours, on the right. Click a name to switch.',
   会話ログを検索: 'Search the chat log',
   検索: 'Search',
   会話: 'Chat',
@@ -737,7 +744,6 @@ const EN_TEXT = {
   '会話ログ（CSV・TSV・TXT）か動画（MP4・MOV・WebM）を選んでください。':
     'Choose a chat log (CSV, TSV, TXT) or a video (MP4, MOV, WebM).',
   '同じファイルがすでに記録されています。': 'The same file is already in this room.',
-  '{0}を「{1}」に記録しました': 'Logged {0} to “{1}”',
   '記録後に部屋ノートが編集されたため、取り消しを中止しました。':
     'The room note was edited after logging, so undo was stopped.',
   記録待ちに戻しました: 'Moved back to the queue',
@@ -761,10 +767,10 @@ const EN_TEXT = {
   この会話ログを削除: 'Delete this chat log',
   この動画を削除: 'Delete this video',
   '{0}を削除': 'Delete {0}',
-  '部屋に記録済みのもの・同じものが2つあるものを、写真を入れるフォルダから削除します。部屋の記録はそのまま残ります。':
-    'Deletes items already logged to a room, and duplicates, from the folder for new photos. Room records stay as they are.',
-  '記録せずに削除します。写真を入れるフォルダのファイルはゴミ箱へ移します。':
-    'Deletes without logging. Files in the folder for new photos are moved to the trash.',
+  '部屋に記録済みのもの・同じものが2つあるものを、記録待ちフォルダから削除します。部屋の記録はそのまま残ります。':
+    'Deletes items already logged to a room, and duplicates, from the queue folder. Room records stay as they are.',
+  '記録せずに削除します。記録待ちフォルダのファイルはゴミ箱へ移します。':
+    'Deletes without logging. Files in the queue folder are moved to the trash.',
   'パソコンから追加した写真は、この一覧から外します（元のファイルはそのまま残ります）。':
     'Photos added from your computer are only removed from this list (the original files stay).',
   '削除した直後なら、通知の「元に戻す」で戻せます。':

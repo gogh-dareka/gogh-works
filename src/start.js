@@ -1,6 +1,6 @@
 // ホームの「はじめての記録」（v7.4.0）
 // - 記録が1件もないあいだだけ、統計やカレンダーの代わりに出す。最初の記録ができたら、いつものホームに戻る
-// - 手順は使い方の「まずはこれだけ」と同じ3つ。写真を入れるフォルダに写真が入ると ① に印が付き、② に記録ボタンが出る
+// - 手順は使い方の「まずはこれだけ」と同じ3つ。記録待ちフォルダに写真が入ると ① に印が付き、② に記録ボタンが出る
 // - 「フォルダを開く」は、フォルダがまだ無ければ作ってから開く
 import {inboxDir} from './constants.js';
 import {tr} from './i18n.js';
@@ -27,8 +27,8 @@ export function startCard(view, main) {
     const first = step(1, tr('gogh の写真を「{0}」フォルダに入れる', inboxDir().split('/').pop()), n > 0);
     if (n > 0) el(first.text, 'small', tr('{0}枚が記録待ちです', n));
     else action(first.li, tr('フォルダを開く'), () => p.openInbox(), 'gj-sub');
-    const second = step(2, tr('「＋ 写真を記録」を押す'));
-    if (n > 0) action(second.li, tr('写真を記録'), () => p.openReview(), 'mod-cta');
+    const second = step(2, tr('「＋ 記録する」を押す'));
+    if (n > 0) action(second.li, tr('記録する'), () => p.openReview(), 'mod-cta');
     step(3, tr('部屋を選んで、記録する'));
   };
   paint();

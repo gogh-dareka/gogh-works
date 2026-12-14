@@ -1,4 +1,4 @@
-// 初回ガイド：言語 → 写真を入れるフォルダ → goghを始めた日 → あなたとアバター（どれもあとから変えられる）
+// 初回ガイド：言語 → 記録待ちフォルダ → goghを始めた日 → あなたとアバター（どれもあとから変えられる）
 import {Modal, setIcon} from 'obsidian';
 import {TYPE, inboxDir} from './constants.js';
 import {startDatePicker} from './calendar.js';
@@ -78,7 +78,7 @@ export function welcome(p, {first = false, onClose = null} = {}) {
       };
     }
     if (kind === 'inbox') {
-      el(body, 'h3', tr('写真を入れるフォルダ'));
+      el(body, 'h3', tr('記録待ちフォルダ'));
       el(body, 'p', tr('gogh で撮った写真は、まずこのフォルダに入れます。'), 'gj-muted');
       // 文より図で：写真がどこを通って部屋のアルバムに並ぶか（v7.4.0）
       const flow = el(body, 'div', '', 'gd-welcome-flow');
@@ -97,7 +97,7 @@ export function welcome(p, {first = false, onClose = null} = {}) {
         },
         'gd-folder-button'
       );
-      quietName(choose, tr('写真を入れるフォルダを選ぶ'));
+      quietName(choose, tr('記録待ちフォルダを選ぶ'));
       el(body, 'p', tr('あとから設定で変えられます。'), 'gd-welcome-hint');
     }
     if (kind === 'start') {
@@ -217,10 +217,9 @@ export function welcome(p, {first = false, onClose = null} = {}) {
     await p.refresh?.();
     // 初めての人には、閉じたあと「使い方」のタブとホームの「はじめての記録」が出るので、通知は出さない（v7.4.0）
     if (save && !first)
-      toast(
-        tr('準備ができました。写真を「{0}」に入れるか、「＋ 写真を記録」から始めましょう。', inboxDir()),
-        [[tr('使い方を見る'), () => p.openGuide?.()]]
-      );
+      toast(tr('準備ができました。写真を「{0}」に入れるか、「＋ 記録する」から始めましょう。', inboxDir()), [
+        [tr('使い方を見る'), () => p.openGuide?.()]
+      ]);
     // Notion から取り込むを選んだら、取り込む画面を開く（閉じたあとに「使い方」）
     if (save && state.history === 'notion') new NotionImport(p, {onDone: after}).open();
     else after();

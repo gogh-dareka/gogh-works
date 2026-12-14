@@ -3,7 +3,8 @@ import {K, dayPattern, formats, inboxDir} from './constants.js';
 import {L} from './core.js';
 import {captureInfo, day, freePath, fs, imageKind, nodePath, safeFileName} from './data.js';
 import {amountLabel, decodeText, fileAccept, fileDate, fileFormats, fileKind, parseLog} from './files.js';
-import {logCard, logViewer, videoCard} from './logview.js';
+import {downloadsFolder} from './download.js';
+import {logCard, logViewer, videoCard, videoPlayer} from './logview.js';
 import {commitBatch, undoBatch} from './transactions.js';
 import {tr} from './i18n.js';
 import {roomPicker} from './rooms.js';
@@ -73,7 +74,7 @@ export class Review extends Modal {
       global: !path,
       resume,
       photos: [],
-      // 会話ログ・動画（v8.1.0）。写真を入れるフォルダのファイル。パソコンから追加したものも、そのフォルダにコピーしてから並べる
+      // 会話ログ・動画（v8.1.0）。記録待ちフォルダのファイル。パソコンから追加したものも、そのフォルダにコピーしてから並べる
       files: [],
       ignore: new Set(),
       urls: [],
@@ -86,7 +87,7 @@ export class Review extends Modal {
     });
   }
   async onOpen() {
-    Object.assign(this, dialog(this, tr('写真を記録')));
+    Object.assign(this, dialog(this, tr('記録する')));
     this.modalEl.classList.add('gd-review');
     this.status = el(this.body, 'p', tr('写真を確認中…'));
     try {
@@ -417,25 +418,40 @@ export class Review extends Modal {
       // 見えているのはひとことの頭だけなので、全文をツールチップで出す
       tip(memo, tr('ひとこと：{0}', this.memo));
     }
-    const picker = input(controls, 'file', '', tr('写真を選ぶ'));
+    const picker = input(controls, 'file', '', tr('ファイルを選ぶ'));
     picker.hidden = true;
     picker.multiple = true;
     picker.accept = '.jpg,.jpeg,.webp,.png,' + fileAccept;
-    const addTop = action(controls, tr('＋ 写真を追加'), () => picker.click(), 'gd-add');
+    // ＋ 追加：パソコンのどこからでも選ぶ／ダウンロードフォルダから選ぶ（v8.1.0）
+    const addTop = action(
+      controls,
+      tr('＋ 追加'),
+      () =>
+        popMenu(
+          addTop,
+          ({add}) => {
+            add(tr('ファイルを選ぶ…'), () => picker.click());
+            add(tr('ダウンロードから選ぶ…'), () => this.fromDownloads());
+          },
+          tr('追加')
+        ),
+      'gd-add'
+    );
     const more = action(controls, '⋯', () => this.moreMenu(more), 'gd-more-button');
     tip(more, tr('記録の操作'));
     const drop = el(this.body, 'div', '', 'gj-drop');
     this.drop = drop;
-    // 写真が0枚のとき：写真を入れるフォルダとのつながりを書き、そのフォルダを開けるようにする（v7.4.0）
-    el(drop, 'strong', tr('記録待ちの写真はありません'));
+    // 写真が0枚のとき：記録待ちフォルダとのつながりを書き、そのフォルダを開けるようにする（v7.4.0）
+    el(drop, 'strong', tr('記録待ちはありません'));
     el(
       drop,
       'span',
-      tr('gogh の写真を「{0}」フォルダに入れると、ここに並びます。', inboxDir().split('/').pop())
+      tr('gogh の写真や会話ログを「{0}」フォルダに入れると、ここに並びます。', inboxDir().split('/').pop())
     );
     const choices = el(drop, 'div', '', 'gd-drop-actions');
     action(choices, tr('フォルダを開く'), () => this.p.openInbox());
-    action(choices, tr('写真を選ぶ'), () => picker.click(), 'mod-cta');
+    action(choices, tr('ダウンロードから選ぶ'), () => this.fromDownloads());
+    action(choices, tr('ファイルを選ぶ'), () => picker.click(), 'mod-cta');
     el(drop, 'small', tr('ここにドロップしても追加できます'));
     this.updateDrop = () => {
       const compact = !!(this.photos.length || this.files.length);
@@ -486,7 +502,7 @@ export class Review extends Modal {
     drop.inert = this.offer;
     this.list.inert = this.offer;
     this.titleEl.setText(
-      this.destination()?.own ? tr('来訪を記録') : this.path ? tr('訪問を記録') : tr('写真を記録')
+      this.destination()?.own ? tr('来訪を記録') : this.path ? tr('訪問を記録') : tr('記録する')
     );
     this.paint();
     this.banners();
@@ -665,7 +681,7 @@ export class Review extends Modal {
     }
     this.banners();
   }
-  // 写真を入れるフォルダに会話ログ・動画が入ったとき（v8.1.0）。書き込みが落ち着いてから並べる
+  // 記録待ちフォルダに会話ログ・動画が入ったとき（v8.1.0）。書き込みが落ち着いてから並べる
   arrivedFile(f) {
     if (this.ignore.has(f.path) || this.files.some(x => x.file.path === f.path)) return;
     (this.fileArrivals ||= new Map()).set(f.path, f);
@@ -719,7 +735,7 @@ export class Review extends Modal {
       const rows = [],
         attachments = [];
       for (const file of files) {
-        // 会話ログ・動画は、写真を入れるフォルダにコピーしてから並べる（閉じても残り、記録するとゴミ箱へ移る）
+        // 会話ログ・動画は、記録待ちフォルダにコピーしてから並べる（閉じても残り、記録するとゴミ箱へ移る）
         if (fileFormats.test(file.name)) {
           attachments.push(await this.copyToInbox(file));
           continue;
@@ -745,6 +761,79 @@ export class Review extends Modal {
       }
       if (attachments.length) await this.ingestFiles(attachments.map(f => this.fileRow(f)));
       if (rows.length || !attachments.length) await this.ingest(rows);
+    });
+  }
+  // ダウンロードフォルダ（gogh の会話ログの書き出し先）にある写真・会話ログ・動画を、新しい順に並べて選ぶ（v8.1.0）。
+  // 選んだものはパソコンから追加したときと同じ扱い（写真は一覧に、会話ログ・動画は記録待ちフォルダにコピー）。元のファイルは残る
+  async fromDownloads() {
+    const fsx = require('fs').promises,
+      dir = downloadsFolder();
+    let entries = [];
+    try {
+      for (const name of await fsx.readdir(dir)) {
+        if (name.startsWith('.') || !(formats.test(name) || fileFormats.test(name))) continue;
+        const full = nodePath.join(dir, name);
+        const st = await fsx.stat(full).catch(() => null);
+        if (st?.isFile()) entries.push({name, full, mtime: st.mtimeMs, size: st.size});
+      }
+    } catch (e) {
+      throw Error(tr('ダウンロードフォルダを読めませんでした。{0}', e.message || ''));
+    }
+    entries = entries.sort((a, b) => b.mtime - a.mtime).slice(0, 200);
+    const recent = Date.now() - 86400000;
+    miniDialog(this.p, tr('ダウンロードから選ぶ'), (b, f, m) => {
+      m.modalEl.classList.add('gd-downloads');
+      if (!entries.length) {
+        el(b, 'p', tr('ダウンロードフォルダに、写真・会話ログ・動画はありません。'), 'gj-muted');
+        action(f, tr('閉じる'), () => m.close());
+        return;
+      }
+      el(b, 'p', tr('元のファイルはダウンロードフォルダに残ります。'), 'gj-muted');
+      const list = el(b, 'div', '', 'gd-download-list');
+      const chosen = new Set(entries.filter(x => x.mtime > recent && /^gogh/i.test(x.name)));
+      const sync = () => {
+        add.textContent = chosen.size ? tr('{0}件を追加', chosen.size) : tr('追加');
+        add.disabled = !chosen.size;
+      };
+      for (const x of entries) {
+        const row = el(list, 'label', '', 'gd-download-row');
+        const check = input(row, 'checkbox', '', x.name);
+        check.checked = chosen.has(x);
+        check.onchange = () => {
+          if (check.checked) chosen.add(x);
+          else chosen.delete(x);
+          sync();
+        };
+        const kind = fileKind(x.name);
+        const icon = el(row, 'span', '', 'gd-download-icon');
+        icon.ariaHidden = 'true';
+        require('obsidian').setIcon(
+          icon,
+          kind === 'log' ? 'messages-square' : kind === 'video' ? 'film' : 'image'
+        );
+        const text = el(row, 'span', '', 'gd-download-text');
+        el(text, 'span', x.name);
+        el(text, 'small', day(x.mtime) + ' · ' + formatSize(x.size));
+      }
+      action(f, tr('キャンセル'), () => m.close());
+      const add = action(
+        f,
+        tr('追加'),
+        async () => {
+          add.disabled = true;
+          try {
+            const files = [];
+            for (const x of entries.filter(e => chosen.has(e)))
+              files.push(new File([await fsx.readFile(x.full)], x.name, {lastModified: x.mtime}));
+            m.close();
+            await this.addFiles(files);
+          } finally {
+            add.disabled = false;
+          }
+        },
+        'mod-cta'
+      );
+      sync();
     });
   }
   async copyToInbox(file) {
@@ -993,7 +1082,7 @@ export class Review extends Modal {
       };
       const entry = {file: x.file, name: x.name, log: x.log, date: x.date, src: x.src};
       if (x.kind === 'log') logCard(pick, this.p, entry, {compact: true, still: true});
-      else videoCard(pick, this.p, entry);
+      else videoCard(pick, this.p, entry, {still: true});
       // 押すとカードの中のボタン（ログを開く・再生）が先に動くので、選ぶのは印とカードの余白
       const info = el(cell, 'div', '', 'gj-info');
       const bar = el(info, 'div', '', 'gj-card-bar');
@@ -1020,6 +1109,7 @@ export class Review extends Modal {
         action(bar, tr('開く'), () =>
           logViewer(this.p, {file: x.file, name: x.name, log: x.log, date: x.date})
         );
+      else action(bar, tr('再生'), () => videoPlayer(this.p, {file: x.file, name: x.name, src: x.src}));
       tip(
         action(bar, '⋯', () => this.editFile(x)),
         x.kind === 'log' ? tr('会話ログの操作') : tr('動画の操作')
@@ -1062,7 +1152,7 @@ export class Review extends Modal {
     });
   }
   // 記録画面の写真・会話ログ・動画を削除する（v8.1.0）。
-  // 写真を入れるフォルダのファイルは、控えを取ってからゴミ箱へ移す（通知の「元に戻す」で、同じ場所に戻せる）。
+  // 記録待ちフォルダのファイルは、控えを取ってからゴミ箱へ移す（通知の「元に戻す」で、同じ場所に戻せる）。
   // パソコンから追加した写真は、この一覧から外すだけ（元のファイルはそのまま）
   confirmDiscard(rows, files, recorded = false) {
     if (!rows.length && !files.length) return;
@@ -1073,9 +1163,9 @@ export class Review extends Modal {
         'p',
         recorded
           ? tr(
-              '部屋に記録済みのもの・同じものが2つあるものを、写真を入れるフォルダから削除します。部屋の記録はそのまま残ります。'
+              '部屋に記録済みのもの・同じものが2つあるものを、記録待ちフォルダから削除します。部屋の記録はそのまま残ります。'
             )
-          : tr('記録せずに削除します。写真を入れるフォルダのファイルはゴミ箱へ移します。')
+          : tr('記録せずに削除します。記録待ちフォルダのファイルはゴミ箱へ移します。')
       );
       if (rows.some(x => x.external))
         el(
@@ -1259,7 +1349,7 @@ export class Review extends Modal {
     const where = rooms.length === 1 ? tr('{0}に', rooms[0].name) : tr('{0}部屋に', rooms.length);
     this.save.textContent =
       !rows.length && !files.length
-        ? tr('写真を選んでください')
+        ? tr('記録するものを選んでください')
         : this.needsRoom
           ? tr('記録先を選ぶ')
           : files.length

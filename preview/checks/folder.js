@@ -1,4 +1,4 @@
-// v7.0.2：写真を入れるフォルダを一覧から選ぶ（設定と初回ガイド）
+// v7.0.2：記録待ちフォルダを一覧から選ぶ（設定と初回ガイド）
 const {chromium} = require('playwright');
 const out = process.argv[2] || '/tmp/folder';
 require('fs').mkdirSync(out, {recursive: true});
@@ -44,7 +44,7 @@ require('fs').mkdirSync(out, {recursive: true});
   R.textInputs = await p.evaluate(
     () =>
       [...document.querySelectorAll('.setting-item')]
-        .filter(s => /写真を入れるフォルダ/.test(s.textContent))
+        .filter(s => /記録待ちフォルダ/.test(s.textContent))
         .flatMap(s => [...s.querySelectorAll('input')]).length
   );
   await p.evaluate(() => document.querySelector('.gd-folder-button').click());
