@@ -48,6 +48,22 @@ module.exports = async () => {
     assert.equal(F.spanLabel(log), '21:03〜21:05');
     assert.deepEqual(log.table.head, ['日時', 'ユーザー名', 'メッセージ']);
   });
+  check('gogh export', () => {
+    // gogh の書き出し（v8.1.0 で実物から確認）：送信者・送信時刻・メッセージ
+    const log = F.parseLog(
+      '送信者,送信時刻,メッセージ\nドコカノダレカ,2026-12-10 23:16:56,おっけ書けた\natychi,2026-12-10 23:17:03,はや\n',
+      'gogh_text_chat_20261212223728.csv'
+    );
+    assert.deepEqual(log.messages.map(pick), [
+      '2026-12-10|23:16:56|ドコカノダレカ|おっけ書けた',
+      '2026-12-10|23:17:03|atychi|はや'
+    ]);
+    assert.equal(log.date, '2026-12-10');
+  });
+  check('time column found from contents', () => {
+    const log = F.parseLog('いつ,だれ,メッセージ\n2026-12-10 23:16:56,ゆき,こんばんは\n', 'x.csv');
+    assert.deepEqual(log.messages.map(pick), ['2026-12-10|23:16:56|ゆき|こんばんは']);
+  });
   check('csv with English header and extra columns', () => {
     const log = F.parseLog(
       'id,timestamp,user_id,display_name,message\n1,2026-12-12 21:03:00,u1,Yuki,hello\n2,2026-12-12 21:04:00,u2,Sora,hi there\n',

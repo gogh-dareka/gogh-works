@@ -3,7 +3,8 @@
 // - 会話ログを開くと、チャットの形で読める画面（検索・参加者・自分の発言は右側・表でも見られる）
 import {Modal, setIcon} from 'obsidian';
 import {L} from './core.js';
-import {foldHost, personal} from './data.js';
+import {dayPattern} from './constants.js';
+import {foldHost, personal, readRoom} from './data.js';
 import {revealLabel, savePhotos, shortName} from './download.js';
 import {decodeText, detachFile, fileText, kindFolder, parseLog, spanLabel} from './files.js';
 import {dayTitle, tr} from './i18n.js';
@@ -12,6 +13,7 @@ import {
   action,
   dialog,
   el,
+  field,
   formatSize,
   input,
   miniDialog,
@@ -501,6 +503,7 @@ function fileMenu(view, room, date, f, file, anchor) {
         );
         if (failed) throw Error(failed);
       });
+      add(tr('訪問日を変更'), () => changeFileDate(p, room, date, f, file));
       add(tr('削除'), () => confirmFileDelete(view, room, date, f, file), 'gj61-danger');
       separator();
       const about = info();
@@ -509,6 +512,52 @@ function fileMenu(view, room, date, f, file, anchor) {
     },
     f.kind === 'log' ? tr('会話ログの操作') : tr('動画の操作')
   );
+}
+// 会話ログ・動画を、同じ部屋の別の日へ移す（v8.1.0）。会話ログは、最初の発言の日を候補に出す
+function changeFileDate(p, room, date, f, file) {
+  miniDialog(p, tr('訪問日を変更'), async (b, foot, m) => {
+    el(b, 'strong', f.name);
+    const log = f.kind === 'log' ? await loadLog(p, file).catch(() => null) : null;
+    const suggest = log?.date && log.date !== date ? log.date : '';
+    const value = field(b, tr('訪問日'), 'date', suggest || date);
+    if (suggest) el(b, 'small', tr('会話の日付（{0}）を入れてあります。', suggest), 'gj-muted');
+    action(foot, tr('キャンセル'), () => m.close());
+    const save = action(
+      foot,
+      tr('変更'),
+      async () => {
+        const to = value.value;
+        if (!dayPattern.test(to) || to === date) return m.close();
+        save.disabled = true;
+        try {
+          await moveFileDate(p, room, date, to, f);
+          m.close();
+        } finally {
+          save.disabled = false;
+        }
+      },
+      'mod-cta'
+    );
+  });
+}
+export async function moveFileDate(p, room, from, to, f) {
+  const v = p.app.vault;
+  if (p.batchBusy || p.recording || p.moving || p.reverting)
+    throw Error(tr('ほかの処理を完了してください。'));
+  if (p.cfg.batch?.pending) throw Error(tr('直前の整理を取り消してください。'));
+  p.batchBusy = true;
+  try {
+    const before = await v.read(room.file);
+    const fresh = readRoom(room.file, before);
+    let after = detachFile(before, fresh, from, f.hash);
+    after = fileText(after, to, [{hash: f.hash, path: f.path, name: f.name, kind: f.kind}]);
+    await commitBatch(p, {notes: [{path: room.file.path, before, after}]});
+    p.index.delete(room.file.path);
+  } finally {
+    p.batchBusy = false;
+  }
+  await p.refresh();
+  batchNotice(p, tr('訪問日を {0} に変更しました', to));
 }
 function confirmFileDelete(view, room, date, f, file) {
   const p = view.p;

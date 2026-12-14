@@ -694,6 +694,8 @@ const EN_TEXT = {
   ノートを開く: 'Open note',
   読み込めない写真: "Can't read photo",
   // v8.1.0：会話ログ・動画、記録画面の写真の削除
+  '会話の日付（{0}）を入れてあります。': 'Filled in the date of the conversation ({0}).',
+  '訪問日を {0} に変更しました': 'Changed the visit date to {0}',
   記録先を変える: 'Change room',
   'もう「{0}」に記録されています。': 'It’s already logged to “{0}”.',
   '部屋が見つかりません。': 'Room not found.',

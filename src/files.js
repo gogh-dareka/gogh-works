@@ -183,9 +183,11 @@ export function parseStamp(value) {
 }
 
 // ───────── 会話ログの読み取り ─────────
+// 見出しの名前。gogh の書き出しは「送信者・送信時刻・メッセージ」。
+// 「送信時刻」「投稿日時」のように前に言葉が付いても読めるよう、日本語は語尾で見る（v8.1.0）
 const ROLE = {
-  time: /^(time|date|datetime|timestamp|created|created_?at|sent|sent_?at|posted|日時|日付|時刻|時間|送信日時|投稿日時|発言日時|タイムスタンプ)$/i,
-  name: /^(name|user|user_?name|username|display_?name|nickname|sender|author|from|speaker|player|名前|ユーザー|ユーザー名|ユーザ名|送信者|発言者|投稿者|表示名|ニックネーム|プレイヤー)$/i,
+  time: /^(time|date|datetime|timestamp|created|created_?at|sent|sent_?at|posted|.{0,6}(日時|日付|時刻|時間)|タイムスタンプ)$/i,
+  name: /^(name|user|user_?name|username|display_?name|nickname|sender|author|from|speaker|player|名前|ユーザー|ユーザー名|ユーザ名|.{0,4}者|表示名|ニックネーム|プレイヤー)$/i,
   text: /^(message|messages|text|content|body|chat|comment|msg|メッセージ|本文|内容|発言|発言内容|コメント|チャット|テキスト)$/i
 };
 const normalizeHead = h =>
@@ -275,6 +277,18 @@ export function parseLog(text, name = '') {
   if (roles.text !== undefined || (roles.name !== undefined && roles.time !== undefined)) {
     head = rows[0];
     body = rows.slice(1);
+    // 日時の見出しが分からなくても、中身が日時として読める列は日時として使う
+    if (!roles.times.length) {
+      const guess = guessRoles(body);
+      roles.times = guess.times.filter(i => i !== roles.name && i !== roles.text);
+      if (roles.times.length) roles.time = roles.times[0];
+    }
+    // 名前の見出しが分からなければ、残りの列のうち短い文の列を名前とみなす
+    if (roles.name === undefined) {
+      const guess = guessRoles(body);
+      if (guess.name !== undefined && guess.name !== roles.text && !roles.times.includes(guess.name))
+        roles.name = guess.name;
+    }
     if (roles.text === undefined) {
       const guess = guessRoles(body);
       roles.text = [guess.text, guess.name].find(
