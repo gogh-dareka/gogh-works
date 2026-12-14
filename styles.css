@@ -1335,30 +1335,39 @@ img.gd-img-wait { visibility: hidden; }
 .gj .gd-log-tabs > button.mg-command.active { background: var(--background-primary); color: var(--text-normal); box-shadow: 0 1px 2px rgb(0 0 0 / .1); }
 .gj .gd-log-tabs > button.mg-command:disabled { color: var(--text-faint); }
 .gj .gd-log-list { display: flex; flex-direction: column; padding: var(--gd-s3) 0 var(--gd-s4); }
+.gj .gd-log-day { display: flex; flex-direction: column; }
+.gj .gd-log-day + .gd-log-day { margin-top: var(--gd-s4); }
+/* 日付の札：その日を読んでいるあいだ、上の列のすぐ下に貼り付く */
 .gj .gd-log-sep {
-  align-self: center; margin: var(--gd-s4) 0 var(--gd-s1); padding: 2px var(--gd-s3); border-radius: 10px;
-  background: var(--gd-fill); color: var(--text-muted); font-size: var(--gd-f-caption); font-variant-numeric: tabular-nums;
+  position: sticky; top: calc(var(--gd-log-top, 0px) + var(--gd-s2)); z-index: 1; align-self: center;
+  margin: 0 0 var(--gd-s2); padding: 3px var(--gd-s3); border-radius: 11px;
+  background: color-mix(in srgb, var(--text-normal) 8%, var(--background-primary)); color: var(--text-muted);
+  font-size: var(--gd-f-caption); font-weight: 500; font-variant-numeric: tabular-nums;
+  box-shadow: 0 1px 3px rgb(0 0 0 / .08);
 }
-.gj .gd-log-list > .gd-log-sep:first-child { margin-top: 0; }
 .gj .gd-log-system { align-self: center; max-width: 80%; margin: var(--gd-s2) 0; text-align: center; color: var(--text-muted); font-size: var(--gd-f-caption); white-space: pre-wrap; overflow-wrap: anywhere; }
 .gj .gd-log-system > small { margin-left: 6px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
 .gj .gd-msg { display: flex; align-items: flex-start; gap: var(--gd-s2); margin-top: var(--gd-s3); }
 .gj .gd-msg.cont { margin-top: 3px; }
-.gj .gd-msg > .gd-face { width: 28px; height: 28px; font-size: 12px; margin-top: 2px; }
+.gj :is(.gd-msg, .gd-log-system).gap { margin-top: var(--gd-s6, 24px); }
+.gj .gd-msg > .gd-face { width: 30px; height: 30px; font-size: 12px; }
 .gj .gd-msg > .gd-face.spacer { visibility: hidden; height: 0; }
-.gj .gd-msg-col { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; max-width: min(78%, 520px); }
-.gj .gd-msg-who { display: flex; align-items: baseline; gap: 6px; padding: 0 2px; }
+.gj .gd-msg-col { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; max-width: min(80%, 560px); }
+.gj .gd-msg-who { padding: 0 2px; line-height: 1.3; }
 .gj .gd-msg-who > strong { font-size: var(--gd-f-caption); font-weight: 600; color: var(--text-muted); }
-.gj .gd-msg-who > small { font-size: 11px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+/* 吹き出しと時刻：時刻は吹き出しの外の下端に（自分の発言では左側） */
+.gj .gd-msg-line { display: flex; align-items: flex-end; gap: 6px; min-width: 0; max-width: 100%; }
+.gj .gd-msg.mine .gd-msg-line { flex-direction: row-reverse; }
+.gj .gd-msg-time { flex: none; font-size: 11px; line-height: 1; padding-bottom: 3px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
 .gj .gd-bubble {
-  padding: 7px 12px; border-radius: 4px 14px 14px 14px; background: var(--gd-group); color: var(--text-normal);
+  min-width: 0; padding: 7px 12px; border-radius: 4px 16px 16px 16px; background: var(--gd-group); color: var(--text-normal);
   line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text;
 }
-.gj .gd-msg.cont .gd-bubble { border-radius: 14px; }
+.gj .gd-msg.cont .gd-bubble { border-radius: 16px; }
 .gj .gd-msg.mine { flex-direction: row-reverse; }
 .gj .gd-msg.mine > .gd-msg-col { align-items: flex-end; }
-.gj .gd-msg.mine .gd-bubble { border-radius: 14px 4px 14px 14px; background: var(--gd-accent-soft); }
-.gj .gd-msg.mine.cont .gd-bubble { border-radius: 14px; }
+.gj .gd-msg.mine .gd-bubble { border-radius: 16px 4px 16px 16px; background: var(--gd-accent-soft); }
+.gj .gd-msg.mine.cont .gd-bubble { border-radius: 16px; }
 .gj .gd-log-list mark { background: color-mix(in srgb, var(--gd-accent) 32%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
 .gj .gd-log-empty { padding: var(--gd-s8) 0; text-align: center; color: var(--text-muted); }
 .gj button.gd-log-more-rows { align-self: center; margin-top: var(--gd-s4); }

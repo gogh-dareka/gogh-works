@@ -79,6 +79,26 @@ module.exports = async () => {
       '|21:04:00|そら|ほんとうに落ち着きます'
     ]);
   });
+  check('separate date and time columns', () => {
+    const log = F.parseLog(
+      '日付,時刻,名前,本文\n2026/12/12,21:03:12,ゆき,こんばんは\n2026/12/12,21:04,そら,やあ\n',
+      'x.csv'
+    );
+    assert.deepEqual(log.messages.map(pick), [
+      '2026-12-12|21:03:12|ゆき|こんばんは',
+      '2026-12-12|21:04:00|そら|やあ'
+    ]);
+    const plain = F.parseLog(
+      '2026-12-12,21:03,ゆき,こんばんは、きれいな部屋ですね\n2026-12-12,21:05,そら,ほんとうに落ち着きます\n',
+      'y.csv'
+    );
+    assert.deepEqual(plain.messages.map(pick), [
+      '2026-12-12|21:03:00|ゆき|こんばんは、きれいな部屋ですね',
+      '2026-12-12|21:05:00|そら|ほんとうに落ち着きます'
+    ]);
+    assert.deepEqual(F.parseStamp('12/12 21:03'), {date: '', time: '21:03:00'});
+    assert.deepEqual(F.parseStamp('21:03:05.120'), {date: '', time: '21:03:05'});
+  });
   check('tsv', () => {
     const log = F.parseLog('time\tname\ttext\n21:03\tゆき\tこんばんは\n', 'x.tsv');
     assert.deepEqual(log.messages.map(pick), ['|21:03:00|ゆき|こんばんは']);

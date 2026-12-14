@@ -310,6 +310,9 @@ function draw(m, p, entry, log, body, foot) {
     if (e.target === tabs) tabButtons.find(b => b.dataset.mode === mode)?.click();
   });
   const list = el(body, 'div', '', 'gd-log-list');
+  // 日付の札は、上の検索などの列のすぐ下に貼り付く
+  const fit = () => list.style.setProperty('--gd-log-top', top.offsetHeight + 'px');
+  new ResizeObserver(fit).observe(top);
   let limit = STEP;
   const paint = () => {
     for (const b of tabButtons) {
@@ -320,10 +323,19 @@ function draw(m, p, entry, log, body, foot) {
     list.classList.toggle('gd-log-table', mode === 'table');
     const q = search.value.trim().toLowerCase();
     if (mode === 'table') return table(list, log, q, found);
-    chat(list, p, log, q, found, limit, () => {
-      limit += STEP;
-      paint();
-    });
+    chat(
+      list,
+      p,
+      log,
+      q,
+      found,
+      limit,
+      () => {
+        limit += STEP;
+        paint();
+      },
+      entry
+    );
   };
   let timer = 0;
   search.addEventListener('input', () => {
@@ -368,7 +380,11 @@ function marked(parent, tag, text, q, cls = '') {
   if (at < text.length) el(node, 'span', text.slice(at));
   return node;
 }
-function chat(list, p, log, q, found, limit, more) {
+// チャットアプリの形（v8.1.0）：
+// - 日付ごとに区切り、日付の札は上に貼り付いて、いまどの日を読んでいるか分かる
+// - 発言ごとに、吹き出しの横に時刻（同じ人が同じ分に続けて話したときは、最後の1つだけ）
+// - 同じ人が5分以内に続けて話したときはまとめ、名前と顔は最初だけ。30分以上あいたら少し間をあける
+function chat(list, p, log, q, found, limit, more, entry) {
   const mine = selfNames(p);
   const rows = q
     ? log.messages.filter(m => (m.text + '\n' + m.name).toLowerCase().includes(q))
@@ -378,45 +394,57 @@ function chat(list, p, log, q, found, limit, more) {
     el(list, 'p', q ? tr('「{0}」を含む発言はありません。', q) : tr('発言がありません。'), 'gd-log-empty');
     return;
   }
-  let prev = null;
   const minutes = m => {
     if (!m?.time) return NaN;
     const [h, mi] = m.time.split(':').map(Number);
     return h * 60 + mi;
   };
-  for (const msg of rows.slice(0, limit)) {
-    // 日付が変わったとき・30分以上あいたときは区切りを入れる
-    const gap = prev && (msg.date !== prev.date || minutes(msg) - minutes(prev) >= 30);
-    if (!prev || (msg.date && msg.date !== prev.date)) {
-      if (msg.date) el(list, 'div', dayTitleLong(msg.date), 'gd-log-sep');
-    } else if (gap && msg.time) el(list, 'div', hm(msg.time), 'gd-log-sep');
+  // 日付のない発言は、前の発言の日（それもなければ記録した日）として扱う
+  let day = '';
+  const shown = rows.slice(0, limit).map(m => {
+    day = m.date || day || entry?.date || '';
+    return {...m, day};
+  });
+  let prev = null,
+    section = null;
+  shown.forEach((msg, i) => {
+    if (!section || msg.day !== prev?.day) {
+      section = el(list, 'section', '', 'gd-log-day');
+      if (msg.day) el(section, 'div', dayTitleLong(msg.day), 'gd-log-sep');
+      prev = null;
+    }
+    const gap = prev && minutes(msg) - minutes(prev) >= 30;
     if (!msg.name) {
-      const sys = marked(list, 'div', msg.text, q, 'gd-log-system');
+      const sys = marked(section, 'div', msg.text, q, 'gd-log-system' + (gap ? ' gap' : ''));
       if (msg.time) el(sys, 'small', hm(msg.time));
       prev = msg;
-      continue;
+      return;
     }
+    const next = shown[i + 1];
     const self = mine.has(msg.name);
     const same =
-      !q &&
-      prev &&
-      prev.name === msg.name &&
-      !gap &&
-      (isNaN(minutes(msg)) || minutes(msg) - minutes(prev) < 5);
-    const row = el(list, 'div', '', 'gd-msg' + (self ? ' mine' : '') + (same ? ' cont' : ''));
+      !q && prev?.name === msg.name && !gap && (isNaN(minutes(msg)) || minutes(msg) - minutes(prev) < 5);
+    // 次も同じ人の同じ分なら、時刻は次に任せる
+    const showTime =
+      msg.time &&
+      (q || !(next && next.day === msg.day && next.name === msg.name && hm(next.time) === hm(msg.time)));
+    const row = el(
+      section,
+      'div',
+      '',
+      'gd-msg' + (self ? ' mine' : '') + (same ? ' cont' : '') + (gap ? ' gap' : '')
+    );
     if (!self) {
       if (same) el(row, 'span', '', 'gd-face spacer').ariaHidden = 'true';
       else face(row, msg.name);
     }
     const col = el(row, 'div', '', 'gd-msg-col');
-    if (!same) {
-      const who = el(col, 'div', '', 'gd-msg-who');
-      if (!self) marked(who, 'strong', msg.name, q);
-      if (msg.time) el(who, 'small', hm(msg.time));
-    }
-    marked(col, 'div', msg.text, q, 'gd-bubble');
+    if (!same && !self) marked(el(col, 'div', '', 'gd-msg-who'), 'strong', msg.name, q);
+    const line = el(col, 'div', '', 'gd-msg-line');
+    marked(line, 'div', msg.text, q, 'gd-bubble');
+    if (showTime) el(line, 'small', hm(msg.time), 'gd-msg-time');
     prev = msg;
-  }
+  });
   if (rows.length > limit)
     action(list, tr('さらに{0}件表示', Math.min(STEP, rows.length - limit)), more, 'gj-sub gd-log-more-rows');
 }

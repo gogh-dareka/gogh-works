@@ -165,8 +165,16 @@ export function parseStamp(value) {
     const time = m[4] ? clock(m[4], m[5], m[6], m[7]) : '';
     return date && (!m[4] || time) ? {date, time} : null;
   }
-  // 時刻だけ
-  m = s.match(/^(午前|午後)?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/i);
+  // 年のない「12/12 21:03」「12月12日 21:03」：日付は分からないので時刻だけ
+  m = s.match(
+    /^\d{1,2}[\/月]\d{1,2}日?(?:\s*\([^)]*\))?\s+(午前|午後)?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?$/i
+  );
+  if (m) {
+    const time = clock(m[2], m[3], m[4], m[1] || m[5]);
+    return time ? {date: '', time} : null;
+  }
+  // 時刻だけ（小数の秒も）
+  m = s.match(/^(午前|午後)?\s*(\d{1,2}):(\d{2})(?::(\d{2})(?:[.,]\d+)?)?\s*(AM|PM)?$/i);
   if (m) {
     const time = clock(m[2], m[3], m[4], m[1] || m[5]);
     return time ? {date: '', time} : null;
@@ -188,11 +196,15 @@ const normalizeHead = h =>
     .replace(/^_|_$/g, '');
 // 見出しの行から、時刻・名前・本文の列を探す
 function headerRoles(head) {
-  const roles = {};
+  const roles = {times: []};
   head.forEach((h, i) => {
     const key = normalizeHead(h);
-    for (const [role, re] of Object.entries(ROLE))
-      if (roles[role] === undefined && (re.test(key) || re.test(key.replace(/_/g, '')))) roles[role] = i;
+    for (const [role, re] of Object.entries(ROLE)) {
+      if (!(re.test(key) || re.test(key.replace(/_/g, '')))) continue;
+      // 日付と時刻が別の列のこともあるので、日時らしい列はすべて集める
+      if (role === 'time') roles.times.push(i);
+      if (roles[role] === undefined) roles[role] = i;
+    }
   });
   return roles;
 }
@@ -208,9 +220,10 @@ function guessRoles(rows) {
     stats.push({i, filled: cells.length, stamp: cells.length ? stamps / cells.length : 0, avg});
   }
   const roles = {};
-  const time = stats.filter(s => s.stamp >= 0.7).sort((a, b) => b.stamp - a.stamp)[0];
-  if (time) roles.time = time.i;
-  const rest = stats.filter(s => s.i !== roles.time && s.filled);
+  const times = stats.filter(s => s.stamp >= 0.7).sort((a, b) => b.stamp - a.stamp);
+  if (times.length) roles.time = times[0].i;
+  roles.times = times.map(s => s.i);
+  const rest = stats.filter(s => !roles.times.includes(s.i) && s.filled);
   const text = [...rest].sort((a, b) => b.avg - a.avg)[0];
   if (text) roles.text = text.i;
   const name = rest.filter(s => s.i !== roles.text && s.avg <= 40).sort((a, b) => a.avg - b.avg)[0];
@@ -265,7 +278,7 @@ export function parseLog(text, name = '') {
     if (roles.text === undefined) {
       const guess = guessRoles(body);
       roles.text = [guess.text, guess.name].find(
-        i => i !== undefined && i !== roles.name && i !== roles.time
+        i => i !== undefined && i !== roles.name && !roles.times.includes(i)
       );
     }
   } else if (
@@ -287,10 +300,13 @@ export function parseLog(text, name = '') {
   const mapped = roles.text !== undefined;
   const messages = mapped
     ? body.map(r => {
-        const stamp = roles.time !== undefined ? parseStamp(r[roles.time]) : null;
+        // 日付と時刻が別の列なら合わせる
+        const stamps = (roles.times?.length ? roles.times : roles.time !== undefined ? [roles.time] : [])
+          .map(i => parseStamp(r[i]))
+          .filter(Boolean);
         return {
-          date: stamp?.date || '',
-          time: stamp?.time || '',
+          date: stamps.find(x => x.date)?.date || '',
+          time: stamps.find(x => x.time)?.time || '',
           name: roles.name !== undefined ? String(r[roles.name] ?? '').trim() : '',
           text: String(r[roles.text] ?? '').replace(/\r\n?/g, '\n')
         };
