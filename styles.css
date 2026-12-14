@@ -69,6 +69,10 @@
 .gj button.mg-command:active { background: var(--gd-fill-press); transform: scale(.97); }
 /* 横いっぱいの行（ダイアログのまとまった一覧・メニュー・切り替え）は、押しても縮めない（隣の行と段差ができるため。v8.1.0） */
 .gj-small .gj .gj-scroll > button.mg-command:not(.mod-cta):not(.gj-sub):active, .gj.gd-menu button.mg-command:active, .gj .gd-tabs > button.mg-command:active { transform: none; }
+/* 面やアイコンのある小さなボタンは、どれも押すと 0.97 倍に縮み、面が少し濃くなる（mg-command と同じ。v8.1.0 でそろえた） */
+.gj button.gj64-settings:active { transform: scale(.97); background: var(--gd-fill-press); }
+.gj.gd-toast button.gd-toast-close:active { transform: scale(.97); background: var(--gd-fill-press); }
+.gj.gd-toast button.gd-toast-action:active { transform: scale(.97); background: color-mix(in srgb, var(--gd-accent) 24%, transparent); }
 .gj button.mod-cta, .gj button.mg-command.mod-cta { background: var(--gd-accent); color: var(--gd-on-accent); }
 .gj button.mod-cta:hover { background: color-mix(in srgb, var(--gd-accent) 88%, var(--text-normal)); }
 /* 文字ボタンは2種類（v7.1.6）。どちらも背景は出さず、文字色の変化で応える（v7.1.7）。
@@ -1221,7 +1225,7 @@ img.gd-img-wait { visibility: hidden; }
   padding: var(--gd-s3); border-radius: inherit; text-align: left; white-space: normal; font-weight: 400; background: transparent;
 }
 .gj button.gd-log-open:hover { background: color-mix(in srgb, var(--text-normal) 4%, var(--gd-card)); }
-.gj button.gd-log-open:active { transform: none; background: color-mix(in srgb, var(--text-normal) 7%, var(--gd-card)); }
+.gj button.gd-log-open:active { transform: none; }
 .gj .gd-log-head { display: flex; align-items: center; gap: var(--gd-s2); min-width: 0; padding-right: 28px; }
 .gj .gd-log-icon, .gj .gd-video-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; }
 .gj .gd-log-icon { width: 32px; height: 32px; border-radius: var(--gd-r2); background: var(--gd-accent-soft); color: var(--gd-accent-text); }
@@ -1278,7 +1282,7 @@ img.gd-img-wait { visibility: hidden; }
 .gj .gd-file-cell.selected .gd-video-frame { margin: 3px 3px 0; border-radius: calc(var(--gd-r3) - 3px) calc(var(--gd-r3) - 3px) 0 0; overflow: hidden; }
 .gj button.gd-video-play { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgb(0 0 0 / .5); color: #fff; box-shadow: 0 1px 6px rgb(0 0 0 / .3); }
 .gj button.gd-video-play:hover { background: rgb(0 0 0 / .65); }
-.gj button.gd-video-play:active { transform: scale(.94); background: rgb(0 0 0 / .7); }
+.gj button.gd-video-play:active { transform: scale(.97); background: rgb(0 0 0 / .7); }
 .gj button.gd-video-play svg { width: 20px; height: 20px; margin-left: 2px; fill: currentColor; }
 .modal.gj-modal.gd-video-modal { width: min(960px, calc(100vw - 32px)); }
 .gd-video-modal .gj .gd-video-frame { border-radius: var(--gd-r3); overflow: hidden; }
@@ -1319,7 +1323,7 @@ img.gd-img-wait { visibility: hidden; }
   background: var(--gd-fill); font-size: var(--gd-f-caption); font-weight: 500;
 }
 .gj button.gd-log-person:hover { background: var(--gd-fill-hover); }
-.gj button.gd-log-person:active { background: var(--gd-fill-press); transform: none; }
+.gj button.gd-log-person:active { background: var(--gd-fill-press); transform: scale(.97); }
 .gj button.gd-log-person > small { color: var(--text-faint); font-variant-numeric: tabular-nums; }
 .gj button.gd-log-person[aria-pressed=true] { background: var(--gd-accent-soft); color: var(--gd-accent-text); }
 .gj button.gd-log-person:disabled { color: var(--gd-accent-text); background: var(--gd-accent-soft); cursor: default; }
