@@ -659,7 +659,7 @@ const EN_TEXT = {
   記録待ちはありません: 'Nothing waiting',
   'gogh の写真や会話ログを「{0}」フォルダに入れると、ここに並びます。':
     'Put photos and chat logs from gogh in the “{0}” folder and they’ll appear here.',
-  フォルダを開く: 'Open folder',
+  記録待ちフォルダを開く: 'Open queue folder',
   ここにドロップしても追加できます: 'You can also drop files here',
   '部屋の説明・アバター（任意）': 'Description & avatars (optional)',
   任意: 'Optional',

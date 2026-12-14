@@ -25,7 +25,7 @@ A diary that keeps the rooms you visit in gogh, together with your photos. You c
 
 Photos you take in gogh go into this folder first. It starts out named “記録待ち” (“waiting to be logged”). If you started before version 7.4.1, it keeps its old name, “圧縮済み”. The number of photos in it appears next to “+ Log”.
 
-Open the folder with “Open folder” on the “Your first record” card on Home, or on the logging screen. If the folder doesn't exist yet, it's created first. Then drag your photos into it. You can change the folder in “Settings → Queue folder”.
+Open the folder with “Open queue folder” on the “Your first record” card on Home, or on the logging screen. If the folder doesn't exist yet, it's created first. Then drag your photos into it. You can change the folder in “Settings → Queue folder”.
 
 ### Log your photos
 

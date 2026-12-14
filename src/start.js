@@ -26,7 +26,7 @@ export function startCard(view, main) {
     };
     const first = step(1, tr('gogh の写真を「{0}」フォルダに入れる', inboxDir().split('/').pop()), n > 0);
     if (n > 0) el(first.text, 'small', tr('{0}枚が記録待ちです', n));
-    else action(first.li, tr('フォルダを開く'), () => p.openInbox(), 'gj-sub');
+    else action(first.li, tr('記録待ちフォルダを開く'), () => p.openInbox(), 'gj-sub');
     const second = step(2, tr('「＋ 記録する」を押す'));
     if (n > 0) action(second.li, tr('記録する'), () => p.openReview(), 'mod-cta');
     step(3, tr('部屋を選んで、記録する'));

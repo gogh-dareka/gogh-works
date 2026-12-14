@@ -446,7 +446,7 @@ export class Review extends Modal {
       tr('gogh の写真や会話ログを「{0}」フォルダに入れると、ここに並びます。', inboxDir().split('/').pop())
     );
     const choices = el(drop, 'div', '', 'gd-drop-actions');
-    action(choices, tr('フォルダを開く'), () => this.p.openInbox());
+    action(choices, tr('記録待ちフォルダを開く'), () => this.p.openInbox());
     action(choices, tr('ファイルを選ぶ'), () => this.chooseFiles(picker), 'mod-cta');
     el(drop, 'small', tr('ここにドロップしても追加できます'));
     this.updateDrop = () => {

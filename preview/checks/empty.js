@@ -1,7 +1,7 @@
 // v7.4.0（確定）：はじめての人の導線と、空っぽの画面。
 // - ホームは、記録が1件もないあいだ「はじめての記録」の3つの手順を出す（部屋の有無は問わない）。
 //   写真が入ると ① に ✓ と「○枚が記録待ちです」、② に主ボタン「記録する」。最初の記録ができたら、いつものホーム
-// - 「フォルダを開く」（ホームと記録する画面）は、記録待ちフォルダを OS のファイル管理アプリで開く。なければ作ってから
+// - 「記録待ちフォルダを開く」（ホームと記録する画面）は、記録待ちフォルダを OS のファイル管理アプリで開く。なければ作ってから
 // - v7.4.1：記録待ちフォルダの初期値は新しく入れた人だけ「記録待ち」。今使っている人は「圧縮済み」のまま
 // - 記録する画面（0枚）・訪れた部屋（0件）・部屋選び（0件）・写真のないアルバム・名前のないプロフィール・部屋の作成
 const {chromium} = require('playwright');
@@ -73,9 +73,9 @@ const inbox = ['圧縮済み/20261201203000.webp'];
     const f = document.querySelector('.mg-identity .gj-portrait');
     return {text: f.textContent.trim(), icon: !!f.querySelector('.gd-portrait-icon svg')};
   });
-  // フォルダがまだないときに「フォルダを開く」→ 作ってから開く
+  // フォルダがまだないときに「記録待ちフォルダを開く」→ 作ってから開く
   await p.evaluate(() => __state.folders.delete('圧縮済み'));
-  await p.click('.gd-start button:has-text("フォルダを開く")');
+  await p.click('.gd-start button:has-text("記録待ちフォルダを開く")');
   await p.waitForTimeout(400);
   R.openFolder = await p.evaluate(() => ({
     created: __state.folders.has('圧縮済み'),
@@ -136,7 +136,7 @@ const inbox = ['圧縮済み/20261201203000.webp'];
       note: d?.querySelector('small')?.textContent
     };
   });
-  await p.click('.gd-drop-actions button:has-text("フォルダを開く")');
+  await p.click('.gd-drop-actions button:has-text("記録待ちフォルダを開く")');
   await p.waitForTimeout(300);
   R.reviewOpen = await p.evaluate(() => window.__opened || []);
   await p.close();
@@ -188,7 +188,7 @@ const inbox = ['圧縮済み/20261201203000.webp'];
     inbox: plugin.cfg.inbox,
     step: document.querySelector('.gd-start-steps > li .gd-start-text > span')?.textContent
   }));
-  await p.click('.gd-start button:has-text("フォルダを開く")');
+  await p.click('.gd-start button:has-text("記録待ちフォルダを開く")');
   await p.waitForTimeout(300);
   R.freshNew.opened = await p.evaluate(() => window.__opened || []);
   R.freshNew.created = await p.evaluate(() => __state.folders.has('記録待ち'));
@@ -218,11 +218,11 @@ const inbox = ['圧縮済み/20261201203000.webp'];
     ],
     ['カードの幅は 560px まで', () => R.empty.width <= 560],
     [
-      '写真がないとき：① の右に「フォルダを開く」（文字ボタン）だけ。主ボタンはない',
+      '写真がないとき：① の右に「記録待ちフォルダを開く」（文字ボタン）だけ。主ボタンはない',
       () =>
         !R.empty.steps[0].done &&
         R.empty.steps[0].buttons.length === 1 &&
-        R.empty.steps[0].buttons[0].text === 'フォルダを開く' &&
+        R.empty.steps[0].buttons[0].text === '記録待ちフォルダを開く' &&
         !R.empty.steps[0].buttons[0].cta &&
         R.empty.steps.slice(1).every(s => !s.buttons.length)
     ],
@@ -250,20 +250,20 @@ const inbox = ['圧縮済み/20261201203000.webp'];
     ],
     ['記録のある保管庫は、いつものホーム', () => R.normal === null && R.normalStats],
     [
-      '「フォルダを開く」：フォルダがなければ作ってから、そのフォルダを開く',
+      '「記録待ちフォルダを開く」：フォルダがなければ作ってから、そのフォルダを開く',
       () =>
         R.openFolder.created &&
         R.openFolder.opened.length === 1 &&
         R.openFolder.opened[0].endsWith('/圧縮済み')
     ],
     [
-      '記録する画面（0枚）：見出し・フォルダとのつながり・［フォルダを開く］［ファイルを選ぶ（主ボタン）］・ドロップの添え書き',
+      '記録する画面（0枚）：見出し・フォルダとのつながり・［記録待ちフォルダを開く］［ファイルを選ぶ（主ボタン）］・ドロップの添え書き',
       () =>
         R.review.title === '記録待ちはありません' &&
         R.review.text === 'gogh の写真や会話ログを「圧縮済み」フォルダに入れると、ここに並びます。' &&
         JSON.stringify(R.review.buttons) ===
           JSON.stringify([
-            {text: 'フォルダを開く', cta: false},
+            {text: '記録待ちフォルダを開く', cta: false},
             {text: 'ファイルを選ぶ', cta: true}
           ]) &&
         R.review.note === 'ここにドロップしても追加できます' &&
@@ -296,7 +296,7 @@ const inbox = ['圧縮済み/20261201203000.webp'];
     ['名前のないプロフィールは「M」ではなく人のアイコン', () => R.portrait.icon && R.portrait.text === ''],
     ['ダークでもカードの面がある', () => R.dark && R.dark.bg !== 'rgba(0, 0, 0, 0)' && R.dark.steps[0].done],
     [
-      '新しく入れた人：記録待ちフォルダは「記録待ち」（手順の文・フォルダを開く も同じ名前）',
+      '新しく入れた人：記録待ちフォルダは「記録待ち」（手順の文・記録待ちフォルダを開く も同じ名前）',
       () =>
         R.freshNew.inbox === '記録待ち' &&
         R.freshNew.step === 'gogh の写真を「記録待ち」フォルダに入れる' &&
