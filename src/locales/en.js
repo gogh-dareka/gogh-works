@@ -694,7 +694,7 @@ const EN_TEXT = {
   ノートを開く: 'Open note',
   読み込めない写真: "Can't read photo",
   // v8.1.0：会話ログ・動画、記録画面の写真の削除
-  '記録先を変える…': 'Change room…',
+  記録先を変える: 'Change room',
   'もう「{0}」に記録されています。': 'It’s already logged to “{0}”.',
   '部屋が見つかりません。': 'Room not found.',
   '{0}を「{1}」へ移しました。': 'Moved {0} to “{1}”.',
@@ -705,7 +705,7 @@ const EN_TEXT = {
   画像: 'Pictures',
   ムービー: 'Movies',
   ビデオ: 'Videos',
-  'ほかの場所から選ぶ…': 'Choose from elsewhere…',
+  ほかの場所から選ぶ: 'Choose from elsewhere',
   '「{0}」フォルダを読めませんでした。': 'Couldn’t read the “{0}” folder.',
   '新しい順に並べています。元のファイルは「{0}」に残ります。':
     'Newest first. The original files stay in “{0}”.',
@@ -738,7 +738,6 @@ const EN_TEXT = {
   '{0}年{1}月{2}': (y, m, d) => d + ' ' + MONTH_EN[Number(m) - 1] + ' ' + y,
   '「{0}」を含む発言はありません。': 'No messages contain “{0}”.',
   '発言がありません。': 'No messages.',
-  'さらに{0}件を表示': n => 'Show ' + n + ' more',
   '最初の2,000行を表示しています。': 'Showing the first 2,000 rows.',
   '「{0}」を含む行はありません。': 'No rows contain “{0}”.',
   '中身がありません。': 'The file is empty.',

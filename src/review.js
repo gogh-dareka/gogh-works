@@ -432,7 +432,7 @@ export class Review extends Modal {
     picker.hidden = true;
     picker.multiple = true;
     picker.accept = '.jpg,.jpeg,.webp,.png,' + fileAccept;
-    // ＋ 追加：よく使うフォルダから選ぶ（ほかの場所は、その中の「ほかの場所から選ぶ…」。v8.1.0）
+    // ＋ 追加：よく使うフォルダから選ぶ（ほかの場所は、その中の「ほかの場所から選ぶ」。v8.1.0）
     const addTop = action(controls, tr('＋ 追加'), () => this.chooseFiles(picker), 'gd-add');
     const more = action(controls, '⋯', () => this.moreMenu(more), 'gd-more-button');
     tip(more, tr('記録の操作'));
@@ -760,7 +760,7 @@ export class Review extends Modal {
     });
   }
   // ファイルを選ぶ（v8.1.0）。よく使うフォルダ（ダウンロード・デスクトップ・ピクチャ・ムービー）の写真・会話ログ・動画を、
-  // サムネイルつきで新しい順に並べて選ぶ。ほかの場所は「ほかの場所から選ぶ…」（OS のファイル選択）から。
+  // サムネイルつきで新しい順に並べて選ぶ。ほかの場所は「ほかの場所から選ぶ」（OS のファイル選択）から。
   // 選んだものはパソコンから追加したときと同じ扱い（写真は一覧に、会話ログ・動画は記録待ちフォルダにコピー）。元のファイルは残る
   chooseFiles(picker) {
     const fsx = require('fs').promises;
@@ -882,7 +882,7 @@ export class Review extends Modal {
       }
       const other = action(
         b,
-        tr('ほかの場所から選ぶ…'),
+        tr('ほかの場所から選ぶ'),
         () => {
           m.close();
           picker.click();
@@ -1212,7 +1212,7 @@ export class Review extends Modal {
         }
       };
       if (x.hit)
-        action(b, tr('記録先を変える…'), () => {
+        action(b, tr('記録先を変える'), () => {
           m.close();
           this.moveRecorded(x);
         });
@@ -1431,7 +1431,7 @@ export class Review extends Modal {
           await this.p.jump(x.hit.room, x.hit.date);
         });
         // 記録済みの写真を、別の部屋へ移す（v8.1.0。アルバムの「別の部屋へ移す」と同じ）
-        action(b, tr('記録先を変える…'), () => {
+        action(b, tr('記録先を変える'), () => {
           m.close();
           this.moveRecorded(x);
         });

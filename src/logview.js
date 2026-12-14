@@ -418,12 +418,7 @@ function chat(list, p, log, q, found, limit, more) {
     prev = msg;
   }
   if (rows.length > limit)
-    action(
-      list,
-      tr('さらに{0}件を表示', Math.min(STEP, rows.length - limit)),
-      more,
-      'gj-sub gd-log-more-rows'
-    );
+    action(list, tr('さらに{0}件表示', Math.min(STEP, rows.length - limit)), more, 'gj-sub gd-log-more-rows');
 }
 function table(list, log, q, found) {
   const {head, rows} = log.table;
