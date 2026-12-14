@@ -41,6 +41,7 @@ import {
   preview,
   quietName,
   revealFile,
+  rewatch,
   select,
   thumb,
   tip,
@@ -443,6 +444,7 @@ export class Journal extends ItemView {
       cached = cache.get(r.file.path);
     if (cached && cached.sig === sig && cached.r === r) {
       grid.append(cached.node);
+      rewatch(cached.node);
       return;
     }
     const b = action(grid, '', () => this.go('部屋', r.file.path), 'gj-tile');

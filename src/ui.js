@@ -208,9 +208,26 @@ function whenNear(target, fn) {
       return;
     }
     // 最後まで DOM の外なら、これまでどおりウィンドウ基準で見張る（DOM に入れば読み込まれる）
-    nearObserver(nearRoot(target)).observe(target);
+    const root = nearRoot(target),
+      before = watching.get(target);
+    if (before && before !== root) nearObserver(before).unobserve(target);
+    watching.set(target, root);
+    nearObserver(root).observe(target);
   };
   attach(0);
+}
+// 見張っている相手ごとの表示領域（null はウィンドウ）
+const watching = new WeakMap();
+// 使い回す要素（部屋カードなど）を別の表示領域に付け直したとき、読み込み待ちの写真を新しい表示領域で見張り直す。
+// 前の表示領域（描き直しで消えた .gj-main）の見張りは、もう反応しないため（v8.1.0 で直した）
+export function rewatch(node) {
+  if (typeof IntersectionObserver === 'undefined' || !near.has(node)) return;
+  const fns = near.get(node);
+  const before = watching.get(node);
+  if (before !== undefined) nearObserver(before).unobserve(node);
+  watching.delete(node);
+  near.delete(node);
+  for (const f of fns) whenNear(node, f);
 }
 // 読み込みを見張る。「表示してよい」のは、読み込み完了かつ naturalWidth > 0 を確かめたときだけ。
 // - slot（印）があれば、そのときに初めて <img> を DOM に入れる（それまでは画像切れも alt の文字も出ようがない）

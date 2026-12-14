@@ -26,7 +26,8 @@ const CHECKS = [
   'guide',
   'empty',
   'robust',
-  'colors'
+  'colors',
+  'tiles'
 ];
 const alive = () =>
   new Promise(res =>
