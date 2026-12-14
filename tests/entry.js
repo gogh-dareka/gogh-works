@@ -35,6 +35,16 @@ import {
 import {settleInbox, setInbox} from '../src/inbox.js';
 import {crc32} from '../src/zip.js';
 import {BrokenNote, imageKind, readProps} from '../src/data.js';
+import {
+  decodeText,
+  detachFile,
+  fileDate,
+  fileKind,
+  fileText,
+  parseLog,
+  parseStamp,
+  spanLabel
+} from '../src/files.js';
 export const __test = {
   readRoom,
   roomText: L.roomText,
@@ -56,6 +66,7 @@ export const __test = {
   metaFor,
   sampleRoom,
   formatSize,
+  files: {decodeText, detachFile, fileDate, fileKind, fileText, parseLog, parseStamp, spanLabel},
   extra: {
     settleInbox,
     crc32,

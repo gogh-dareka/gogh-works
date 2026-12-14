@@ -24,6 +24,7 @@ import {Journal} from './journal.js';
 import {NotionImport} from './notion.js';
 import {healthDialog} from './maintenance.js';
 import {Review} from './review.js';
+import {fileKind, fileText, kindFolder} from './files.js';
 import {Prefs} from './settings.js';
 import {setPlugin} from './state.js';
 import {welcome} from './welcome.js';
@@ -126,9 +127,11 @@ export default class JournalPlugin extends Plugin {
         );
       const onFile = (f, old) => {
         if (relevant(f, old)) this.invalidateCount();
-        if (!L.queued(f)) return;
+        const file = L.queuedFile(f);
+        if (!L.queued(f) && !file) return;
         if (this.review) {
-          this.review.arrived(f);
+          if (file) this.review.arrivedFile(f);
+          else this.review.arrived(f);
           return;
         }
         if (!this.cfg.popup || this.cfg.pause > Date.now() || this.quietUntil > Date.now()) return;
@@ -478,6 +481,27 @@ export default class JournalPlugin extends Plugin {
         });
         this.index.delete(n.path);
       }
+      // 会話ログ・動画（v8.1.0）：記録したときにゴミ箱へ移した元のファイルを、写真を入れるフォルダへ書き戻す
+      for (const x of u.files || []) {
+        if (!x.source || v.getAbstractFileByPath(x.source)) continue;
+        const f = v.getAbstractFileByPath(x.created);
+        if (!f) continue;
+        const bytes = await v.readBinary(f);
+        const dir = x.source.split('/').slice(0, -1).join('/') || inboxDir(),
+          name = x.name || f.name,
+          dot = name.lastIndexOf('.');
+        this.quietUntil = Date.now() + 3000;
+        await this.folder(dir);
+        await v.createBinary(
+          freePath(
+            v,
+            dir,
+            safeFileName(dot > 0 ? name.slice(0, dot) : name),
+            dot > 0 ? name.slice(dot) : ''
+          ) + (dot > 0 ? name.slice(dot) : ''),
+          bytes
+        );
+      }
       for (const path of u.created) {
         const f = v.getAbstractFileByPath(path);
         if (f && L.hashOf(await v.readBinary(f)) === f.basename && !(await this.isUsed(path)))
@@ -516,9 +540,12 @@ export default class JournalPlugin extends Plugin {
       await this.refresh();
       if (reopen) this.openReview(u.draft.path, true);
       else
-        toast(tr('{0}記録待ちに戻しました', u.count ? tr('{0}枚を', u.count) : tr('写真を')), [
-          [tr('記録画面を開く'), () => this.openReview(u.draft.path, true)]
-        ]);
+        toast(
+          u.files?.length && !u.count
+            ? tr('記録待ちに戻しました')
+            : tr('{0}記録待ちに戻しました', u.count ? tr('{0}枚を', u.count) : tr('写真を')),
+          [[tr('記録画面を開く'), () => this.openReview(u.draft.path, true)]]
+        );
     } finally {
       this.reverting = false;
     }
@@ -587,6 +614,66 @@ export default class JournalPlugin extends Plugin {
       notify(tr('{0}へ移しました。', target.name));
     } finally {
       this.moving = false;
+    }
+  }
+  // 会話ログ・動画を部屋の記録に加える（v8.1.0）。items：[{name, date, kind, file?（保管庫の TFile）, bytes?}]
+  // 写真の記録（record）と同じく、ノートの変更前後を undo に残し、写真を入れるフォルダの元ファイルはゴミ箱へ移す
+  async attach(room, items, undo) {
+    if (this.recording || this.batchBusy) throw Error(tr('記録中です。'));
+    this.recording = true;
+    const v = this.app.vault;
+    let n = 0;
+    try {
+      for (const item of items) {
+        const kind = item.kind || fileKind(item.name);
+        if (!kind) throw Error(tr('会話ログ（CSV・TSV・TXT）か動画（MP4・MOV・WebM）を選んでください。'));
+        if (item.file && !v.getAbstractFileByPath(item.file.path))
+          throw Error(tr('「{0}」が移動されました。記録画面を開き直してください。', item.name));
+        const bytes = item.bytes || (await v.readBinary(item.file));
+        const hash = L.hashOf(bytes),
+          ext = item.name.split('.').pop().toLowerCase();
+        const folder = kindFolder(room, kind),
+          path = folder + '/' + hash + '.' + ext;
+        await this.folder(folder);
+        let stored = v.getAbstractFileByPath(path);
+        if (!stored) {
+          stored = await v.createBinary(path, bytes);
+          undo?.created.push(path);
+        } else if (L.hashOf(await v.readBinary(stored)) !== hash)
+          throw Error(tr('保存先に内容が異なる同名のファイルがあります。元のファイルは残しました。'));
+        let added = false,
+          noteChange;
+        await v.process(room.file, body => {
+          if (body.includes('gogh-file:' + hash + ':')) return body;
+          const updated = fileText(body, item.date, [{hash, path, name: item.name, kind}]);
+          added = updated !== body;
+          if (added && undo) {
+            const prior = undo.notes.find(x => x.path === room.file.path);
+            if (prior && prior.after !== body) throw Error(tr('記録中にノートが編集されました。'));
+            noteChange = {path: room.file.path, before: body, after: updated};
+          }
+          return updated;
+        });
+        if (noteChange) {
+          const prior = undo.notes.find(x => x.path === room.file.path);
+          if (prior) prior.after = noteChange.after;
+          else undo.notes.push(noteChange);
+        }
+        if (added) {
+          n++;
+          undo?.files.push({created: path, name: item.name, kind, source: item.file?.path || ''});
+        }
+        if (item.file && L.queuedFile(item.file) && L.hashOf(await v.readBinary(item.file)) === hash) {
+          const linked = Object.values(this.app.metadataCache.resolvedLinks || {}).some(
+            targets => targets[item.file.path]
+          );
+          if (!linked) await this.app.fileManager.trashFile(item.file);
+        }
+      }
+      return n;
+    } finally {
+      this.index.delete(room.file.path);
+      this.recording = false;
     }
   }
   async record(room, rows, memo, undo) {

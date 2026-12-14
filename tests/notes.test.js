@@ -49,6 +49,10 @@ require('./guides.test.js')()
     console.log(m);
     return require('./robust.test.js')();
   })
+  .then(m => {
+    console.log(m);
+    return require('./files.test.js')();
+  })
   .then(
     m => {
       console.log(m);

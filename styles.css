@@ -1178,3 +1178,152 @@ img.gd-img-wait { visibility: hidden; }
   --gd-accent-text: oklch(from color-mix(in oklab, var(--gd-accent) 72%, var(--text-normal)) clamp(0.72, l, 0.86) c h);
   --gd-accent-text-hover: oklch(from var(--gd-accent-text) min(calc(l + 0.1), 0.98) c h);
 }
+
+/* ───────── 会話ログ・動画（v8.1.0） ─────────
+   写真の下に、面の明度差で置くカード。アクセントは1色のまま（自分の発言・印だけ）。
+   参加者は色分けせず、頭文字の丸で見分ける */
+.gj { --gd-card: var(--background-primary); --gd-face: color-mix(in srgb, var(--text-normal) 10%, var(--gd-card)); }
+.gj-modal .gj, .gj-modal.gj { --gd-card: var(--gd-group); }
+.gj .gd-day-files { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); align-items: start; gap: var(--gd-s2); }
+.gj .gd-day-files:not(:first-child) { margin-top: var(--gd-s1); }
+.gj .gd-file-missing { color: var(--text-faint); padding: var(--gd-s2); }
+.gj .gj64-thumb.gd-thumb-icon { display: flex; align-items: center; justify-content: center; color: var(--text-muted); }
+.gj .gd-thumb-icon svg { width: 18px; height: 18px; }
+
+/* 頭文字の丸 */
+.gj .gd-face {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--gd-face); color: var(--text-muted); font-size: 11px; font-weight: 600; line-height: 1; user-select: none;
+}
+.gj .gd-face.mine { background: var(--gd-accent); color: var(--gd-on-accent); }
+.gj .gd-faces { display: inline-flex; flex: none; margin-left: auto; padding-left: var(--gd-s2); }
+.gj .gd-faces > .gd-face { box-shadow: 0 0 0 2px var(--gd-card); }
+.gj .gd-faces > .gd-face + .gd-face { margin-left: -6px; }
+.gj .gd-faces > .gd-face.more { width: auto; min-width: 22px; padding: 0 5px; border-radius: 11px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* 会話ログのカード */
+.gj .gd-log-card { position: relative; min-width: 0; border-radius: var(--gd-r3); background: var(--gd-card); }
+.gj :is(button, span).gd-log-open {
+  display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: var(--gd-s3); width: 100%; height: 100%;
+  padding: var(--gd-s3); border-radius: inherit; text-align: left; white-space: normal; font-weight: 400; background: transparent;
+}
+.gj button.gd-log-open:hover { background: color-mix(in srgb, var(--text-normal) 4%, var(--gd-card)); }
+.gj button.gd-log-open:active { transform: none; background: color-mix(in srgb, var(--text-normal) 7%, var(--gd-card)); }
+.gj .gd-log-head { display: flex; align-items: center; gap: var(--gd-s2); min-width: 0; padding-right: 28px; }
+.gj .gd-log-icon, .gj .gd-video-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.gj .gd-log-icon { width: 32px; height: 32px; border-radius: var(--gd-r2); background: var(--gd-accent-soft); color: var(--gd-accent-text); }
+.gj .gd-log-icon svg { width: 16px; height: 16px; }
+.gj .gd-log-title { display: flex; flex-direction: column; min-width: 0; }
+.gj .gd-log-title > strong { font-size: var(--gd-f-body); font-weight: 600; }
+.gj .gd-log-title > small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.gj .gd-log-lines { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding-left: 40px; }
+.gj .gd-log-line { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-normal); }
+.gj .gd-log-line > b { font-weight: 600; color: var(--text-muted); margin-right: var(--gd-s2); }
+.gj .gd-log-line.system { color: var(--text-muted); }
+.gj .gd-log-rest { font-size: var(--gd-f-caption); color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.gj .gd-log-card.compact .gd-log-lines { padding-left: 0; }
+.gj button.gd-log-more {
+  position: absolute; top: var(--gd-s3); right: var(--gd-s2); width: 28px; height: 28px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); border-radius: var(--gd-r2); background: transparent;
+}
+.gj button.gd-log-more:hover { background: var(--gd-fill); color: var(--text-normal); }
+
+/* 動画のカード */
+.gj .gd-video-card { min-width: 0; border-radius: var(--gd-r3); overflow: hidden; background: var(--gd-card); }
+.gj .gd-video-frame { position: relative; aspect-ratio: 16 / 9; background: #0b0b0d; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gd-s2); }
+.gj .gd-video-frame > video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.gj .gd-video-missing { color: rgb(255 255 255 / .55); }
+.gj .gd-video-missing svg { width: 28px; height: 28px; }
+.gj .gd-video-note { color: rgb(255 255 255 / .7); }
+.gj .gd-video-info { display: flex; align-items: center; gap: var(--gd-s2); min-height: 44px; padding: var(--gd-s1) var(--gd-s2) var(--gd-s1) var(--gd-s3); }
+.gj .gd-video-icon { color: var(--text-muted); }
+.gj .gd-video-icon svg { width: 16px; height: 16px; }
+.gj .gd-video-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.gj .gd-video-text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gj .gd-video-text > small { font-variant-numeric: tabular-nums; }
+.gj .gd-video-info > button.gd-log-more { position: static; flex: none; }
+
+/* 記録画面の並び：写真と同じ、選ぶ印と枠 */
+.gj .gd-review-files { display: flex; flex-direction: column; gap: var(--gd-s2); padding-bottom: var(--gd-s3); }
+.gj .gd-file-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--gd-s3) var(--gd-s2); }
+.gj .gd-file-cell { display: flex; flex-direction: column; gap: var(--gd-s1); min-width: 0; }
+.gj label.gd-file-pick { position: relative; display: block; border-radius: var(--gd-r3); cursor: pointer; }
+.gj label.gd-file-pick > input[type=checkbox] {
+  position: absolute; z-index: 1; top: var(--gd-s3); right: var(--gd-s3); width: 22px; height: 22px; margin: 0;
+  appearance: none; -webkit-appearance: none; border-radius: 50%; cursor: pointer;
+  background: var(--background-primary); box-shadow: inset 0 0 0 1.5px var(--text-faint);
+}
+.gj label.gd-file-pick > input[type=checkbox]:checked {
+  background: var(--gd-accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.3 2.3 4.7-5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat;
+  box-shadow: none;
+}
+.gj label.gd-file-pick > input[type=checkbox]:disabled { display: none; }
+.gj label.gd-file-pick:has(.gd-video-card) > input[type=checkbox] { top: var(--gd-s2); right: var(--gd-s2); background-color: rgb(0 0 0 / .18); box-shadow: inset 0 0 0 1.5px #fff, 0 1px 3px rgb(0 0 0 / .3); }
+.gj label.gd-file-pick:has(.gd-video-card) > input[type=checkbox]:checked { background-color: var(--gd-accent); box-shadow: none; }
+.gj .gd-file-cell.selected > label.gd-file-pick > :is(.gd-log-card, .gd-video-card) { box-shadow: inset 0 0 0 3px var(--gd-accent); }
+.gj .gd-file-cell.selected .gd-video-frame { margin: 3px 3px 0; border-radius: calc(var(--gd-r3) - 3px) calc(var(--gd-r3) - 3px) 0 0; overflow: hidden; }
+.gj .gd-file-cell:not(.selected):has(input:disabled) > label.gd-file-pick { opacity: .55; }
+.gj .gd-file-pick .gd-log-head { padding-right: 32px; }
+.gj .gd-file-pick .gd-log-card { min-height: 116px; }
+
+/* 会話ログの画面 */
+.modal.gj-modal.gd-log-modal { width: min(760px, calc(100vw - 32px)); height: min(86vh, 920px); }
+.gd-log-modal .gj .gj-scroll { padding-top: 0; gap: 0; }
+.gj .gd-log-top {
+  position: sticky; top: 0; z-index: 2; display: flex; flex-direction: column; gap: var(--gd-s2);
+  padding: var(--gd-s2) 0 var(--gd-s3); background: var(--background-primary); border-bottom: 1px solid var(--gd-hairline);
+}
+.gj .gd-log-summary { display: flex; flex-direction: column; gap: 2px; }
+.gj .gd-log-summary > strong { font-size: var(--gd-f-headline); font-weight: 600; }
+.gj .gd-log-summary > small { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.gj .gd-log-people { display: flex; flex-wrap: wrap; gap: 6px; }
+.gj button.gd-log-person {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px 0 3px; border-radius: 14px;
+  background: var(--gd-fill); font-size: var(--gd-f-caption); font-weight: 500;
+}
+.gj button.gd-log-person:hover { background: var(--gd-fill-hover); }
+.gj button.gd-log-person:active { background: var(--gd-fill-press); transform: none; }
+.gj button.gd-log-person > small { color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.gj button.gd-log-person[aria-pressed=true] { background: var(--gd-accent-soft); color: var(--gd-accent-text); }
+.gj button.gd-log-person:disabled { color: var(--gd-accent-text); background: var(--gd-accent-soft); cursor: default; }
+.gj .gd-log-hint { color: var(--text-faint); }
+.gj .gd-log-tools { display: flex; align-items: center; gap: var(--gd-s2); }
+.gj .gd-log-tools > input[type=search] { flex: 1; min-width: 0; }
+.gj .gd-log-found { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gj .gd-log-tabs { flex: none; }
+.gj .gd-log-tabs > button.mg-command.active { background: var(--background-primary); color: var(--text-normal); box-shadow: 0 1px 2px rgb(0 0 0 / .1); }
+.gj .gd-log-tabs > button.mg-command:disabled { color: var(--text-faint); }
+.gj .gd-log-list { display: flex; flex-direction: column; padding: var(--gd-s3) 0 var(--gd-s4); }
+.gj .gd-log-sep {
+  align-self: center; margin: var(--gd-s4) 0 var(--gd-s1); padding: 2px var(--gd-s3); border-radius: 10px;
+  background: var(--gd-fill); color: var(--text-muted); font-size: var(--gd-f-caption); font-variant-numeric: tabular-nums;
+}
+.gj .gd-log-list > .gd-log-sep:first-child { margin-top: 0; }
+.gj .gd-log-system { align-self: center; max-width: 80%; margin: var(--gd-s2) 0; text-align: center; color: var(--text-muted); font-size: var(--gd-f-caption); white-space: pre-wrap; overflow-wrap: anywhere; }
+.gj .gd-log-system > small { margin-left: 6px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.gj .gd-msg { display: flex; align-items: flex-start; gap: var(--gd-s2); margin-top: var(--gd-s3); }
+.gj .gd-msg.cont { margin-top: 3px; }
+.gj .gd-msg > .gd-face { width: 28px; height: 28px; font-size: 12px; margin-top: 2px; }
+.gj .gd-msg > .gd-face.spacer { visibility: hidden; height: 0; }
+.gj .gd-msg-col { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; max-width: min(78%, 520px); }
+.gj .gd-msg-who { display: flex; align-items: baseline; gap: 6px; padding: 0 2px; }
+.gj .gd-msg-who > strong { font-size: var(--gd-f-caption); font-weight: 600; color: var(--text-muted); }
+.gj .gd-msg-who > small { font-size: 11px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.gj .gd-bubble {
+  padding: 7px 12px; border-radius: 4px 14px 14px 14px; background: var(--gd-group); color: var(--text-normal);
+  line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text;
+}
+.gj .gd-msg.cont .gd-bubble { border-radius: 14px; }
+.gj .gd-msg.mine { flex-direction: row-reverse; }
+.gj .gd-msg.mine > .gd-msg-col { align-items: flex-end; }
+.gj .gd-msg.mine .gd-bubble { border-radius: 14px 4px 14px 14px; background: var(--gd-accent-soft); }
+.gj .gd-msg.mine.cont .gd-bubble { border-radius: 14px; }
+.gj .gd-log-list mark { background: color-mix(in srgb, var(--gd-accent) 32%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+.gj .gd-log-empty { padding: var(--gd-s8) 0; text-align: center; color: var(--text-muted); }
+.gj button.gd-log-more-rows { align-self: center; margin-top: var(--gd-s4); }
+.gj .gd-table-wrap { overflow: auto; border-radius: var(--gd-r2); background: var(--gd-group); }
+.gj .gd-table-wrap table { border-collapse: collapse; width: max-content; min-width: 100%; font-size: var(--gd-f-caption); }
+.gj .gd-table-wrap :is(th, td) { padding: 6px var(--gd-s3); text-align: left; vertical-align: top; max-width: 420px; white-space: pre-wrap; overflow-wrap: anywhere; border-bottom: 1px solid var(--gd-hairline); }
+.gj .gd-table-wrap th { position: sticky; top: 0; background: var(--gd-group); color: var(--text-muted); font-weight: 600; }
+.gj .gd-table-wrap tr:last-child td { border-bottom: 0; }
+.gj .gd-log-table mark { background: color-mix(in srgb, var(--gd-accent) 32%, transparent); color: inherit; }

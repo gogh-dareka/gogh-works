@@ -37,7 +37,7 @@ Open the folder with “Open folder” on the “Your first record” card on Ho
 2. **Photos**: Clear the check at the top left of any photo you don't want to log. “Zoom” shows it larger.
 3. **Log**: “Log 3 photos to (room)” adds them to the room's album.
 
-You can also drag photos from your computer onto this screen.
+You can also drag photos from your computer onto this screen. To get rid of a photo you don't need, use “Delete this photo” under “⋯” (it goes to the trash, and Undo in the notification brings it back).
 
 ### Create a room
 
@@ -116,6 +116,12 @@ Click “Done” when you're finished.
 
 Type part of a room name, host name, or room ID into the search box on the Rooms tab. Hiragana and katakana, and full-width and half-width characters, all match each other. Choose the order below the search box.
 
+### Chat logs and videos
+
+Chat logs exported from gogh (CSV) and recorded videos (MP4, MOV, WebM) work like photos: put them in the folder for new photos, or drag them onto the logging screen, and they appear at the top. They're logged to the chosen room, a chat log on the day of its first message and a video on the date in its file name.
+
+On the room page they appear below that day's photos. Click a chat log to read it as a conversation. Click a name to show that person's messages as yours, on the right. Switch to “Table” to see the file as it was exported. To add one later, use “+ Chat log or video” inside a day.
+
 ### Keyboard
 
 | Action | Keys |
@@ -125,6 +131,7 @@ Type part of a room name, host name, or room ID into the search box on the Rooms
 | Download the zoomed photo | ⌘S (Ctrl+S on Windows) |
 | Select a range | Shift-click a photo |
 | Start selecting | ⌘-click (Ctrl-click on Windows) a photo |
+| Delete a photo on the logging screen | Delete |
 
 ## Troubleshooting
 

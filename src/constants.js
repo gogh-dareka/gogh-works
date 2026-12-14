@@ -34,7 +34,10 @@ export const DIR = Object.freeze({
   photos: '写真',
   // 写真を入れるフォルダの初期値（v7.4.1 から。新しく入れた人だけ。今使っている人は LEGACY_INBOX のまま）
   inbox: '記録待ち',
-  avatarSub: 'アバター'
+  avatarSub: 'アバター',
+  // 会話ログ・動画（v8.1.0）：写真/<部屋>/会話ログ/・写真/<部屋>/動画/
+  logSub: '会話ログ',
+  videoSub: '動画'
 });
 // v7.4.0 までの初期値。v7.4.1 で「記録待ち」に変えたとき、今使っている人のフォルダはこの名前で固定した
 export const LEGACY_INBOX = '圧縮済み';
@@ -48,7 +51,11 @@ export const NOTE = Object.freeze({
   memo: '**感想**',
   guests: '来訪者：',
   photoBlock: '> [!example]- 訪問写真',
-  photoMark: 'gogh-photo:'
+  photoMark: 'gogh-photo:',
+  // 会話ログ・動画（v8.1.0）。リンクの次の行に %% gogh-file:<SHA-256>:log|video %%
+  logBlock: '> [!quote]- 会話ログ',
+  videoBlock: '> [!example]- 動画',
+  fileMark: 'gogh-file:'
 });
 export const TYPE = 'gogh-journal-home';
 export const formats = /\.(png|jpe?g|webp)$/i;

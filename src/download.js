@@ -111,13 +111,19 @@ export async function saveToFolder(items, dir, room = '', onProgress = () => {})
 }
 let saving = false;
 // files：保管庫の TFile の配列。room：部屋の名前（ZIP の名前に使う。ないときは日付）
-export async function savePhotos(p, files, room = '') {
+// names：保存するときの名前（会話ログ・動画は、ハッシュの名前ではなく元の名前で。v8.1.0）
+export async function savePhotos(p, files, room = '', names = []) {
+  names = names.filter((n, i) => files[i]);
   files = files.filter(Boolean);
   if (!files.length) return notify(tr('保存できる写真がありません。'), {error: true});
   if (saving) return notify(tr('保存中です。終わるまでお待ちください。'), {kind: 'warning'});
   saving = true;
   const base = p.app.vault.adapter.getBasePath(),
-    items = files.map(f => ({name: f.name, full: nodePath.join(base, f.path), mtime: f.stat?.mtime}));
+    items = files.map((f, i) => ({
+      name: names[i] || f.name,
+      full: nodePath.join(base, f.path),
+      mtime: f.stat?.mtime
+    }));
   let progress = null,
     text = null;
   try {

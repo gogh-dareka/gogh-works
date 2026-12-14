@@ -112,7 +112,8 @@ export function readRoom(file, body) {
   const meta = front ? readProps(front[1], file?.basename) : {};
   const days = new Map();
   let group = null,
-    active = false;
+    active = false,
+    lastRef = '';
   for (const line of body.split(/\r?\n/)) {
     if (/^## /.test(line)) {
       active = /^## (訪問履歴|来訪履歴)/.test(line);
@@ -123,9 +124,27 @@ export function readRoom(file, body) {
       const date = line.slice(4).trim();
       if (!days.has(date)) days.set(date, {links: [], guests: [], memo: []});
       group = days.get(date);
+      lastRef = '';
       continue;
     }
     if (!group) continue;
+    // 会話ログ・動画（v8.1.0）：リンクの行と、その次の行の目印 %% gogh-file:<SHA-256>:log|video %%
+    const mark = line.match(/gogh-file:([a-f0-9]{64}):(log|video)/);
+    if (mark) {
+      if (lastRef) {
+        const [path, alias] = lastRef.split('|');
+        (group.files ||= []).push({
+          path: path.trim(),
+          name: (alias || path.split('/').pop()).trim(),
+          kind: mark[2],
+          hash: mark[1]
+        });
+      }
+      lastRef = '';
+      continue;
+    }
+    const ref = line.match(/^\s*>?\s*\[\[([^\]]+)\]\]\s*$/);
+    lastRef = ref ? ref[1] : '';
     for (const m of line.matchAll(/!\[\[([^\]]+)\]\]|!\[[^\]]*\]\(<?(.+?)>?\)(?=\s|$)/g)) {
       let path = m[1] || m[2];
       try {

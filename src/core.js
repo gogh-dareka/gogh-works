@@ -17,6 +17,11 @@ export const L = (() => {
 
   const imageFile = f => f instanceof TFile && /^(png|jpe?g|webp)$/i.test(f.extension);
   const queued = f => imageFile(f) && f.parent?.path === inboxDir();
+  // 写真を入れるフォルダに入った会話ログ・動画（v8.1.0）
+  const queuedFile = f =>
+    f instanceof TFile &&
+    /^(csv|tsv|txt|mp4|mov|webm|m4v)$/i.test(f.extension) &&
+    f.parent?.path === inboxDir();
   function localDay(ms) {
     const d = new Date(ms);
     return [
@@ -63,5 +68,5 @@ export const L = (() => {
     });
     return '---\n' + stringifyYaml(props).trimEnd() + '\n---\n' + body;
   }
-  return {roomText, hashOf, localDay, imageFile, queued};
+  return {roomText, hashOf, localDay, imageFile, queued, queuedFile};
 })();

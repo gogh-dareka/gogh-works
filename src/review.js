@@ -1,7 +1,10 @@
 import {Modal} from 'obsidian';
-import {dayPattern, formats, inboxDir} from './constants.js';
+import {K, dayPattern, formats, inboxDir} from './constants.js';
 import {L} from './core.js';
-import {captureInfo, day, fs, imageKind, nodePath} from './data.js';
+import {captureInfo, day, freePath, fs, imageKind, nodePath, safeFileName} from './data.js';
+import {amountLabel, decodeText, fileAccept, fileDate, fileFormats, fileKind, parseLog} from './files.js';
+import {logCard, logViewer, videoCard} from './logview.js';
+import {commitBatch, undoBatch} from './transactions.js';
 import {tr} from './i18n.js';
 import {roomPicker} from './rooms.js';
 import {thumbs} from './thumbs.js';
@@ -70,6 +73,9 @@ export class Review extends Modal {
       global: !path,
       resume,
       photos: [],
+      // 会話ログ・動画（v8.1.0）。写真を入れるフォルダのファイル。パソコンから追加したものも、そのフォルダにコピーしてから並べる
+      files: [],
+      ignore: new Set(),
       urls: [],
       seq: 0,
       closed: false,
@@ -90,6 +96,12 @@ export class Review extends Modal {
         .filter(L.queued)
         .map(f => this.row(f, false));
       await this.p.recorded(this.rooms, this.photos);
+      if (this.closed) return;
+      this.files = this.app.vault
+        .getFiles()
+        .filter(L.queuedFile)
+        .map(f => this.fileRow(f));
+      await this.inspectFiles(this.files);
       if (this.closed) return;
       await this.loadPool();
       if (this.closed) return;
@@ -234,6 +246,54 @@ export class Review extends Modal {
       candidate: ''
     };
   }
+  // 会話ログ・動画の1件（v8.1.0）
+  fileRow(file) {
+    const kind = fileKind(file.name);
+    return {
+      file,
+      kind,
+      name: file.name,
+      size: file.stat.size,
+      date: captureInfo(file.name, file.stat.mtime).date,
+      src: kind === 'video' ? this.app.vault.getResourcePath(file) : '',
+      added: !!file.gdAdded,
+      chosen: true
+    };
+  }
+  // 中身を読んで、記録する日（会話ログは最初の発言の日）と、もう記録済みかを調べる
+  async inspectFiles(rows) {
+    const recorded = new Map();
+    for (const r of this.rooms)
+      for (const [date, g] of r.days)
+        for (const f of g.files || []) recorded.set(f.hash, {room: r.file.path, date, name: r.name});
+    const seen = new Set(this.files.filter(x => !rows.includes(x) && x.hash).map(x => x.hash));
+    for (const x of rows) {
+      // とても大きな動画は、並べるときには読まない（記録済みかどうかは、記録するときに確かめる）
+      if (x.kind === 'video' && x.size > 300e6) {
+        x.chosen = true;
+        x.autoDate = x.date;
+        continue;
+      }
+      try {
+        const bytes = await this.app.vault.readBinary(x.file);
+        x.hash = L.hashOf(bytes);
+        if (x.kind === 'log') {
+          x.log = parseLog(decodeText(bytes), x.name);
+          x.date = fileDate('log', x.name, x.file.stat.mtime, x.log);
+        }
+        x.autoDate = x.date;
+      } catch {
+        x.unreadable = true;
+      }
+      x.hit = recorded.get(x.hash);
+      x.duplicate = !!x.hash && seen.has(x.hash);
+      if (x.hash) seen.add(x.hash);
+      x.chosen = this.fileEligible(x);
+    }
+  }
+  fileEligible(x) {
+    return !x.hit && !x.duplicate && !x.unreadable;
+  }
   destination() {
     return this.rooms.find(r => r.file.path === this.path);
   }
@@ -360,7 +420,7 @@ export class Review extends Modal {
     const picker = input(controls, 'file', '', tr('写真を選ぶ'));
     picker.hidden = true;
     picker.multiple = true;
-    picker.accept = '.jpg,.jpeg,.webp,.png';
+    picker.accept = '.jpg,.jpeg,.webp,.png,' + fileAccept;
     const addTop = action(controls, tr('＋ 写真を追加'), () => picker.click(), 'gd-add');
     const more = action(controls, '⋯', () => this.moreMenu(more), 'gd-more-button');
     tip(more, tr('記録の操作'));
@@ -378,7 +438,7 @@ export class Review extends Modal {
     action(choices, tr('写真を選ぶ'), () => picker.click(), 'mod-cta');
     el(drop, 'small', tr('ここにドロップしても追加できます'));
     this.updateDrop = () => {
-      const compact = !!this.photos.length;
+      const compact = !!(this.photos.length || this.files.length);
       this.modalEl.classList.toggle('mg-empty', !compact);
       drop.hidden = compact;
       addTop.hidden = !compact;
@@ -443,6 +503,25 @@ export class Review extends Modal {
           () => this.editDate()
         ).disabled = !chosen;
         separator();
+        // 写真の削除（v8.1.0）：選んだ写真・記録済みや同じ写真をまとめて
+        add(
+          chosen ? tr('選んだ{0}枚を削除', chosen) : tr('選んだ写真を削除（写真を選ぶと使えます）'),
+          () =>
+            this.confirmDiscard(
+              this.photos.filter(x => x.chosen),
+              []
+            ),
+          'gj61-danger'
+        ).disabled = !chosen;
+        const done = this.photos.filter(x => x.hit || x.duplicate);
+        const doneFiles = this.files.filter(x => x.hit || x.duplicate);
+        if (done.length || doneFiles.length)
+          add(
+            tr('記録済み・同じものを削除（{0}）', amountLabel(done.length, ...this.fileCounts(doneFiles))),
+            () => this.confirmDiscard(done, doneFiles, true),
+            'gj61-danger'
+          );
+        separator();
         for (const d of this.p.cfg.parked) {
           const room = this.rooms.find(r => r.file.path === d.path);
           add(tr('{0}の下書きを開く', room?.name || tr('記録先未定')), async () => {
@@ -457,6 +536,7 @@ export class Review extends Modal {
             this.p.openReview(d.path, true);
           });
         }
+        separator();
         add(tr('30分間、通知を休む'), async () => {
           this.p.cfg.pause = Date.now() + 1800000;
           await this.p.persist();
@@ -492,6 +572,10 @@ export class Review extends Modal {
                     x.candidate = '';
                   }
                   this.initialize(this.photos);
+                  for (const x of this.files) {
+                    x.date = x.autoDate || x.date;
+                    x.chosen = this.fileEligible(x);
+                  }
                   confirm.close();
                   this.layout();
                   this.remember();
@@ -568,6 +652,7 @@ export class Review extends Modal {
     }
   }
   arrived(f) {
+    if (this.ignore.has(f.path)) return;
     this.pending.set(f.path, f);
     // 何も整理していないときは、届いた写真をそのまま表示（書き込みが終わるのを待ってから）
     if (!this.offer && !this.saving && this.list && !this.photos.some(x => this.eligible(x))) {
@@ -579,6 +664,31 @@ export class Review extends Modal {
       return;
     }
     this.banners();
+  }
+  // 写真を入れるフォルダに会話ログ・動画が入ったとき（v8.1.0）。書き込みが落ち着いてから並べる
+  arrivedFile(f) {
+    if (this.ignore.has(f.path) || this.files.some(x => x.file.path === f.path)) return;
+    (this.fileArrivals ||= new Map()).set(f.path, f);
+    clearTimeout(this.fileTimer);
+    this.fileTimer = setTimeout(async () => {
+      const files = [...this.fileArrivals.values()].filter(
+        x => this.app.vault.getAbstractFileByPath(x.path) && !this.files.some(y => y.file.path === x.path)
+      );
+      this.fileArrivals.clear();
+      if (!files.length || this.closed || this.offer) return;
+      await this.withImport(() => this.ingestFiles(files.map(x => this.fileRow(x)))).catch(e =>
+        notify(e.message, {error: true})
+      );
+    }, 900);
+  }
+  async ingestFiles(rows) {
+    this.touched = true;
+    await this.inspectFiles(rows);
+    this.files.push(...rows);
+    this.paint();
+  }
+  fileCounts(rows) {
+    return [rows.filter(x => x.kind === 'log').length, rows.filter(x => x.kind === 'video').length];
   }
   async takeArrivals(settle = false) {
     const sizes = () => [...this.pending.values()].map(f => f.stat?.size).join();
@@ -606,10 +716,23 @@ export class Review extends Modal {
       return;
     }
     return this.withImport(async () => {
-      const rows = [];
+      const rows = [],
+        attachments = [];
       for (const file of files) {
+        // 会話ログ・動画は、写真を入れるフォルダにコピーしてから並べる（閉じても残り、記録するとゴミ箱へ移る）
+        if (fileFormats.test(file.name)) {
+          attachments.push(await this.copyToInbox(file));
+          continue;
+        }
         if (!formats.test(file.name)) {
-          notify(tr('PNG・JPEG・WebPを選んでください。'), {kind: 'warning'});
+          notify(
+            tr(
+              '写真（PNG・JPEG・WebP）か、会話ログ（CSV・TSV・TXT）・動画（MP4・MOV・WebM）を選んでください。'
+            ),
+            {
+              kind: 'warning'
+            }
+          );
           continue;
         }
         const bytes = await file.arrayBuffer(),
@@ -620,8 +743,22 @@ export class Review extends Modal {
         x.unreadable = !imageKind(bytes);
         rows.push(x);
       }
-      await this.ingest(rows);
+      if (attachments.length) await this.ingestFiles(attachments.map(f => this.fileRow(f)));
+      if (rows.length || !attachments.length) await this.ingest(rows);
     });
+  }
+  async copyToInbox(file) {
+    const v = this.app.vault,
+      dir = inboxDir(),
+      dot = file.name.lastIndexOf('.'),
+      ext = dot > 0 ? file.name.slice(dot).toLowerCase() : '';
+    await this.p.folder(dir);
+    const path = freePath(v, dir, safeFileName(dot > 0 ? file.name.slice(0, dot) : file.name), ext) + ext;
+    this.ignore.add(path);
+    setTimeout(() => this.ignore.delete(path), 5000);
+    const made = await v.createBinary(path, await file.arrayBuffer());
+    made.gdAdded = true;
+    return made;
   }
   async withImport(work) {
     if (this.saving || this.loading || (this.p.reverting && !this.resume)) return;
@@ -663,6 +800,7 @@ export class Review extends Modal {
     const focusHash = focused?.closest('[data-hash]')?.dataset.hash;
     const visible = this.visible();
     this.list.replaceChildren();
+    this.paintFiles();
     this.visibleSet = new Set(visible);
     const nodes = new Map(),
       dates = new Map();
@@ -743,6 +881,12 @@ export class Review extends Modal {
               e.preventDefault();
               zoom();
             }
+            // Delete・Backspace：この写真を削除（選んでいる写真の上なら、選んだ写真をまとめて）
+            if ((e.key === 'Delete' || e.key === 'Backspace') && e.target.closest('.gj-photo') === card) {
+              e.preventDefault();
+              const chosen = this.photos.filter(row => row.chosen);
+              this.confirmDiscard(x.chosen && chosen.length > 1 ? chosen : [x], []);
+            }
           };
           nodes.set(x, {card, check});
           check.onclick = e => {
@@ -818,6 +962,217 @@ export class Review extends Modal {
     if (focusHash && focused?.type === 'checkbox')
       this.list.querySelector('[data-hash="' + focusHash + '"] input')?.focus({preventScroll: true});
   }
+  // 会話ログ・動画の並び（v8.1.0）。写真の一覧の上に、選ぶ印つきのカードで並べる
+  paintFiles() {
+    if (!this.files.length) return;
+    const section = el(this.list, 'section', '', 'gd-review-files');
+    const head = el(section, 'div', '', 'gj-day-head');
+    el(head, 'h3', tr('会話ログ・動画'));
+    const eligible = this.files.filter(x => this.fileEligible(x));
+    if (eligible.length > 1)
+      action(head, eligible.every(x => x.chosen) ? tr('すべて解除') : tr('すべて選ぶ'), () => {
+        const on = !eligible.every(x => x.chosen);
+        for (const x of eligible) x.chosen = on;
+        this.paint();
+      });
+    const grid = el(section, 'div', '', 'gd-file-grid');
+    const sorted = [...this.files].sort(
+      (a, b) => b.date.localeCompare(a.date) || a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name)
+    );
+    for (const x of sorted) {
+      const cell = el(grid, 'div', '', 'gd-file-cell' + (x.chosen ? ' selected' : ''));
+      cell.dataset.gdPath = x.file.path;
+      const pick = el(cell, 'label', '', 'gd-file-pick');
+      const check = input(pick, 'checkbox', '', x.name);
+      check.checked = x.chosen;
+      check.disabled = !this.fileEligible(x);
+      check.onchange = () => {
+        x.chosen = check.checked;
+        cell.classList.toggle('selected', x.chosen);
+        this.total();
+      };
+      const entry = {file: x.file, name: x.name, log: x.log, date: x.date, src: x.src};
+      if (x.kind === 'log') logCard(pick, this.p, entry, {compact: true, still: true});
+      else videoCard(pick, this.p, entry);
+      // 押すとカードの中のボタン（ログを開く・再生）が先に動くので、選ぶのは印とカードの余白
+      const info = el(cell, 'div', '', 'gj-info');
+      const bar = el(info, 'div', '', 'gj-card-bar');
+      if (x.hit)
+        tip(
+          action(bar, tr('記録済み'), async () => {
+            this.close();
+            await this.p.jump(x.hit.room, x.hit.date);
+          }),
+          tr('記録済み') + ' · ' + x.hit.date + ' · ' + x.hit.name
+        );
+      else
+        el(
+          bar,
+          'small',
+          x.unreadable
+            ? tr('読み込めないファイル')
+            : x.duplicate
+              ? tr('同じファイル')
+              : (x.added ? tr('今回追加') + ' · ' : '') + x.date,
+          x.unreadable ? 'gj-warning' : ''
+        );
+      if (x.kind === 'log')
+        action(bar, tr('開く'), () =>
+          logViewer(this.p, {file: x.file, name: x.name, log: x.log, date: x.date})
+        );
+      tip(
+        action(bar, '⋯', () => this.editFile(x)),
+        x.kind === 'log' ? tr('会話ログの操作') : tr('動画の操作')
+      );
+    }
+  }
+  editFile(x) {
+    miniDialog(this.p, x.kind === 'log' ? tr('会話ログの情報') : tr('動画の情報'), (b, f, m) => {
+      el(b, 'strong', x.name);
+      el(
+        b,
+        'p',
+        [x.kind === 'log' && x.log ? tr('{0}件の発言', x.log.messages.length) : '', formatSize(x.size)]
+          .filter(Boolean)
+          .join('　·　')
+      );
+      const date = field(b, tr('記録する訪問日'), 'date', x.date);
+      date.onchange = () => {
+        if (dayPattern.test(date.value)) {
+          x.date = date.value;
+          this.paint();
+        }
+      };
+      el(b, 'small', tr('記録先は、上の「記録先」の部屋です。'), 'gj-muted');
+      if (x.kind === 'log')
+        action(b, tr('中身を見る'), () => {
+          m.close();
+          logViewer(this.p, {file: x.file, name: x.name, log: x.log, date: x.date});
+        });
+      action(
+        b,
+        x.kind === 'log' ? tr('この会話ログを削除') : tr('この動画を削除'),
+        () => {
+          m.close();
+          this.confirmDiscard([], [x]);
+        },
+        'gj61-danger'
+      );
+      action(f, tr('閉じる'), () => m.close());
+    });
+  }
+  // 記録画面の写真・会話ログ・動画を削除する（v8.1.0）。
+  // 写真を入れるフォルダのファイルは、控えを取ってからゴミ箱へ移す（通知の「元に戻す」で、同じ場所に戻せる）。
+  // パソコンから追加した写真は、この一覧から外すだけ（元のファイルはそのまま）
+  confirmDiscard(rows, files, recorded = false) {
+    if (!rows.length && !files.length) return;
+    const label = amountLabel(rows.length, ...this.fileCounts(files));
+    miniDialog(this.p, tr('{0}を削除', label), (b, f, m) => {
+      el(
+        b,
+        'p',
+        recorded
+          ? tr(
+              '部屋に記録済みのもの・同じものが2つあるものを、写真を入れるフォルダから削除します。部屋の記録はそのまま残ります。'
+            )
+          : tr('記録せずに削除します。写真を入れるフォルダのファイルはゴミ箱へ移します。')
+      );
+      if (rows.some(x => x.external))
+        el(
+          b,
+          'p',
+          tr('パソコンから追加した写真は、この一覧から外します（元のファイルはそのまま残ります）。'),
+          'gj-muted'
+        );
+      el(b, 'p', tr('削除した直後なら、通知の「元に戻す」で戻せます。'), 'gj-muted');
+      action(f, tr('キャンセル'), () => m.close());
+      const del = action(
+        f,
+        tr('削除'),
+        async () => {
+          del.disabled = true;
+          try {
+            await this.discard(rows, files);
+            m.close();
+          } finally {
+            del.disabled = false;
+          }
+        },
+        'mod-cta gj61-danger'
+      );
+    });
+  }
+  async discard(rows, files) {
+    const p = this.p,
+      v = this.app.vault;
+    if (this.saving || this.loading || p.batchBusy || p.recording || p.moving || p.reverting)
+      throw Error(tr('ほかの処理を完了してください。'));
+    if (p.cfg.batch?.pending) throw Error(tr('直前の整理を取り消してください。'));
+    const restore = [],
+      externals = rows.filter(x => x.external);
+    p.batchBusy = true;
+    try {
+      for (const x of [...rows, ...files]) {
+        if (x.external) continue;
+        const file = v.getAbstractFileByPath(x.file.path);
+        if (!file) continue;
+        const bytes = await v.readBinary(file),
+          hash = L.hashOf(bytes);
+        await p.stage(bytes, hash);
+        restore.push({path: file.path, hash, kind: x.kind || ''});
+      }
+      // パソコンから追加した写真だけのときは、ほかの「元に戻す」（直前の整理）を上書きしない
+      if (restore.length) await commitBatch(p, {notes: [], restore});
+      for (const item of restore) {
+        const file = v.getAbstractFileByPath(item.path);
+        if (file) await p.app.fileManager.trashFile(file);
+      }
+    } finally {
+      p.batchBusy = false;
+    }
+    for (const x of externals) delete p.cfg.loose[x.hash];
+    const gone = new Set([...rows, ...files]);
+    this.photos = this.photos.filter(x => !gone.has(x));
+    this.files = this.files.filter(x => !gone.has(x));
+    if (gone.has(this.anchor)) this.anchor = null;
+    this.paint();
+    this.remember();
+    await p.persist();
+    p.showInboxCount(this.photos, this.reserved);
+    const batch = restore.length ? p.cfg.batch : null;
+    toast(tr('{0}を削除しました', amountLabel(rows.length, ...this.fileCounts(files))), [
+      [tr('元に戻す'), () => this.undoDiscard(batch, externals)]
+    ]);
+  }
+  async undoDiscard(batch, externals) {
+    const p = this.p,
+      v = this.app.vault;
+    if (batch && p.cfg.batch !== batch) {
+      toast(tr('取り消し対象が変わりました。'), [], {kind: 'warning'});
+      return;
+    }
+    const restored = batch?.restore || [];
+    for (const item of restored) this.ignore.add(item.path);
+    setTimeout(() => restored.forEach(item => this.ignore.delete(item.path)), 5000);
+    if (batch) await undoBatch(p);
+    else toast(tr('元に戻しました'));
+    for (const x of externals) p.cfg.loose[x.hash] = {name: x.name, info: x.info};
+    await p.persist();
+    if (this.closed) return;
+    const rows = [],
+      files = [];
+    for (const item of restored) {
+      const f = v.getAbstractFileByPath(item.path);
+      if (!f) continue;
+      this.pending.delete(f.path);
+      if (fileKind(f.name)) files.push(this.fileRow(f));
+      else rows.push(this.row(f, false));
+    }
+    await this.withImport(async () => {
+      if (files.length) await this.ingestFiles(files);
+      await this.ingest([...rows, ...externals]);
+    });
+  }
   editPhoto(x) {
     miniDialog(this.p, tr('写真の情報'), (b, f, m) => {
       el(b, 'strong', x.name);
@@ -865,11 +1220,23 @@ export class Review extends Modal {
           this.close();
           await this.p.jump(x.hit.room, x.hit.date);
         });
+      // 写真の削除（v8.1.0）
+      action(
+        b,
+        x.external ? tr('この一覧から外す') : tr('この写真を削除'),
+        () => {
+          m.close();
+          this.confirmDiscard([x], []);
+        },
+        'gj61-danger'
+      );
       action(f, tr('閉じる'), () => m.close());
     });
   }
   total() {
     const rows = this.photos.filter(x => x.chosen);
+    const files = this.files.filter(x => x.chosen && this.fileEligible(x));
+    const [logs, videos] = this.fileCounts(files);
     const rooms = [...new Set(rows.map(x => this.target(x)).filter(Boolean))];
     const missing = rows.filter(x => !this.target(x));
     const byRoom = new Map();
@@ -879,25 +1246,31 @@ export class Review extends Modal {
     }
     const visible = this.visibleSet || new Set(this.visible());
     const hidden = rows.filter(x => !visible.has(x)).length;
+    // 会話ログ・動画は、上の「記録先」の部屋に記録する
+    const fileRoom = files.length ? this.destination() : null;
+    if (fileRoom && !rooms.includes(fileRoom)) rooms.push(fileRoom);
     this.count.textContent =
-      (rooms.length > 1
+      (rooms.length > 1 && !files.length
         ? [...byRoom].map(([r, n]) => tr('{0} {1}枚', r.name, n)).join('・')
-        : tr('{0}枚を選択中', rows.length)) + (hidden ? tr('（表示外{0}枚）', hidden) : '');
-    this.needsRoom = !!missing.length;
-    this.save.textContent = !rows.length
-      ? tr('写真を選んでください')
-      : missing.length
-        ? tr('記録先を選ぶ')
-        : tr(
-            '{0}{1}枚を記録',
-            rooms.length === 1 ? tr('{0}に', rooms[0].name) : tr('{0}部屋に', rooms.length),
-            rows.length
-          );
-    this.save.disabled = this.saving || this.loading || this.offer || !rows.length;
+        : files.length
+          ? tr('{0}を選択中', amountLabel(rows.length, logs, videos))
+          : tr('{0}枚を選択中', rows.length)) + (hidden ? tr('（表示外{0}枚）', hidden) : '');
+    this.needsRoom = !!missing.length || (!!files.length && !fileRoom);
+    const where = rooms.length === 1 ? tr('{0}に', rooms[0].name) : tr('{0}部屋に', rooms.length);
+    this.save.textContent =
+      !rows.length && !files.length
+        ? tr('写真を選んでください')
+        : this.needsRoom
+          ? tr('記録先を選ぶ')
+          : files.length
+            ? tr('{0}{1}を記録', where, amountLabel(rows.length, logs, videos))
+            : tr('{0}{1}枚を記録', where, rows.length);
+    this.save.disabled = this.saving || this.loading || this.offer || (!rows.length && !files.length);
   }
   async commit() {
     if (this.saving || this.loading || this.p.reverting) return;
     const rows = this.photos.filter(x => x.chosen && this.eligible(x));
+    const files = this.files.filter(x => x.chosen && this.fileEligible(x));
     this.saving = true;
     this.batchUndo = null;
     this.seq++;
@@ -915,7 +1288,9 @@ export class Review extends Modal {
           throw Error(tr('写真が更新されました。確認画面を開き直してください。'));
         await this.p.stage(bytes, x.hash);
       }
-      const undo = {notes: [], created: [], draft: this.summary()};
+      const fileRoom = files.length ? this.destination() : null;
+      if (files.length && !fileRoom) throw Error(tr('記録先を選んでください。'));
+      const undo = {notes: [], created: [], files: [], draft: this.summary()};
       this.batchUndo = undo;
       let n = 0;
       for (const [room, items] of groups) {
@@ -925,6 +1300,31 @@ export class Review extends Modal {
           3
         );
       }
+      // 会話ログ・動画（v8.1.0）。写真がなく、ひとことだけあるときも、その日に残す
+      let attached = 0;
+      if (fileRoom) {
+        attached = await this.p.attach(
+          fileRoom,
+          files.map(x => ({file: x.file, name: x.name, kind: x.kind, date: x.date})),
+          undo
+        );
+        if (this.memo.trim() && !groups.has(fileRoom)) {
+          const memo = this.memo.trim();
+          await this.app.fileManager.processFrontMatter(fileRoom.file, fm => {
+            fm[K.visitNotes] = {...fm[K.visitNotes]};
+            for (const x of files) if (!fm[K.visitNotes][x.date]) fm[K.visitNotes][x.date] = memo;
+          });
+          const prior = undo.notes.find(x => x.path === fileRoom.file.path);
+          if (prior) prior.after = await this.app.vault.read(fileRoom.file);
+        }
+        this.p.cfg.recent = [
+          fileRoom.file.path,
+          ...this.p.cfg.recent.filter(p => p !== fileRoom.file.path)
+        ].slice(0, 3);
+        if (!groups.has(fileRoom)) groups.set(fileRoom, []);
+      }
+      const recordedFiles = files.filter(x => undo.files.some(f => f.source === x.file.path));
+      const [logs, videos] = this.fileCounts(recordedFiles);
       undo.count = n;
       undo.at = Date.now();
       undo.rooms = [...groups].map(([room, items]) => {
@@ -932,19 +1332,29 @@ export class Review extends Modal {
         for (const x of items) dates[x.date] = (dates[x.date] || 0) + 1;
         return {path: room.file.path, name: room.name, dates};
       });
+      const firstDate = room => groups.get(room)?.[0]?.date || files[0]?.date;
       undo.newRooms = [...groups.keys()]
         .filter(room => this.createdRooms?.has(room.file.path))
         .map(room => room.file.path);
-      if (n) this.p.cfg.undo = undo;
+      if (n || attached) this.p.cfg.undo = undo;
       const saved = new Set(rows.map(x => x.hash));
       for (const other of this.p.cfg.parked) {
         other.rows = other.rows.filter(x => !saved.has(x.hash));
       }
       this.p.cfg.parked = this.p.cfg.parked.filter(d => d.rows.length);
       for (const hash of saved) delete this.p.cfg.loose[hash];
-      this.receipt = tr('{0}に{1}枚を記録しました', [...groups.keys()].map(r => r.name).join('・'), n);
+      this.receipt = attached
+        ? tr(
+            '{0}に{1}を記録しました',
+            [...groups.keys()].map(r => r.name).join('・'),
+            amountLabel(n, logs, videos)
+          )
+        : tr('{0}に{1}枚を記録しました', [...groups.keys()].map(r => r.name).join('・'), n);
       this.resumed = false;
       this.photos = this.photos.filter(x => !rows.includes(x));
+      this.files = this.files.filter(
+        x => !recordedFiles.includes(x) && this.app.vault.getAbstractFileByPath(x.file.path)
+      );
       this.path = '';
       this.global = true;
       this.memo = '';
@@ -961,7 +1371,12 @@ export class Review extends Modal {
       this.p.cfg.draft = draft.rows.length ? draft : null;
       await this.p.persist();
       this.p.showInboxCount(this.photos, this.reserved);
-      if (this.photos.some(x => this.eligible(x)) || this.pending.size) {
+      await this.inspectFiles(this.files);
+      if (
+        this.photos.some(x => this.eligible(x)) ||
+        this.pending.size ||
+        this.files.some(x => this.fileEligible(x))
+      ) {
         this.touched = true;
         this.layout(false);
         this.body.scrollTop = 0;
@@ -970,10 +1385,10 @@ export class Review extends Modal {
         this.close();
       }
       await this.p.refresh();
-      if (this.closed && n) {
-        const acts = [...groups].map(([room, items]) => [
+      if (this.closed && (n || attached)) {
+        const acts = [...groups].map(([room]) => [
           groups.size === 1 ? tr('アルバムを見る') : tr('{0}を見る', room.name),
-          () => this.p.jump(room.file.path, items[0].date)
+          () => this.p.jump(room.file.path, firstDate(room))
         ]);
         acts.push([
           undoLabel(undo),
@@ -982,7 +1397,16 @@ export class Review extends Modal {
               ? this.p.undoLast()
               : toast(tr('取り消し対象が変わりました。'), [], {kind: 'warning'})
         ]);
-        toast(tr('{0}枚を記録しました{1}', n, groups.size > 1 ? tr('（{0}部屋）', groups.size) : ''), acts);
+        toast(
+          attached
+            ? tr(
+                '{0}を記録しました{1}',
+                amountLabel(n, logs, videos),
+                groups.size > 1 ? tr('（{0}部屋）', groups.size) : ''
+              )
+            : tr('{0}枚を記録しました{1}', n, groups.size > 1 ? tr('（{0}部屋）', groups.size) : ''),
+          acts
+        );
       }
     } catch (e) {
       if (this.batchUndo?.notes.length) {

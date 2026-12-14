@@ -713,7 +713,7 @@ export function reloadDialog(p, title, message = tr('反映するには、Obsidi
   });
 }
 export function undoLabel(u) {
-  return u?.newRooms?.length && u.newRooms.length === u.rooms?.length
+  return u?.count && u?.newRooms?.length && u.newRooms.length === u.rooms?.length
     ? tr('{0}枚の記録を取り消す', u.count)
     : tr('元に戻す');
 }

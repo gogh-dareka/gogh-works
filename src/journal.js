@@ -19,6 +19,8 @@ import {
 import {PAGES, dayTitle, pageName, tr} from './i18n.js';
 import {avatarDetail, mySpace} from './mypage.js';
 import {RoomForm} from './rooms.js';
+import {amountLabel, dayFiles} from './files.js';
+import {addRoomFiles, dayFilesSection} from './logview.js';
 import {startCard} from './start.js';
 import {cardsEditor, defaultCards, measures, periods, statistic} from './stats.js';
 import {pinFavorite} from './transactions.js';
@@ -653,6 +655,7 @@ export class Journal extends ItemView {
           ({add, separator}) => {
             add(tr('部屋情報を編集'), () => new RoomForm(this.p, r, () => this.render(), this).open());
             add(tr('表紙を変更'), () => changeCover(this, r));
+            add(tr('会話ログ・動画を追加'), () => addRoomFiles(this, r));
             add(kind, () =>
               miniDialog(this.p, kind, (b, f, m) => {
                 el(b, 'p', tr('「{0}」の区分を変更します。写真、日付、ホスト情報は引き継がれます。', r.name));
@@ -858,19 +861,35 @@ export class Journal extends ItemView {
       const details = el(album, 'details');
       details.dataset.day = date;
       const summary = el(details, 'summary');
+      const files = dayFiles(g);
       if (g.links.length) {
         const first = this.p.src(g.links[0], r.file.path);
         if (first) {
           const img = thumb(summary, first, '', 'xs');
           img.classList.add('gj64-thumb');
         }
+      } else if (files.length) {
+        // 写真のない日（会話ログ・動画だけ）は、サムネイルの場所に印を置く（v8.1.0）
+        const mark = el(summary, 'span', '', 'gj64-thumb gd-thumb-icon');
+        mark.ariaHidden = 'true';
+        setIcon(mark, files.some(f => f.kind === 'log') ? 'messages-square' : 'film');
       }
       const heading = el(summary, 'span', '', 'gj64-day');
       let note = r.meta[K.visitNotes]?.[date] ?? g.memo[0] ?? '';
       const title = () => {
         heading.replaceChildren();
         el(heading, 'strong', dated ? dayTitle(date) : date);
-        el(heading, 'small', tr('{0}枚', g.links.length));
+        el(
+          heading,
+          'small',
+          files.length
+            ? amountLabel(
+                g.links.length,
+                files.filter(f => f.kind === 'log').length,
+                files.filter(f => f.kind === 'video').length
+              )
+            : tr('{0}枚', g.links.length)
+        );
         if (note) el(heading, 'span', note, 'gj6-memo');
       };
       title();
@@ -962,7 +981,17 @@ export class Journal extends ItemView {
         edit.onclick = editNote;
         if (g.guests.length) el(body, 'p', tr('来訪者　{0}', g.guests.join('、')));
         for (const memo of g.memo.slice(1)) el(body, 'p', memo);
-        if (!g.links.length) return;
+        // 会話ログ・動画（v8.1.0）：写真の下に並べ、最後にこの日へ加えるボタン
+        const tail = () => {
+          dayFilesSection(body, this, r, date, files);
+          action(
+            body,
+            tr('＋ 会話ログ・動画'),
+            () => addRoomFiles(this, r, dated ? date : ''),
+            'gj-sub gd-day-add'
+          );
+        };
+        if (!g.links.length) return tail();
         const paths = ordered(r, g.links);
         const items = paths
           .map(path => ({path, src: this.p.src(path, r.file.path), name: metaFor(r, path).name}))
@@ -1040,6 +1069,7 @@ export class Journal extends ItemView {
             }
           } else el(grid, 'small', tr('画像未配置 · {0}', path.split('/').pop()));
         }
+        tail();
       };
       nodes.set(date, details);
       details.prepare = fill;
