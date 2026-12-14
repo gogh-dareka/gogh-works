@@ -236,14 +236,19 @@ export function roomTabs(parent, change) {
     [tr('訪れた部屋'), false],
     [tr('自分の部屋'), true]
   ]) {
+    // 2つの切り替えは、どちらを押しても切り替わる（押したのが今のほうなら、もう一方へ。v8.1.0）
     const b = action(bar, label, () => {
-      own = flag;
+      own = flag === own ? !own : flag;
       buttons.forEach(([btn, v]) => btn.setAttribute('aria-pressed', String(v === own)));
       change();
     });
     b.setAttribute('aria-pressed', String(flag === own));
     buttons.push([b, flag]);
   }
+  // 枠の余白を押しても切り替わる
+  bar.addEventListener('click', e => {
+    if (e.target === bar) buttons.find(([, v]) => v === own)?.[0].click();
+  });
   return () => own;
 }
 export function roomPicker(review, use, perPhoto = false) {

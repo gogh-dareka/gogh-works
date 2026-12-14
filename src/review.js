@@ -13,8 +13,8 @@ import {
   spanLabel
 } from './files.js';
 import {localUrl, userFolders} from './download.js';
-import {logCard, logViewer, videoCard, videoPlayer} from './logview.js';
-import {commitBatch, undoBatch} from './transactions.js';
+import {logCard, logViewer, moveRecordedFile, videoCard, videoPlayer} from './logview.js';
+import {batchNotice, commitBatch, moveSet, undoBatch} from './transactions.js';
 import {tr} from './i18n.js';
 import {roomPicker} from './rooms.js';
 import {thumbs} from './thumbs.js';
@@ -276,7 +276,7 @@ export class Review extends Modal {
     const recorded = new Map();
     for (const r of this.rooms)
       for (const [date, g] of r.days)
-        for (const f of g.files || []) recorded.set(f.hash, {room: r.file.path, date, name: r.name});
+        for (const f of g.files || []) recorded.set(f.hash, {room: r.file.path, date, name: r.name, f});
     const seen = new Set(this.files.filter(x => !rows.includes(x) && x.hash).map(x => x.hash));
     for (const x of rows) {
       // とても大きな動画は、並べるときには読まない（記録済みかどうかは、記録するときに確かめる）
@@ -1211,7 +1211,12 @@ export class Review extends Modal {
           this.paint();
         }
       };
-      el(b, 'small', tr('記録先は、上の「記録先」の部屋です。'), 'gj-muted');
+      if (x.hit)
+        action(b, tr('記録先を変える…'), () => {
+          m.close();
+          this.moveRecorded(x);
+        });
+      else el(b, 'small', tr('記録先は、上の「記録先」の部屋です。'), 'gj-muted');
       if (x.kind === 'log')
         action(b, tr('中身を見る'), () => {
           m.close();
@@ -1341,6 +1346,43 @@ export class Review extends Modal {
       await this.ingest([...rows, ...externals]);
     });
   }
+  // 記録済みの写真・会話ログ・動画を、選んだ部屋の同じ日へ移す（v8.1.0）。
+  // 前の部屋の記録から外れ、元に戻せる（通知の「元に戻す」）。記録待ちフォルダの同じファイルは、移したあとゴミ箱へ
+  moveRecorded(x) {
+    roomPicker(this, target => this.moveTo(x, target).catch(e => notify(e.message, {error: true})));
+  }
+  async moveTo(x, target) {
+    const p = this.p,
+      v = this.app.vault;
+    if (target.file.path === x.hit.room) {
+      notify(tr('もう「{0}」に記録されています。', target.name), {kind: 'info'});
+      return;
+    }
+    const fresh = async path => {
+      p.index.delete(path);
+      return (await p.rooms()).find(r => r.file.path === path);
+    };
+    const room = await fresh(x.hit.room),
+      dest = await fresh(target.file.path);
+    if (!room || !dest) throw Error(tr('部屋が見つかりません。'));
+    if (x.kind) {
+      await moveRecordedFile(p, room, dest, x.hit.date, x.hit.f);
+      await p.refresh();
+      batchNotice(p, tr('{0}を「{1}」へ移しました。', amountLabel(0, ...this.fileCounts([x])), dest.name));
+    } else await moveSet(p, room, dest, [{date: x.hit.date, path: x.hit.path}]);
+    if (x.external) delete p.cfg.loose[x.hash];
+    else {
+      const f = v.getAbstractFileByPath(x.file.path);
+      if (f) await p.app.fileManager.trashFile(f);
+    }
+    this.photos = this.photos.filter(y => y !== x);
+    this.files = this.files.filter(y => y !== x);
+    this.rooms = await p.rooms();
+    this.paint();
+    this.remember();
+    await p.persist();
+    p.showInboxCount(this.photos, this.reserved);
+  }
   editPhoto(x) {
     miniDialog(this.p, tr('写真の情報'), (b, f, m) => {
       el(b, 'strong', x.name);
@@ -1382,12 +1424,18 @@ export class Review extends Modal {
             m.close();
           });
       }
-      if (x.hit)
+      if (x.hit) {
         action(b, tr('{0} · {1} の記録を見る', x.hit.date, x.hit.name), async () => {
           m.close();
           this.close();
           await this.p.jump(x.hit.room, x.hit.date);
         });
+        // 記録済みの写真を、別の部屋へ移す（v8.1.0。アルバムの「別の部屋へ移す」と同じ）
+        action(b, tr('記録先を変える…'), () => {
+          m.close();
+          this.moveRecorded(x);
+        });
+      }
       // 写真の削除（v8.1.0）
       action(
         b,

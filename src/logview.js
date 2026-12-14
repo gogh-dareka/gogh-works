@@ -5,9 +5,9 @@ import {Modal, setIcon} from 'obsidian';
 import {L} from './core.js';
 import {foldHost, personal} from './data.js';
 import {revealLabel, savePhotos, shortName} from './download.js';
-import {decodeText, detachFile, parseLog, spanLabel} from './files.js';
+import {decodeText, detachFile, fileText, kindFolder, parseLog, spanLabel} from './files.js';
 import {dayTitle, tr} from './i18n.js';
-import {batchNotice, commitBatch} from './transactions.js';
+import {batchNotice, clearUnusedCopies, commitBatch} from './transactions.js';
 import {
   action,
   dialog,
@@ -295,13 +295,19 @@ function draw(m, p, entry, log, body, foot) {
     ['chat', tr('会話')],
     ['table', tr('表')]
   ].map(([key, label]) => {
+    // 2つの切り替えは、どちらを押しても切り替わる（押したのが今のほうなら、もう一方へ。v8.1.0）
     const b = action(tabs, label, () => {
-      mode = key;
+      const other = key === 'chat' ? 'table' : 'chat';
+      mode = key === mode && !(other === 'chat' && !log.messages.length) ? other : key;
       paint();
     });
     b.dataset.mode = key;
     if (key === 'chat' && !log.messages.length) b.disabled = true;
     return b;
+  });
+  // 切り替えの枠の余白を押しても切り替わる
+  tabs.addEventListener('click', e => {
+    if (e.target === tabs) tabButtons.find(b => b.dataset.mode === mode)?.click();
   });
   const list = el(body, 'div', '', 'gd-log-list');
   let limit = STEP;
@@ -533,4 +539,39 @@ export async function deleteFile(p, room, date, f, file) {
   }
   await p.refresh();
   batchNotice(p, tr('「{0}」を削除しました', shortName(f.name)));
+}
+
+// 記録済みの会話ログ・動画を、別の部屋の同じ日へ移す（v8.1.0。写真の moveSet と同じく、元に戻せる）
+export async function moveRecordedFile(p, room, target, date, f) {
+  const v = p.app.vault;
+  if (p.batchBusy || p.recording || p.moving || p.reverting)
+    throw Error(tr('ほかの処理を完了してください。'));
+  if (p.cfg.batch?.pending) throw Error(tr('直前の整理を取り消してください。'));
+  p.batchBusy = true;
+  try {
+    const file = p.resolve(f.path, room.file.path);
+    if (!file) throw Error(tr('ファイルが見つかりません。'));
+    const before = await v.read(room.file),
+      prior = await v.read(target.file);
+    if (prior.includes('gogh-file:' + f.hash + ':'))
+      throw Error(tr('「{0}」にはもう記録されています。', target.name));
+    const source = detachFile(before, room, date, f.hash);
+    const to = kindFolder(target, f.kind) + '/' + f.hash + '.' + file.extension;
+    const dest = fileText(prior, date, [{hash: f.hash, path: to, name: f.name, kind: f.kind}]);
+    const existing = v.getAbstractFileByPath(to);
+    await p.folder(kindFolder(target, f.kind));
+    if (!existing) await v.createBinary(to, await v.readBinary(file));
+    await commitBatch(p, {
+      notes: [
+        {path: target.file.path, before: prior, after: dest},
+        {path: room.file.path, before, after: source}
+      ],
+      copies: [{from: file.path, to, hash: f.hash, created: !existing}]
+    });
+    p.index.delete(room.file.path);
+    p.index.delete(target.file.path);
+    await clearUnusedCopies(p, [{path: file.path, hash: f.hash}]);
+  } finally {
+    p.batchBusy = false;
+  }
 }

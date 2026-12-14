@@ -694,6 +694,12 @@ const EN_TEXT = {
   ノートを開く: 'Open note',
   読み込めない写真: "Can't read photo",
   // v8.1.0：会話ログ・動画、記録画面の写真の削除
+  '記録先を変える…': 'Change room…',
+  'もう「{0}」に記録されています。': 'It’s already logged to “{0}”.',
+  '部屋が見つかりません。': 'Room not found.',
+  '{0}を「{1}」へ移しました。': 'Moved {0} to “{1}”.',
+  'ファイルが見つかりません。': 'File not found.',
+  '「{0}」にはもう記録されています。': 'It’s already in “{0}”.',
   デスクトップ: 'Desktop',
   ピクチャ: 'Pictures',
   画像: 'Pictures',
