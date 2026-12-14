@@ -1,9 +1,18 @@
-import {Modal} from 'obsidian';
+import {Modal, setIcon} from 'obsidian';
 import {K, dayPattern, formats, inboxDir} from './constants.js';
 import {L} from './core.js';
 import {captureInfo, day, freePath, fs, imageKind, nodePath, safeFileName} from './data.js';
-import {amountLabel, decodeText, fileAccept, fileDate, fileFormats, fileKind, parseLog} from './files.js';
-import {downloadsFolder} from './download.js';
+import {
+  amountLabel,
+  decodeText,
+  fileAccept,
+  fileDate,
+  fileFormats,
+  fileKind,
+  parseLog,
+  spanLabel
+} from './files.js';
+import {localUrl, userFolders} from './download.js';
 import {logCard, logViewer, videoCard, videoPlayer} from './logview.js';
 import {commitBatch, undoBatch} from './transactions.js';
 import {tr} from './i18n.js';
@@ -21,6 +30,7 @@ import {
   motion,
   multiline,
   notify,
+  pointerPick,
   popMenu,
   preview,
   quietName,
@@ -422,21 +432,8 @@ export class Review extends Modal {
     picker.hidden = true;
     picker.multiple = true;
     picker.accept = '.jpg,.jpeg,.webp,.png,' + fileAccept;
-    // ＋ 追加：パソコンのどこからでも選ぶ／ダウンロードフォルダから選ぶ（v8.1.0）
-    const addTop = action(
-      controls,
-      tr('＋ 追加'),
-      () =>
-        popMenu(
-          addTop,
-          ({add}) => {
-            add(tr('ファイルを選ぶ…'), () => picker.click());
-            add(tr('ダウンロードから選ぶ…'), () => this.fromDownloads());
-          },
-          tr('追加')
-        ),
-      'gd-add'
-    );
+    // ＋ 追加：よく使うフォルダから選ぶ（ほかの場所は、その中の「ほかの場所から選ぶ…」。v8.1.0）
+    const addTop = action(controls, tr('＋ 追加'), () => this.chooseFiles(picker), 'gd-add');
     const more = action(controls, '⋯', () => this.moreMenu(more), 'gd-more-button');
     tip(more, tr('記録の操作'));
     const drop = el(this.body, 'div', '', 'gj-drop');
@@ -450,8 +447,7 @@ export class Review extends Modal {
     );
     const choices = el(drop, 'div', '', 'gd-drop-actions');
     action(choices, tr('フォルダを開く'), () => this.p.openInbox());
-    action(choices, tr('ダウンロードから選ぶ'), () => this.fromDownloads());
-    action(choices, tr('ファイルを選ぶ'), () => picker.click(), 'mod-cta');
+    action(choices, tr('ファイルを選ぶ'), () => this.chooseFiles(picker), 'mod-cta');
     el(drop, 'small', tr('ここにドロップしても追加できます'));
     this.updateDrop = () => {
       const compact = !!(this.photos.length || this.files.length);
@@ -763,58 +759,137 @@ export class Review extends Modal {
       if (rows.length || !attachments.length) await this.ingest(rows);
     });
   }
-  // ダウンロードフォルダ（gogh の会話ログの書き出し先）にある写真・会話ログ・動画を、新しい順に並べて選ぶ（v8.1.0）。
+  // ファイルを選ぶ（v8.1.0）。よく使うフォルダ（ダウンロード・デスクトップ・ピクチャ・ムービー）の写真・会話ログ・動画を、
+  // サムネイルつきで新しい順に並べて選ぶ。ほかの場所は「ほかの場所から選ぶ…」（OS のファイル選択）から。
   // 選んだものはパソコンから追加したときと同じ扱い（写真は一覧に、会話ログ・動画は記録待ちフォルダにコピー）。元のファイルは残る
-  async fromDownloads() {
-    const fsx = require('fs').promises,
-      dir = downloadsFolder();
-    let entries = [];
-    try {
-      for (const name of await fsx.readdir(dir)) {
-        if (name.startsWith('.') || !(formats.test(name) || fileFormats.test(name))) continue;
-        const full = nodePath.join(dir, name);
-        const st = await fsx.stat(full).catch(() => null);
-        if (st?.isFile()) entries.push({name, full, mtime: st.mtimeMs, size: st.size});
-      }
-    } catch (e) {
-      throw Error(tr('ダウンロードフォルダを読めませんでした。{0}', e.message || ''));
-    }
-    entries = entries.sort((a, b) => b.mtime - a.mtime).slice(0, 200);
-    const recent = Date.now() - 86400000;
-    miniDialog(this.p, tr('ダウンロードから選ぶ'), (b, f, m) => {
-      m.modalEl.classList.add('gd-downloads');
-      if (!entries.length) {
-        el(b, 'p', tr('ダウンロードフォルダに、写真・会話ログ・動画はありません。'), 'gj-muted');
-        action(f, tr('閉じる'), () => m.close());
-        return;
-      }
-      el(b, 'p', tr('元のファイルはダウンロードフォルダに残ります。'), 'gj-muted');
+  chooseFiles(picker) {
+    const fsx = require('fs').promises;
+    const folders = userFolders();
+    let current = folders.find(f => f.key === this.p.cfg.pickFolder) || folders[0];
+    const chosen = new Map();
+    miniDialog(this.p, tr('ファイルを選ぶ'), (b, f, m) => {
+      m.modalEl.classList.add('gd-chooser');
+      const tabs = el(b, 'div', '', 'gd-tabs gd-chooser-tabs');
+      const note = el(b, 'p', '', 'gj-muted gd-chooser-note');
       const list = el(b, 'div', '', 'gd-download-list');
-      const chosen = new Set(entries.filter(x => x.mtime > recent && /^gogh/i.test(x.name)));
+      pointerPick(list);
+      const thumbs = new IntersectionObserver(
+        es => {
+          for (const e of es) {
+            if (!e.isIntersecting) continue;
+            thumbs.unobserve(e.target);
+            e.target.gdLoad?.();
+          }
+        },
+        {root: list, rootMargin: '200px'}
+      );
+      m.onClose = () => thumbs.disconnect();
       const sync = () => {
         add.textContent = chosen.size ? tr('{0}件を追加', chosen.size) : tr('追加');
         add.disabled = !chosen.size;
       };
-      for (const x of entries) {
-        const row = el(list, 'label', '', 'gd-download-row');
-        const check = input(row, 'checkbox', '', x.name);
-        check.checked = chosen.has(x);
-        check.onchange = () => {
-          if (check.checked) chosen.add(x);
-          else chosen.delete(x);
-          sync();
-        };
-        const kind = fileKind(x.name);
-        const icon = el(row, 'span', '', 'gd-download-icon');
-        icon.ariaHidden = 'true';
-        require('obsidian').setIcon(
-          icon,
-          kind === 'log' ? 'messages-square' : kind === 'video' ? 'film' : 'image'
-        );
-        const text = el(row, 'span', '', 'gd-download-text');
-        el(text, 'span', x.name);
-        el(text, 'small', day(x.mtime) + ' · ' + formatSize(x.size));
+      const show = async folder => {
+        current = folder;
+        this.p.cfg.pickFolder = folder.key;
+        for (const b2 of tabs.children) b2.classList.toggle('active', b2.dataset.key === folder.key);
+        list.replaceChildren();
+        note.textContent = tr('読み込み中…');
+        let entries = [];
+        try {
+          for (const name of await fsx.readdir(folder.path)) {
+            if (name.startsWith('.') || !(formats.test(name) || fileFormats.test(name))) continue;
+            const full = nodePath.join(folder.path, name);
+            const st = await fsx.stat(full).catch(() => null);
+            if (st?.isFile()) entries.push({name, full, mtime: st.mtimeMs, size: st.size});
+          }
+        } catch {
+          note.textContent = tr('「{0}」フォルダを読めませんでした。', folder.label);
+          return;
+        }
+        if (current !== folder) return;
+        entries = entries.sort((a, b) => b.mtime - a.mtime).slice(0, 300);
+        note.textContent = entries.length
+          ? tr('新しい順に並べています。元のファイルは「{0}」に残ります。', folder.label)
+          : tr('「{0}」に、写真・会話ログ・動画はありません。', folder.label);
+        // ダウンロードの、24時間以内の gogh の書き出しは最初から選ぶ（初めて開いたときだけ）
+        if (folder.key === 'downloads' && !chosen.size && !this.chooserOpened) {
+          const recent = Date.now() - 86400000;
+          for (const x of entries) if (x.mtime > recent && /^gogh/i.test(x.name)) chosen.set(x.full, x);
+        }
+        this.chooserOpened = true;
+        for (const x of entries) {
+          const row = el(list, 'label', '', 'gd-download-row');
+          const check = input(row, 'checkbox', '', x.name);
+          check.checked = chosen.has(x.full);
+          check.onchange = () => {
+            if (check.checked) chosen.set(x.full, x);
+            else chosen.delete(x.full);
+            sync();
+          };
+          const kind = fileKind(x.name);
+          const thumb = el(row, 'span', '', 'gd-download-thumb');
+          thumb.ariaHidden = 'true';
+          const icon = () => {
+            thumb.replaceChildren();
+            thumb.classList.add('icon');
+            setIcon(thumb, kind === 'log' ? 'messages-square' : kind === 'video' ? 'film' : 'image');
+          };
+          const url = kind === 'log' ? '' : localUrl(this.app, x.full);
+          const text = el(row, 'span', '', 'gd-download-text');
+          el(text, 'span', x.name);
+          const meta = el(text, 'small', day(x.mtime) + ' · ' + formatSize(x.size));
+          if (kind === 'log') {
+            icon();
+            // 会話ログは、見えたときに中身を読んで「いつ・何件」を出す（同じ名前が並んでも見分けられるように）
+            if (x.size < 5e6) {
+              thumb.gdLoad = async () => {
+                try {
+                  const log = parseLog(decodeText(await fsx.readFile(x.full)), x.name);
+                  if (log.messages.length)
+                    meta.textContent = [
+                      log.first?.date || day(x.mtime),
+                      spanLabel(log),
+                      tr('{0}件の発言', log.messages.length)
+                    ]
+                      .filter(Boolean)
+                      .join(' · ');
+                } catch {}
+              };
+              thumbs.observe(thumb);
+            }
+          } else if (!url) icon();
+          else {
+            thumb.gdLoad = () => {
+              const media = el(thumb, kind === 'video' ? 'video' : 'img');
+              media.onerror = icon;
+              if (kind === 'video') {
+                media.muted = true;
+                media.preload = 'metadata';
+                media.src = url + '#t=0.1';
+              } else {
+                media.decoding = 'async';
+                media.src = url;
+              }
+            };
+            thumbs.observe(thumb);
+          }
+        }
+        sync();
+      };
+      for (const folder of folders) {
+        const t = action(tabs, folder.label, () => show(folder));
+        t.dataset.key = folder.key;
       }
+      const other = action(
+        b,
+        tr('ほかの場所から選ぶ…'),
+        () => {
+          m.close();
+          picker.click();
+        },
+        'gj-sub gd-chooser-other'
+      );
+      other.title = '';
       action(f, tr('キャンセル'), () => m.close());
       const add = action(
         f,
@@ -823,9 +898,10 @@ export class Review extends Modal {
           add.disabled = true;
           try {
             const files = [];
-            for (const x of entries.filter(e => chosen.has(e)))
+            for (const x of chosen.values())
               files.push(new File([await fsx.readFile(x.full)], x.name, {lastModified: x.mtime}));
             m.close();
+            await this.p.persist();
             await this.addFiles(files);
           } finally {
             add.disabled = false;
@@ -833,7 +909,7 @@ export class Review extends Modal {
         },
         'mod-cta'
       );
-      sync();
+      show(current);
     });
   }
   async copyToInbox(file) {
@@ -960,6 +1036,7 @@ export class Review extends Modal {
           card.tabIndex = 0;
           card.dataset.hash = x.hash;
           const pick = el(card, 'label', '', 'gj-pick');
+          pointerPick(pick);
           thumb(pick, x.src, x.name, 's');
           const check = input(pick, 'checkbox', '', x.name);
           check.checked = x.chosen;
@@ -1072,6 +1149,7 @@ export class Review extends Modal {
       const cell = el(grid, 'div', '', 'gd-file-cell' + (x.chosen ? ' selected' : ''));
       cell.dataset.gdPath = x.file.path;
       const pick = el(cell, 'label', '', 'gd-file-pick');
+      pointerPick(pick);
       const check = input(pick, 'checkbox', '', x.name);
       check.checked = x.chosen;
       check.disabled = !this.fileEligible(x);

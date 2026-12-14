@@ -513,7 +513,15 @@ window.process = {platform: 'darwin'};
       path: {
         join: (...a) => a.join('/'),
         dirname: p => p.split('/').slice(0, -1).join('/'),
-        basename: p => p.split('/').pop()
+        basename: p => p.split('/').pop(),
+        sep: '/',
+        relative: (from, to) => {
+          const a = from.split('/').filter(Boolean),
+            b = to.split('/').filter(Boolean);
+          let i = 0;
+          while (i < a.length && a[i] === b[i]) i++;
+          return [...a.slice(i).map(() => '..'), ...b.slice(i)].join('/');
+        }
       },
       electron: {
         shell: {

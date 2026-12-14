@@ -67,6 +67,8 @@
 }
 .gj button.mg-command:hover { background: var(--gd-fill-hover); }
 .gj button.mg-command:active { background: var(--gd-fill-press); transform: scale(.97); }
+/* 横いっぱいの行（ダイアログのまとまった一覧・メニュー・切り替え）は、押しても縮めない（隣の行と段差ができるため。v8.1.0） */
+.gj-small .gj .gj-scroll > button.mg-command:not(.mod-cta):not(.gj-sub):active, .gj.gd-menu button.mg-command:active, .gj .gd-tabs > button.mg-command:active { transform: none; }
 .gj button.mod-cta, .gj button.mg-command.mod-cta { background: var(--gd-accent); color: var(--gd-on-accent); }
 .gj button.mod-cta:hover { background: color-mix(in srgb, var(--gd-accent) 88%, var(--text-normal)); }
 /* 文字ボタンは2種類（v7.1.6）。どちらも背景は出さず、文字色の変化で応える（v7.1.7）。
@@ -848,22 +850,26 @@
 .gj button.gd-heart.gd-wall-heart:disabled { opacity: .5; }
 
 /* ───────── 17. 通知（トースト）と「たった今記録した」 ───────── */
-/* トースト：右上に浮かべる。不透明の背景・はっきりした枠線と影・左端の色の帯とアイコンで種類が分かる */
+/* トースト：右上に浮かべる。不透明の背景・はっきりした枠線と影・色の丸に入ったアイコンで種類が分かる */
 .gd-toast-layer { position: fixed; top: var(--gd-toast-top, 52px); transition: top .16s var(--gd-ease); right: 16px; z-index: var(--layer-notice, 80); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; width: min(352px, calc(100vw - 32px)); pointer-events: none; }
 .gj.gd-toast {
   --gd-toast-tone: var(--color-green, #2e9d5b);
   position: relative; pointer-events: auto; display: flex; align-items: flex-start; gap: var(--gd-s2); width: 100%; box-sizing: border-box;
-  padding: var(--gd-s2) var(--gd-s1) var(--gd-s2) calc(var(--gd-s3) + 4px); border-radius: var(--gd-r3); overflow: hidden;
+  padding: var(--gd-s2) var(--gd-s1) var(--gd-s2) var(--gd-s2); border-radius: var(--gd-r3); overflow: hidden;
   background: var(--background-primary); color: var(--text-normal);
   border: 1px solid color-mix(in srgb, var(--text-normal) 18%, var(--background-primary));
   box-shadow: 0 8px 24px rgb(0 0 0 / .16), 0 1px 3px rgb(0 0 0 / .08);
 }
-.gj.gd-toast::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--gd-toast-tone); }
+/* 種類の色は、左のアイコンの丸だけに出す（左端の帯は、角丸の片側だけが丸くなるのでやめた。v8.1.0） */
 .theme-dark .gj.gd-toast { background: var(--background-secondary); border-color: color-mix(in srgb, var(--text-normal) 24%, var(--background-secondary)); box-shadow: 0 8px 24px rgb(0 0 0 / .45), 0 1px 3px rgb(0 0 0 / .3); }
 .gj.gd-toast.gd-toast-info, .gj.gd-toast.gd-toast-progress { --gd-toast-tone: var(--gd-accent); }
 .gj.gd-toast.gd-toast-warning { --gd-toast-tone: var(--color-orange, #d9822b); }
 .gj.gd-toast.gd-toast-error { --gd-toast-tone: var(--gd-danger); }
-.gj.gd-toast .gd-toast-icon { flex: none; width: 18px; height: 18px; margin-top: 3px; fill: none; stroke: var(--gd-toast-tone); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.gj.gd-toast .gd-toast-icon {
+  flex: none; box-sizing: content-box; width: 16px; height: 16px; padding: 4px; margin-top: 1px; border-radius: 50%;
+  background: color-mix(in srgb, var(--gd-toast-tone) 16%, transparent);
+  fill: none; stroke: var(--gd-toast-tone); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+}
 .gj.gd-toast.gd-toast-progress .gd-toast-icon { animation: gd-spin 1s linear infinite; }
 @keyframes gd-spin { to { transform: rotate(360deg); } }
 .gj.gd-toast .gd-toast-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--gd-s2); padding: 2px 0; }
@@ -1018,6 +1024,10 @@
 .gj .gd-memory-grid > button.gd-memory-photo:focus-visible { outline: 2px solid var(--gd-accent); outline-offset: 2px; }
 .gj input[type=checkbox]:checked:not(.gj5-check) { background-color: var(--gd-accent); border-color: var(--gd-accent); }
 .gj input[type=checkbox]:not(.gj5-check):focus-visible { box-shadow: 0 0 0 2px var(--gd-accent-soft); }
+/* 写真・会話ログ・動画の選ぶ印：キーボードで選んだときだけ、白い縁はそのままに外側へ線を出す（マウスで押したあとは出さない。ui.js の pointerPick。v8.1.0） */
+.gj label:is(.gj-pick, .gd-file-pick) > input[type=checkbox]:focus-visible { box-shadow: inset 0 0 0 1.5px #fff, 0 1px 3px rgb(0 0 0 / .3); outline: 2px solid var(--gd-accent); outline-offset: 2px; }
+.gj label:is(.gj-pick, .gd-file-pick) > input[type=checkbox]:checked:focus-visible { box-shadow: none; }
+.gj label.gd-file-pick:not(:has(.gd-video-card)) > input[type=checkbox]:not(:checked):focus-visible { box-shadow: inset 0 0 0 1.5px var(--text-faint); }
 
 /* ───────── 22. v6.21 初回ガイド・メンテナンス ───────── */
 .gj-modal.gd-health { width: min(560px, calc(100vw - 32px)); }
@@ -1273,13 +1283,19 @@ img.gd-img-wait { visibility: hidden; }
 .modal.gj-modal.gd-video-modal { width: min(960px, calc(100vw - 32px)); }
 .gd-video-modal .gj .gd-video-frame { border-radius: var(--gd-r3); overflow: hidden; }
 /* ダウンロードから選ぶ */
-.modal.gj-modal.gd-downloads { width: min(560px, calc(100vw - 32px)); }
+.modal.gj-modal.gd-chooser { width: min(600px, calc(100vw - 32px)); }
+.gj .gd-chooser-tabs { align-self: flex-start; max-width: 100%; overflow-x: auto; }
+.gj .gd-chooser-tabs > button.mg-command.active { background: var(--background-primary); color: var(--text-normal); box-shadow: 0 1px 2px rgb(0 0 0 / .1); }
+.theme-dark .gj .gd-chooser-tabs > button.mg-command.active { background: color-mix(in srgb, var(--text-normal) 14%, var(--background-primary)); }
+.gj .gd-chooser-note { margin: 0; }
+.gj button.gd-chooser-other { align-self: flex-start; }
+.gj .gd-download-thumb { flex: none; width: 56px; height: 42px; border-radius: var(--gd-r1, 6px); overflow: hidden; background: var(--gd-fill); display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); }
+.gj .gd-download-thumb > :is(img, video) { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gj .gd-download-thumb.icon svg { width: 18px; height: 18px; }
 .gj .gd-download-list { display: flex; flex-direction: column; max-height: min(52vh, 520px); overflow-y: auto; margin: 0 calc(var(--gd-s2) * -1); }
-.gj label.gd-download-row { display: flex; align-items: center; gap: var(--gd-s3); min-height: 44px; padding: var(--gd-s1) var(--gd-s2); border-radius: var(--gd-r2); cursor: pointer; }
+.gj label.gd-download-row { display: flex; align-items: center; gap: var(--gd-s3); min-height: 54px; padding: 6px var(--gd-s2); border-radius: var(--gd-r2); cursor: pointer; }
 .gj label.gd-download-row:hover { background: var(--gd-fill); }
 .gj label.gd-download-row > input[type=checkbox] { flex: none; margin: 0; }
-.gj .gd-download-icon { flex: none; display: inline-flex; color: var(--text-muted); }
-.gj .gd-download-icon svg { width: 16px; height: 16px; }
 .gj .gd-download-text { display: flex; flex-direction: column; min-width: 0; }
 .gj .gd-download-text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gj .gd-download-text > small { font-variant-numeric: tabular-nums; }

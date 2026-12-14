@@ -14,6 +14,7 @@ import {
   miniDialog,
   motion,
   notify,
+  pointerPick,
   popMenu,
   quietName,
   select,
@@ -493,6 +494,7 @@ export function albumSelection(view, album, room) {
         k = id(item);
       const cb = input(cell, 'checkbox', '', tr('この写真を選択'));
       cb.className = 'gj5-check';
+      pointerPick(cb);
       cb.dataset.pickKey = k;
       cb.checked = keys.has(k);
       const toggle = on => {

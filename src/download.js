@@ -17,6 +17,51 @@ export function downloadsFolder() {
   } catch {}
   return nodePath.join(os.homedir(), 'Downloads');
 }
+// ファイルを選ぶ画面で並べる、よく使うフォルダ（v8.1.0）。ないフォルダは並べない
+export function userFolders(platform = process.platform) {
+  const home = os.homedir();
+  const at = (key, fallback) => {
+    try {
+      const dir = require('electron').remote?.app?.getPath(key);
+      if (dir) return dir;
+    } catch {}
+    return nodePath.join(home, fallback);
+  };
+  const mac = platform === 'darwin';
+  const list = [
+    {key: 'downloads', label: lang() === 'en' ? 'Downloads' : 'ダウンロード', path: downloadsFolder()},
+    {key: 'desktop', label: tr('デスクトップ'), path: at('desktop', 'Desktop')},
+    {key: 'pictures', label: mac ? tr('ピクチャ') : tr('画像'), path: at('pictures', 'Pictures')},
+    {key: 'videos', label: mac ? tr('ムービー') : tr('ビデオ'), path: at('videos', mac ? 'Movies' : 'Videos')}
+  ];
+  return list.filter((f, i) => {
+    if (i === 0) return true;
+    try {
+      return fs.existsSync?.(f.path) ?? true;
+    } catch {
+      return false;
+    }
+  });
+}
+// 保管庫の外のファイルを、画面に出せる URL にする（サムネイル用）。
+// Obsidian の保管庫のファイルの URL（app://…/保管庫/…）から、保管庫の場所を基準にたどる。作れなければ ''
+export function localUrl(app, full) {
+  try {
+    const a = app.vault.adapter,
+      base = a.getBasePath?.();
+    if (!base || !a.getResourcePath) return '';
+    const probe = a.getResourcePath('gd-probe').split('?')[0];
+    if (!probe.endsWith('gd-probe')) return '';
+    const rel = nodePath
+      .relative(base, full)
+      .split(nodePath.sep)
+      .map(seg => (seg === '..' ? seg : encodeURIComponent(seg)))
+      .join('/');
+    return new URL(rel, probe.slice(0, -'gd-probe'.length)).href;
+  } catch {
+    return '';
+  }
+}
 // 保存したファイルを OS のファイル管理アプリで見せるボタンの名前
 export function revealLabel(platform = process.platform) {
   if (platform === 'darwin') return tr('Finderで表示');

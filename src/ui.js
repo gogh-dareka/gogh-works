@@ -288,6 +288,16 @@ export function prepareForSnapshot(root) {
     }
   };
 }
+// 選ぶ印（チェックボックス）をマウスで押したときは、押したあとに選択の枠（フォーカスの線）を残さない。
+// キーボード（Tab・Space）で選んだときだけ線が出るので、見た目がそろう（v8.1.0）
+export function pointerPick(target) {
+  let pointer = 0;
+  target.addEventListener('pointerdown', () => (pointer = Date.now()), true);
+  target.addEventListener('change', e => {
+    if (Date.now() - pointer < 1500 && e.target instanceof HTMLInputElement)
+      requestAnimationFrame(() => e.target.blur());
+  });
+}
 // ダイアログを閉じるときも、開くとき（styles.css の gd-modal-in）と同じくらい短く、薄れて消える（v8.1.0）。
 // 閉じる処理（onClose など）は待たせずにすぐ済ませ、見た目だけを写し（中身は押せない）で消していく
 function leaveMotion(modal) {
@@ -531,16 +541,13 @@ export function popMenu(anchor, build, label = '') {
 // - kind：success（完了・既定）／info（お知らせ）／warning（注意）／error（失敗）／progress（進行中。自動では消えない）
 // - すべてに × を付ける。アクションのボタンを押したら、すぐ閉じる
 // - 表示時間：ふつう 3 秒、アクション付き 5 秒、失敗 6 秒（長い文は少し延ばす）。カーソルを乗せているあいだは止める
+// 色の丸（styles.css）の中に描く印だけ。丸い枠は丸の背景が受け持つ（v8.1.0）
 const TOAST_ICONS = {
-  success: ['M22 11.1V12a10 10 0 1 1-5.9-9.1', 'M22 4 12 14.01l-3-3'],
-  info: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z', 'M12 16v-4', 'M12 8h.01'],
-  warning: [
-    'm21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z',
-    'M12 9v4',
-    'M12 17h.01'
-  ],
-  error: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z', 'm15 9-6 6', 'm9 9 6 6'],
-  progress: ['M21 12a9 9 0 1 1-6.22-8.56']
+  success: ['M20 6 9 17l-5-5'],
+  info: ['M12 16v-5', 'M12 8h.01'],
+  warning: ['M12 7v6', 'M12 17h.01'],
+  error: ['m17 7-10 10', 'm7 7 10 10'],
+  progress: ['M21 12a9 9 0 1 1-6.219-8.56']
 };
 function toastIcon(parent, kind) {
   const ns = 'http://www.w3.org/2000/svg',

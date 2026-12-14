@@ -118,7 +118,7 @@ Type part of a room name, host name, or room ID into the search box on the Rooms
 
 ### Chat logs and videos
 
-Chat logs exported from gogh (CSV) and recorded videos (MP4, MOV, WebM) work like photos: put them in the queue folder, or drag them onto the logging screen, and they appear at the top. Files in Downloads can be added with “Choose from Downloads…” under “+ Add”. They're logged to the chosen room, a chat log on the day of its first message and a video on the date in its file name.
+Chat logs exported from gogh (CSV) and recorded videos (MP4, MOV, WebM) work like photos: put them in the queue folder, or drag them onto the logging screen, and they appear at the top. Files in Downloads or other folders can be chosen with “+ Add”. They're logged to the chosen room, a chat log on the day of its first message and a video on the date in its file name.
 
 On the room page they appear below that day's photos. Click a chat log to read it as a conversation. Messages from your name on My page, or from your avatars' names, appear as yours, on the right. Click a name to switch. Switch to “Table” to see the file as it was exported.
 

@@ -68,7 +68,13 @@ fs.mkdirSync(out, {recursive: true});
         opaque: [...document.querySelectorAll('.gd-toast')].every(
           t => !/rgba\(.*, 0(\.\d+)?\)$/.test(getComputedStyle(t).backgroundColor)
         ),
-        bar: getComputedStyle(document.querySelector('.gd-toast'), '::before').width,
+        // v8.1.0：左端の色の帯はやめ、種類の色はアイコンの丸に出す
+        bar: getComputedStyle(document.querySelector('.gd-toast'), '::before').content,
+        tinted: [...document.querySelectorAll('.gd-toast-icon')].every(
+          i =>
+            getComputedStyle(i).backgroundColor !== 'rgba(0, 0, 0, 0)' &&
+            getComputedStyle(i).borderRadius === '50%'
+        ),
         icons: [...document.querySelectorAll('.gd-toast')].every(t => t.querySelector('svg.gd-toast-icon'))
       };
     });
@@ -218,7 +224,13 @@ fs.mkdirSync(out, {recursive: true});
     await p.close();
   }
   const look = t =>
-    t.rightGap === 16 && t.width <= 352 && t.allHaveClose && t.opaque && t.bar === '4px' && t.icons;
+    t.rightGap === 16 &&
+    t.width <= 352 &&
+    t.allHaveClose &&
+    t.opaque &&
+    t.bar === 'none' &&
+    t.tinted &&
+    t.icons;
   require('./spec')('toast', R, [
     [
       '右上・幅 352px 以内・不透明・左端 4px の帯とアイコン・すべてに ×（ライト／ダーク・v7.1.2〜v7.1.4）',
