@@ -523,8 +523,8 @@
 .gj input.gj5-check:checked {
   background: var(--gd-accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.3 2.3 4.7-5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat;
 }
-.gj :is(input.gj5-check, label.gj-pick > input[type=checkbox])::after, .gj :is(input.gj5-check, label.gj-pick > input[type=checkbox])::before { content: none !important; display: none !important; }
-.gj :is(input.gj5-check, label.gj-pick > input[type=checkbox]) { border: 0 !important; -webkit-mask: none !important; mask: none !important; }
+.gj :is(input.gj5-check, label:is(.gj-pick, .gd-file-pick) > input[type=checkbox])::after, .gj :is(input.gj5-check, label:is(.gj-pick, .gd-file-pick) > input[type=checkbox])::before { content: none !important; display: none !important; }
+.gj :is(input.gj5-check, label:is(.gj-pick, .gd-file-pick) > input[type=checkbox]) { border: 0 !important; -webkit-mask: none !important; mask: none !important; }
 .gj input.gj5-check:focus-visible { outline: 2px solid var(--gd-accent); outline-offset: 2px; }
 .gj .gj5-selecting input.gj5-check { display: block; }
 .gj .gj5-selecting .gj-album > div { cursor: pointer; }
@@ -1266,8 +1266,10 @@ img.gd-img-wait { visibility: hidden; }
 .gj label.gd-file-pick:has(.gd-video-card) > input[type=checkbox]:checked { background-color: var(--gd-accent); box-shadow: none; }
 .gj .gd-file-cell.selected > label.gd-file-pick > :is(.gd-log-card, .gd-video-card) { box-shadow: inset 0 0 0 3px var(--gd-accent); }
 .gj .gd-file-cell.selected .gd-video-frame { margin: 3px 3px 0; border-radius: calc(var(--gd-r3) - 3px) calc(var(--gd-r3) - 3px) 0 0; overflow: hidden; }
-.gj .gd-video-play { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgb(0 0 0 / .45); color: #fff; pointer-events: none; }
-.gj .gd-video-play svg { width: 20px; height: 20px; margin-left: 2px; }
+.gj button.gd-video-play { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgb(0 0 0 / .5); color: #fff; box-shadow: 0 1px 6px rgb(0 0 0 / .3); }
+.gj button.gd-video-play:hover { background: rgb(0 0 0 / .65); }
+.gj button.gd-video-play:active { transform: scale(.94); background: rgb(0 0 0 / .7); }
+.gj button.gd-video-play svg { width: 20px; height: 20px; margin-left: 2px; fill: currentColor; }
 .modal.gj-modal.gd-video-modal { width: min(960px, calc(100vw - 32px)); }
 .gd-video-modal .gj .gd-video-frame { border-radius: var(--gd-r3); overflow: hidden; }
 /* ダウンロードから選ぶ */

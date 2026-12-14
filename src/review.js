@@ -1109,7 +1109,7 @@ export class Review extends Modal {
         action(bar, tr('開く'), () =>
           logViewer(this.p, {file: x.file, name: x.name, log: x.log, date: x.date})
         );
-      else action(bar, tr('再生'), () => videoPlayer(this.p, {file: x.file, name: x.name, src: x.src}));
+      else action(bar, tr('拡大'), () => videoPlayer(this.p, {file: x.file, name: x.name, src: x.src}));
       tip(
         action(bar, '⋯', () => this.editFile(x)),
         x.kind === 'log' ? tr('会話ログの操作') : tr('動画の操作')

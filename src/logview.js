@@ -140,7 +140,8 @@ export function logCard(parent, p, entry, {menu, compact = false, still = false}
       });
   return card;
 }
-// 動画のカード。entry：{file, name, src}。still：記録画面（操作の列を出さず、最初のこまと ▶ の印だけ。再生は videoPlayer）
+// 動画のカード。entry：{file, name, src}。still：記録画面（最初は操作の列を出さず、真ん中の ▶ でその場で再生する。
+// ▶ を押しても選ぶ印は切り替わらない。カードの余白を押すと切り替わる）
 export function videoCard(parent, p, entry, {menu, still = false} = {}) {
   const card = el(parent, 'div', '', 'gd-video-card');
   card.dataset.gdPath = entry.file?.path || '';
@@ -149,7 +150,6 @@ export function videoCard(parent, p, entry, {menu, still = false} = {}) {
   if (src) {
     const v = el(frame, 'video');
     v.controls = !still;
-    v.muted = still;
     v.preload = 'metadata';
     v.playsInline = true;
     // 最初のこま（0 秒ちょうどは黒いことがある）
@@ -160,7 +160,28 @@ export function videoCard(parent, p, entry, {menu, still = false} = {}) {
       iconBadge(frame, 'film', 'gd-video-missing');
       el(frame, 'small', tr('この形式は再生できません'), 'gd-video-note');
     });
-    if (still) iconBadge(frame, 'play', 'gd-video-play');
+    if (still) {
+      const play = action(
+        frame,
+        '',
+        async () => {
+          play.hidden = true;
+          v.controls = true;
+          try {
+            await v.play();
+          } catch {}
+        },
+        'gd-video-play'
+      );
+      setIcon(play, 'play');
+      tip(play, tr('再生'));
+      // 押したのがラベルの中でも、選ぶ印は切り替えない
+      play.addEventListener('click', e => e.preventDefault());
+      v.addEventListener('ended', () => {
+        v.controls = false;
+        play.hidden = false;
+      });
+    }
   }
   const info = el(card, 'div', '', 'gd-video-info');
   iconBadge(info, 'film', 'gd-video-icon');
