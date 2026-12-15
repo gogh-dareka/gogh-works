@@ -86,7 +86,9 @@ const url = 'http://127.0.0.1:' + (process.env.PORT || 8765) + '/preview/index.h
       // 枠ごと広がる（写真が先、枠があとの二段にならない）
       frame: m.getAnimations().some(a => a.effect.getTiming().duration === 200 && a.effect.getKeyframes()[0].transform !== 'none'),
       photoStill: [...m.querySelectorAll('.gd-stage img')].every(i => !i.getAnimations().some(a => a.effect.getKeyframes().some(k => k.transform))),
-      photo: !!m.querySelector('.gd-stage img')
+      photo: !!m.querySelector('.gd-stage img'),
+      // 広がっている間はサムネイルの代わりのまま（大きい写真は広がり終わってから重ねる。途中で描き込むとコマが飛ぶ）
+      standInOnly: [...m.querySelectorAll('.gd-stage img')].every(i => i.classList.contains('gd-stand-in'))
     };
   });
   R.openBg = await p.evaluate(() => {
@@ -102,7 +104,8 @@ const url = 'http://127.0.0.1:' + (process.env.PORT || 8765) + '/preview/index.h
     const m = document.querySelector('.modal-container:not(.gd-leaving) .modal.gj-lightbox');
     return {
       hidden: m.classList.contains('gd-zoom-open'),
-      foot: Number(getComputedStyle(m.querySelector('footer')).opacity)
+      foot: Number(getComputedStyle(m.querySelector('footer')).opacity),
+      full: [...m.querySelectorAll('.gd-stage img')].some(i => !i.classList.contains('gd-stand-in'))
     };
   });
   await closeWith('outside');
@@ -121,6 +124,10 @@ const url = 'http://127.0.0.1:' + (process.env.PORT || 8765) + '/preview/index.h
     [
       '開くとき：開いた瞬間から、枠ごとサムネイルの場所から 0.2秒で広がる（写真は枠の中で動かない）',
       R => R.openZoom.frame && R.openZoom.photoStill && R.openZoom.photo
+    ],
+    [
+      '広がっている間はサムネイルの代わりのまま、広がり終わってから大きい写真を重ねる',
+      R => R.openZoom.standInOnly && R.openDone.full
     ],
     ['広がり終わると、枠と下の操作が出る', R => !R.openDone.hidden && R.openDone.foot === 1],
     [

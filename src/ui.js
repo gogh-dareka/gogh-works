@@ -942,7 +942,8 @@ export function preview(p, items, index, extra, origin) {
   // 枠・ファイル名・下の操作と後ろの暗い背景は、そのあいだに薄れる。戻り終わってから本当に閉じる（leaveMotion の gdHold）
   const BACK = {duration: 180, easing: 'cubic-bezier(.25,0,.2,1)'};
   m.gdHold = () => {
-    const photo = full?.isConnected ? full : null;
+    // 大きい写真に差し替える前なら、サムネイルの代わりを戻す
+    const photo = full?.isConnected ? full : stage?.querySelector('img.gd-stand-in') || null;
     const target = photo && source();
     const box = photo?.getBoundingClientRect();
     const to = target?.isConnected ? target.getBoundingClientRect() : null;
@@ -1080,7 +1081,8 @@ export function preview(p, items, index, extra, origin) {
     // 動き出しは穏やかに、あとは減速してぴたりと止まる（最初の1コマで一気に大きくならない）
     const zoomTiming = {duration: 200, easing: 'cubic-bezier(.2,0,0,1)'};
     const settle = () => m.modalEl.classList.remove('gd-zoom-open');
-    let zoomed = false;
+    let zoomed = false,
+      zooming = null;
     const zoomIn = (node, from) =>
       requestAnimationFrame(() => {
         if (zoomed || !node.isConnected) return;
@@ -1090,7 +1092,7 @@ export function preview(p, items, index, extra, origin) {
         if (!r.width || !r.height || !f.width || !box.width) return settle();
         zoomed = true;
         m.modalEl.style.transformOrigin = '50% 50%';
-        m.modalEl.animate([{transform: toward(f, fit(node, r), box)}, {transform: 'none'}], zoomTiming);
+        zooming = m.modalEl.animate([{transform: toward(f, fit(node, r), box)}, {transform: 'none'}], zoomTiming);
         hide(from, zoomTiming.duration);
         settle();
       });
@@ -1105,12 +1107,20 @@ export function preview(p, items, index, extra, origin) {
         const standIn = opening && stage.querySelector('img.gd-stand-in');
         full = img;
         if (standIn) {
-          // サムネイルの代わりの上に大きい写真を重ね、描かれてから代わりを外す（一瞬消えない。写真は枠の中で動かないので、
-          // 広がっている途中でもそのまま差し替えられる）
+          // 大きい写真は、広がり終わってからサムネイルの代わりの上に重ね、0.12秒で薄く出してから代わりを外す。
+          // 広がっている途中に大きい写真を初めて描くと、その描き込みでコマが飛ぶ（はじめて開く写真でカクつく）ため
           img.dataset.gdInstant = '';
-          stage.append(img);
-          requestAnimationFrame(() => requestAnimationFrame(() => standIn.remove()));
-          zoomIn(img, standIn.gdFrom);
+          const swap = () => {
+            if (full !== img || closing || !stage.contains(standIn)) return;
+            stage.append(img);
+            motion(img, [{opacity: 0}, {opacity: 1}], 120);
+            setTimeout(() => standIn.remove(), 140);
+          };
+          if (zooming?.playState === 'running') zooming.finished.then(swap, swap);
+          else {
+            swap();
+            zoomIn(img, standIn.gdFrom);
+          }
         } else {
           stage.replaceChildren(img);
           requestAnimationFrame(() => {
