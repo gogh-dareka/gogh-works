@@ -667,6 +667,13 @@
 .modal.gj-modal.gj-lightbox.gd-no-enter { animation: none; }
 .modal.gj-modal.gj-lightbox.gd-zoom-open { background-color: transparent; border-color: transparent; box-shadow: none; }
 .modal.gj-modal.gj-lightbox.gd-zoom-open > :not(.modal-content), .gj-lightbox.gd-zoom-open .gj .gj-scroll > small, .gj-lightbox.gd-zoom-open .gj footer.gj-foot { opacity: 0; transition: none; }
+/* 閉じるとき（ui.js の gd-zoom-close）：写真はその場で元のサムネイルへ縮んで戻り、枠と文字はそのあいだに薄れる。
+   写真が枠の外（ページのサムネイルの場所）まで出ていけるよう、切り取りをやめる */
+.modal.gj-modal.gj-lightbox.gd-zoom-close { background-color: transparent; border-color: transparent; box-shadow: none; transition-duration: .12s; }
+.modal.gj-modal.gj-lightbox.gd-zoom-close > :not(.modal-content), .gj-lightbox.gd-zoom-close .gj .gj-scroll > small, .gj-lightbox.gd-zoom-close .gj footer.gj-foot { opacity: 0; transition: opacity .1s ease-out; }
+.modal.gj-modal.gj-lightbox.gd-zoom-close, .gj-lightbox.gd-zoom-close .modal-content, .gj-lightbox.gd-zoom-close .gj, .gj-lightbox.gd-zoom-close .gj-scroll, .gj-lightbox.gd-zoom-close .gd-stage { overflow: visible !important; }
+/* 写真が広がる・戻る間は、ページ側の元のサムネイルを隠す */
+img.gd-zoom-source { visibility: hidden !important; }
 .gj-lightbox .gj footer.gj-foot > span { color: var(--text-muted); font-variant-numeric: tabular-nums; min-width: 64px; text-align: center; }
 
 /* フォーム（部屋の作成・編集など） */
@@ -804,7 +811,6 @@
 .modal-container.gd-leaving .modal.gj-modal { animation: none; }
 /* 消えていく写しの中の写真は、表示し直しの動き（gd-image-in）を繰り返さない。繰り返すと写真だけが先に消えて見える */
 .modal-container.gd-leaving * { animation: none !important; }
-.modal-container.gd-leaving.gd-zooming .gd-stage img { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .gj *, .gj *::before, .gj *::after, .modal.gj-modal, .modal-container:has(> .modal.gj-modal) > .modal-bg { animation-duration: 1ms !important; transition-duration: 1ms !important; }
   .gj button:active, .gj button.gj-tile:active > img { transform: none !important; }
@@ -1191,7 +1197,6 @@
 /* v8.0.0：これまで要素の style に直接書いていたもの（審査の決まりに合わせてクラスと CSS 変数に） */
 img.gd-img-wait { visibility: hidden; }
 .gd-glide-instant { scroll-behavior: auto !important; }
-.gd-zoom-ghost { position: fixed; left: var(--gd-ghost-x); top: var(--gd-ghost-y); width: var(--gd-ghost-w); height: var(--gd-ghost-h); object-fit: contain; z-index: 9999; pointer-events: none; }
 /* 8.0.1：アクセント色の変数は .gj で組み立てるので、選んでいる途中の色（--mg-button-*）を「カスタム」の行とピッカーに
    映すときは、この2つの要素でも組み立て直す（色見本・「適用」ボタンなどがピッカーの操作に連動する） */
 .gj .gd-color-row, .gj .gd-color-editor {

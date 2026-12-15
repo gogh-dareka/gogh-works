@@ -1,5 +1,6 @@
 // v8.1.0：ダイアログは、× を押しても外を押しても同じく薄れて消える（× は Obsidian が開いたときの close を直接呼ぶため、
-// プレビューでも × に「開いたときの close」を付け直して確かめる）。写真を大きく見る画面も同じ動きで、写真は元の場所へ縮んで戻る（写しの写真は隠す）
+// プレビューでも × に「開いたときの close」を付け直して確かめる）。写真を大きく見る画面は、写しを作らず、
+// その場で写真を元のサムネイルの場所へ縮めて戻し（0.18秒）、戻り終わってから閉じる。広がる・戻る間は元のサムネイルを隠す
 const {chromium} = require('playwright');
 const url = 'http://127.0.0.1:' + (process.env.PORT || 8765) + '/preview/index.html';
 (async () => {
@@ -47,29 +48,36 @@ const url = 'http://127.0.0.1:' + (process.env.PORT || 8765) + '/preview/index.h
         // 写しの中の写真は、表示し直しの動きを繰り返さない（写真だけが先に消えない）
         imageSteady: !img || img.getAnimations().length === 0,
         // 写しの中の写真と、元の場所へ戻る写真は、本物（展開済み）を使う
-        realImages: [
-          ...(g?.querySelectorAll('img') || []),
-          ...document.querySelectorAll('.gd-zoom-ghost')
-        ].every(i => i.complete && i.naturalWidth > 0),
-        zoomBack: !!document.querySelector('.gd-zoom-ghost')
+        realImages: [...(g?.querySelectorAll('img') || [])].every(i => i.complete && i.naturalWidth > 0),
+        // 写真を大きく見る画面：写しは作らず（ダイアログは1つだけ）、写真はその場で縮んで戻り、元のサムネイルは隠れている
+        containers: document.querySelectorAll('.modal-container').length,
+        zoomBack: [...(g?.querySelectorAll('.gd-stage img') || [])].some(i =>
+          i.getAnimations().some(a => a.effect.getTiming().duration === 180)
+        ),
+        photoOpacity: (i => (i ? Number(getComputedStyle(i).opacity) : null))(g?.querySelector('.gd-stage img')),
+        sourceHidden: !!document.querySelector('.gj-main img.gd-zoom-source')
       };
     });
     await p.waitForTimeout(400);
     const gone = await p.evaluate(
       () => !document.querySelector('.gd-leaving') && !document.querySelector('.modal-container .modal')
     );
-    return {...during, gone};
+    const shownAgain = await p.evaluate(() => !document.querySelector('img.gd-zoom-source'));
+    return {...during, gone, shownAgain};
   };
   const R = {};
   // 写真を大きく見る画面
-  await p.evaluate(() => document.querySelector('details[data-day="2026-11-29"] .gd-album-photo').click());
+  const photo = 'details[data-day="2026-11-29"] .gd-album-photo';
+  await p.click(photo);
+  await p.waitForTimeout(40);
+  R.openSource = await p.evaluate(() => !!document.querySelector('img.gd-zoom-source'));
   await p.waitForTimeout(800);
   R.lightboxX = await closeWith('x');
-  await p.evaluate(() => document.querySelector('details[data-day="2026-11-29"] .gd-album-photo').click());
+  await p.click(photo);
   await p.waitForTimeout(800);
   R.lightboxOutside = await closeWith('outside');
   // 開くとき：後ろの暗い背景も、本体と同じ 0.18秒でふわっと出る
-  await p.evaluate(() => document.querySelector('details[data-day="2026-11-29"] .gd-album-photo').click());
+  await p.click(photo);
   await p.waitForFunction(() =>
     document.querySelector('.modal-container:not(.gd-leaving) .modal.gj-lightbox')
   );
@@ -116,16 +124,27 @@ const url = 'http://127.0.0.1:' + (process.env.PORT || 8765) + '/preview/index.h
       R => R.openBg.duration === 180 && R.openBg.opacity < 0.9
     ],
     [
-      '写真を大きく見る画面：× でも薄れて消える（ほかのダイアログと同じ 0.14秒）',
-      R => R.lightboxX.ghost && R.lightboxX.duration === 140 && R.lightboxX.gone && R.lightboxX.imageSteady
+      '開くとき：広がる間は、ページ側の元のサムネイルを隠す（写真が2枚に見えない）',
+      R => R.openSource
+    ],
+    [
+      '写真を大きく見る画面：× では、写しを作らず、写真がその場で元の場所へ 0.18秒で縮んで戻り、戻り終わってから閉じる',
+      R =>
+        R.lightboxX.containers === 1 &&
+        R.lightboxX.zoomBack &&
+        R.lightboxX.photoOpacity === 1 &&
+        R.lightboxX.sourceHidden &&
+        R.lightboxX.gone &&
+        R.lightboxX.shownAgain
     ],
     [
       '写真を大きく見る画面：外を押しても同じ',
       R =>
-        R.lightboxOutside.ghost &&
-        R.lightboxOutside.duration === 140 &&
+        R.lightboxOutside.containers === 1 &&
+        R.lightboxOutside.zoomBack &&
+        R.lightboxOutside.photoOpacity === 1 &&
         R.lightboxOutside.gone &&
-        R.lightboxOutside.imageSteady
+        R.lightboxOutside.shownAgain
     ],
     [
       'ふつうのダイアログ：× でも薄れて消える（0.14秒）',

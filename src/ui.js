@@ -339,11 +339,27 @@ function leaveMotion(modal) {
   const own = modal.close;
   const close = (...args) => own.apply(modal, args);
   const leave = (...args) => {
-    if (modal.gdClosing) return;
+    if (modal.gdClosing || modal.gdHeld) return;
     modal.gdClosing = true;
     const container = modal.containerEl,
       win = container?.ownerDocument?.defaultView;
     const still = !!container?.isConnected && !win?.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // 写真を大きく見る画面は、写しを作らず、その場で写真を元の場所へ縮めて戻し、戻り終わってから閉じる（gdHold）。
+    // 写真を別の場所へ付け替えると、Obsidian では大きい写真の描き直しが起きて、一瞬何も映らなくなるため
+    const hold = still ? modal.gdHold?.() || 0 : 0;
+    if (hold) {
+      modal.gdClosing = false;
+      modal.gdHeld = true;
+      setTimeout(() => {
+        modal.gdClosing = true;
+        try {
+          close(...args);
+        } finally {
+          modal.gdClosing = modal.gdHeld = false;
+        }
+      }, hold);
+      return;
+    }
     const ghost = still ? container.cloneNode(true) : null;
     // 写しの写真は読み込み直し（展開し直し）になり、最初の数コマ抜けることがあるので、
     // 閉じたあとに本物の写真（展開済み）を写しへ移す
@@ -356,20 +372,14 @@ function leaveMotion(modal) {
     }
     if (!ghost || container.isConnected) return result;
     ghost.classList.add('gd-leaving');
-    // 写真を大きく見る画面で、写真が元の場所へ縮んで戻る動き（gd-zoom-ghost）があるときは、写しの写真は隠し、
-    // 戻っていく写真が上に見えるようにする（写真が2枚にならない）
-    const zoom = container.ownerDocument.querySelector('.gd-zoom-ghost');
-    if (zoom) ghost.classList.add('gd-zooming');
     [...ghost.querySelectorAll('img')].forEach((copy, k) => {
       const real = reals[k];
-      // 元の場所へ戻る動きに使った写真（ページへ移ったもの）はそのまま
       if (real && !real.isConnected) copy.replaceWith(real);
     });
     ghost.removeAttribute('id');
     ghost.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
     ghost.querySelectorAll('video').forEach(v => v.removeAttribute('src'));
-    if (zoom) zoom.before(ghost);
-    else container.ownerDocument.body.append(ghost);
+    container.ownerDocument.body.append(ghost);
     const box = ghost.querySelector('.modal'),
       bg = ghost.querySelector('.modal-bg');
     const ease = {duration: 140, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards'};
@@ -904,35 +914,84 @@ export function preview(p, items, index, extra, origin) {
     'px) scale(' +
     Math.min(a.width / b.width, a.height / b.height) +
     ')';
+  // img の箱のうち、写真そのものが映っている部分（object-fit: contain）。広がる・戻る大きさは、箱ではなく写真で合わせる
+  const fit = (img, r) => {
+    const w = img.naturalWidth,
+      h = img.naturalHeight;
+    if (!w || !h) return r;
+    const k = Math.min(r.width / w, r.height / h);
+    return {x: r.x + (r.width - w * k) / 2, y: r.y + (r.height - h * k) / 2, width: w * k, height: h * k};
+  };
+  // 広がる・戻る間は、ページ側の元のサムネイルを隠す（写真がそこから出て、そこへ戻っていくように見える。2枚に見えない）
+  const hidden = new Set();
+  const hide = (node, ms) => {
+    if (!node?.classList) return;
+    node.classList.add('gd-zoom-source');
+    hidden.add(node);
+    setTimeout(() => {
+      node.classList.remove('gd-zoom-source');
+      hidden.delete(node);
+    }, ms);
+  };
+  let stage,
+    closing = false;
   const m = new Modal(p.app);
+  // 閉じるとき（×・外・Esc・スペース）：写真は付け替えず、その場で元のサムネイルの場所へ縮めて戻す。
+  // 戻る途中はくっきり見せたまま、サムネイルに重なる直前（55%）から薄れ、同じころに元のサムネイルを出して重ねて入れ替える。
+  // 枠・ファイル名・下の操作と後ろの暗い背景は、そのあいだに薄れる。戻り終わってから本当に閉じる（leaveMotion の gdHold）
+  const BACK = {duration: 180, easing: 'cubic-bezier(.25,0,.2,1)'};
+  m.gdHold = () => {
+    const photo = full?.isConnected ? full : null;
+    const target = photo && source();
+    const box = photo?.getBoundingClientRect();
+    const to = target?.isConnected ? target.getBoundingClientRect() : null;
+    const page = m.containerEl.ownerDocument.documentElement;
+    const onScreen =
+      to?.width &&
+      to.height &&
+      to.bottom > 0 &&
+      to.right > 0 &&
+      to.top < page.clientHeight &&
+      to.left < page.clientWidth;
+    closing = true;
+    // 閉じている間は押せない（下の操作・前へ／次へが反応しない）
+    m.containerEl.classList.add('gd-leaving');
+    const bg = m.containerEl.querySelector('.modal-bg');
+    bg?.animate([{opacity: getComputedStyle(bg).opacity}, {opacity: 0}], {
+      duration: 160,
+      easing: 'ease-out',
+      fill: 'forwards'
+    });
+    if (!onScreen || !box?.width) {
+      // 元の場所が見えないとき（消した・画面の外）は、ほかのダイアログと同じく、その場で薄れて消える
+      m.modalEl.animate([{opacity: 1}, {opacity: 0, transform: 'translateY(4px) scale(.99)'}], {
+        duration: 140,
+        easing: 'cubic-bezier(.4,0,1,1)',
+        fill: 'forwards'
+      });
+      return 140;
+    }
+    // 開いている途中で閉じたときは、今見えている大きさから戻す
+    const now = getComputedStyle(photo).transform;
+    stage.querySelectorAll('img').forEach(i => i !== photo && i.remove());
+    photo.getAnimations().forEach(a => a.cancel());
+    m.modalEl.classList.add('gd-zoom-close');
+    photo.animate(
+      [{transform: now && now !== 'none' ? now : 'none'}, {transform: transform(to, fit(photo, box))}],
+      {...BACK, fill: 'forwards'}
+    );
+    photo.animate([{opacity: 1}, {opacity: 1, offset: 0.55}, {opacity: 0}], {
+      duration: BACK.duration,
+      fill: 'forwards'
+    });
+    hide(target, BACK.duration * 0.55);
+    return BACK.duration;
+  };
   m.onClose = () => {
     m.gdClose?.();
+    for (const node of hidden) node.classList.remove('gd-zoom-source');
+    hidden.clear();
     const target = source();
-    if (target?.isConnected && full && full._rect) {
-      // 戻っていく写真は、写しではなく本物（展開済み）を使う。写しだと展開し直しで一瞬消えることがある
-      const rect = full._rect,
-        ghost = full;
-      ghost.getAnimations().forEach(a => a.cancel());
-      ghost.classList.add('gd-zoom-ghost');
-      for (const [k, v] of [
-        ['x', rect.x],
-        ['y', rect.y],
-        ['w', rect.width],
-        ['h', rect.height]
-      ])
-        ghost.style.setProperty('--gd-ghost-' + k, v + 'px');
-      target.ownerDocument.body.append(ghost);
-      const anim = motion(
-        ghost,
-        [
-          {opacity: 1, transform: 'none'},
-          {transform: transform(target.getBoundingClientRect(), rect), opacity: 0}
-        ],
-        130
-      );
-      if (anim) anim.onfinish = () => ghost.remove();
-      else ghost.remove();
-    }
     const replacement =
       items[index]?.key &&
       document.querySelector('[data-favorite-key="' + CSS.escape(items[index].key) + '"]');
@@ -943,7 +1002,7 @@ export function preview(p, items, index, extra, origin) {
     const {body, foot} = dialog(m, tr('写真'));
     m.modalEl.classList.add('gj-lightbox');
     // 写真は固定の枠（stage）に収める。読み込み中でも枠は潰れず、ファイル名と下の操作の列は動かない（v7.2.4）
-    const stage = el(body, 'div', '', 'gd-stage');
+    stage = el(body, 'div', '', 'gd-stage');
     const caption = el(body, 'small');
     // ダウンロードは下の操作の列に置く（⋯ の左）。保管庫の写真のときだけ出す
     let current = null;
@@ -1013,7 +1072,8 @@ export function preview(p, items, index, extra, origin) {
     };
     // 開くときに写真がサムネイルの場所から広がる動き。広がっている間は、画面の枠・ファイル名・下の操作を隠し、
     // 写真だけが背景の上を広がる（枠の内側の余白が縮んでいくのが見えない）。広がり終わったら枠をそっと出す
-    const zoomTiming = {duration: 160, easing: 'cubic-bezier(.2,.7,.25,1)'};
+    // 動き出しは穏やかに、あとは減速してぴたりと止まる（最初の1コマで一気に大きくならない）
+    const zoomTiming = {duration: 200, easing: 'cubic-bezier(.2,0,0,1)'};
     const settle = () => m.modalEl.classList.remove('gd-zoom-open');
     const zoomIn = (node, from) =>
       requestAnimationFrame(() => {
@@ -1024,13 +1084,14 @@ export function preview(p, items, index, extra, origin) {
         if (!r.width || !r.height || !f.width) return settle();
         node._rect = r;
         const frames = [
-          {transform: transform(f, r), opacity: 0.5},
+          {transform: transform(f, fit(node, r)), opacity: 0.9},
           {transform: 'none', opacity: 1}
         ];
         const anim = node.animate(frames, zoomTiming);
         node.gdZoom = {frames, timing: zoomTiming, anim};
-        // 写真がほぼ広がったころ（0.06秒、9割ほど）から枠を出しはじめ、写真と重ねて出しきる（後から出てくる感じにしない）
-        setTimeout(settle, 60);
+        hide(from, zoomTiming.duration);
+        // 写真がほぼ広がったころ（0.1秒、9割ほど）から枠を出しはじめ、写真と重ねて出しきる（後から出てくる感じにしない）
+        setTimeout(settle, 100);
       });
     const render = (i, img) => {
       const x = items[i];
@@ -1108,6 +1169,7 @@ export function preview(p, items, index, extra, origin) {
       keepAround(i);
     };
     const step = delta => {
+      if (closing) return;
       const to = Math.max(0, Math.min(items.length - 1, target + delta));
       if (to === target) return;
       direction = delta < 0 ? -1 : 1;
