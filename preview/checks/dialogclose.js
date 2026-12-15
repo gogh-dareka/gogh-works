@@ -12,27 +12,39 @@ const url = 'http://127.0.0.1:' + (process.env.PORT || 8765) + '/preview/index.h
   await p.waitForTimeout(1000);
   await p.evaluate(() => view.go('部屋', '部屋/星見の喫茶室.md', '2026-11-29'));
   await p.waitForTimeout(1000);
-  // Obsidian と同じく、× には開いたときの close を直接つなぎ、外（背景）を押したときは close を呼ぶ
+  // Obsidian と同じく、× には開いたときの close を直接つなぎ（ここでは押した瞬間＝pointerdown で閉じる）、
+  // 外（背景）を押したときは close を呼ぶ
   await p.evaluate(() => {
     const {Modal} = window.obsidianModule;
-    const open = Modal.prototype.open,
-      original = Modal.prototype.close;
+    const open = Modal.prototype.open;
     Modal.prototype.open = function () {
-      const bound = original.bind(this);
-      this.modalEl.querySelector('.modal-close-button').onclick = () => bound();
+      const bound = Modal.prototype.close.bind(this);
+      const x = this.modalEl.querySelector('.modal-close-button');
+      x.onclick = null;
+      x.addEventListener('pointerdown', () => bound());
       this.containerEl.querySelector('.modal-bg').onclick = () => this.close();
       return open.call(this);
     };
   });
   const closeWith = async how => {
-    if (how === 'x')
-      await p.evaluate(() => [...document.querySelectorAll('.modal .modal-close-button')].pop().click());
-    else await p.evaluate(() => [...document.querySelectorAll('.modal-bg')].pop().click());
+    if (how === 'x') {
+      const box = await p.evaluate(() => {
+        const r = [...document.querySelectorAll('.modal .modal-close-button')].pop().getBoundingClientRect();
+        return {x: r.x + r.width / 2, y: r.y + r.height / 2};
+      });
+      await p.mouse.click(box.x, box.y);
+    } else await p.evaluate(() => [...document.querySelectorAll('.modal-bg')].pop().click());
     await p.waitForTimeout(30);
     const during = await p.evaluate(() => {
       const g = document.querySelector('.gd-leaving');
       const a = g?.querySelector('.modal')?.getAnimations()[0];
-      return {ghost: !!g, duration: a?.effect.getTiming().duration ?? null};
+      const img = g?.querySelector('img');
+      return {
+        ghost: !!g,
+        duration: a?.effect.getTiming().duration ?? null,
+        // 写しの中の写真は、表示し直しの動きを繰り返さない（写真だけが先に消えない）
+        imageSteady: !img || img.getAnimations().length === 0
+      };
     });
     await p.waitForTimeout(400);
     const gone = await p.evaluate(
@@ -62,11 +74,15 @@ const url = 'http://127.0.0.1:' + (process.env.PORT || 8765) + '/preview/index.h
   require('./spec')('dialogclose', R, [
     [
       '写真を大きく見る画面：× でも薄れて消える（0.1秒）',
-      R => R.lightboxX.ghost && R.lightboxX.duration === 100 && R.lightboxX.gone
+      R => R.lightboxX.ghost && R.lightboxX.duration === 100 && R.lightboxX.gone && R.lightboxX.imageSteady
     ],
     [
       '写真を大きく見る画面：外を押しても同じ',
-      R => R.lightboxOutside.ghost && R.lightboxOutside.duration === 100 && R.lightboxOutside.gone
+      R =>
+        R.lightboxOutside.ghost &&
+        R.lightboxOutside.duration === 100 &&
+        R.lightboxOutside.gone &&
+        R.lightboxOutside.imageSteady
     ],
     [
       'ふつうのダイアログ：× でも薄れて消える（0.14秒）',

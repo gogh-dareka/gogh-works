@@ -317,28 +317,40 @@ export function pointerPick(target) {
 }
 // ダイアログを閉じるときも、開くとき（styles.css の gd-modal-in）と同じくらい短く、薄れて消える（v8.1.0）。
 // 閉じる処理（onClose など）は待たせずにすぐ済ませ、見た目だけを写し（中身は押せない）で消していく
+// Obsidian のダイアログの閉じ方。× は Obsidian が、開いたときの close を直接呼ぶ（ダイアログに付けた閉じ方を通らない）ので、
+// gogh days のダイアログ（gdClose を持つもの）だけ、元の close を gogh days の閉じ方に回す。ほかのプラグインのダイアログには触らない
+const nativeClose = Modal.prototype.close;
+export function installModalClose() {
+  if (Modal.prototype.close?.gdPatched) return () => {};
+  const patched = function (...args) {
+    return this.gdClose && !this.gdClosing ? this.gdClose(...args) : nativeClose.apply(this, args);
+  };
+  patched.gdPatched = true;
+  Modal.prototype.close = patched;
+  return () => {
+    if (Modal.prototype.close === patched) Modal.prototype.close = nativeClose;
+  };
+}
+// ダイアログを閉じるときの動き（v8.1.0）。× を押しても、外を押しても、下の「閉じる」でも同じ
 function leaveMotion(modal) {
   if (modal.gdLeave) return;
   modal.gdLeave = true;
-  const close = modal.close.bind(modal);
-  // × は Obsidian が開いたときの close を直接呼ぶので、そのままだと動きなしで消える。
-  // × を押したときも、外を押したときと同じ閉じ方（薄れて消える）にする（v8.1.0）
-  modal.modalEl?.addEventListener(
-    'click',
-    e => {
-      if (!e.target.closest?.('.modal-close-button')) return;
-      e.preventDefault();
-      e.stopPropagation();
-      modal.close();
-    },
-    true
-  );
-  modal.close = (...args) => {
+  // そのダイアログ自身の close（閉じたあとの処理を足しているものもある）を、閉じる処理として呼ぶ
+  const own = modal.close;
+  const close = (...args) => own.apply(modal, args);
+  const leave = (...args) => {
+    if (modal.gdClosing) return;
+    modal.gdClosing = true;
     const container = modal.containerEl,
       win = container?.ownerDocument?.defaultView;
     const still = !!container?.isConnected && !win?.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const ghost = still ? container.cloneNode(true) : null;
-    const result = close(...args);
+    let result;
+    try {
+      result = close(...args);
+    } finally {
+      modal.gdClosing = false;
+    }
     if (!ghost || container.isConnected) return result;
     ghost.classList.add('gd-leaving');
     ghost.removeAttribute('id');
@@ -362,6 +374,18 @@ function leaveMotion(modal) {
     setTimeout(() => ghost.remove(), 400);
     return result;
   };
+  modal.close = modal.gdClose = leave;
+  // × を押したときは、Obsidian の処理より先に受け取って、同じ閉じ方にする（念のため）
+  modal.containerEl?.addEventListener(
+    'click',
+    e => {
+      if (!e.target.closest?.('.modal-close-button')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      leave();
+    },
+    true
+  );
 }
 export function dialog(modal, title) {
   modal.modalEl.classList.add('gj-modal');

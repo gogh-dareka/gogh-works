@@ -30,7 +30,7 @@ import {setPlugin} from './state.js';
 import {welcome} from './welcome.js';
 import {settleInbox} from './inbox.js';
 import {thumbs} from './thumbs.js';
-import {notify, prepareForSnapshot, toast} from './ui.js';
+import {installModalClose, notify, prepareForSnapshot, toast} from './ui.js';
 
 // 設定ファイルを読む。壊れていて読めなければ、同じフォルダに控え（data.broken-日時.json）を残し、
 // 初期値で起動する（そのあとの保存で data.json は作り直される）。v8.0.0
@@ -51,6 +51,8 @@ async function readSettings(p) {
 
 export default class JournalPlugin extends Plugin {
   async onload() {
+    // gogh days のダイアログは、× で閉じても薄れて消える（ui.js）
+    this.register(installModalClose());
     setPlugin(this);
     this.countEpoch = 0;
     this.avatarCache = new Map();
