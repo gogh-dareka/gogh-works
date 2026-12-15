@@ -661,17 +661,15 @@
 .gj-lightbox .gj .gd-stage > .gd-stage-note { margin: 0; color: var(--text-muted); font-size: var(--gd-f-caption); }
 .gj-lightbox .gj .gj-scroll > small { flex: none; }
 .gj-lightbox .gj footer.gj-foot { justify-content: center; }
-/* 開くときに写真が広がっている間（ui.js の gd-zoom-open）は、枠と文字を隠して写真だけを見せる。写真がほぼ広がったころから 0.16秒で出し、写真と重ねて出しきる */
+/* 開くとき：枠ごとサムネイルの場所から広がる（ui.js）。広がりはじめるまで（gd-zoom-open）は枠の色と文字を隠し、広がりはじめと同時に枠の色を 0.16秒で、ファイル名と下の操作は 0.06秒遅れて出す */
 .modal.gj-modal.gj-lightbox { transition: background-color .16s ease-out, border-color .16s ease-out, box-shadow .16s ease-out; }
-.modal.gj-modal.gj-lightbox > :not(.modal-content), .gj-lightbox .gj .gj-scroll > small, .gj-lightbox .gj footer.gj-foot { transition: opacity .16s ease-out; }
+.modal.gj-modal.gj-lightbox > :not(.modal-content), .gj-lightbox .gj .gj-scroll > small, .gj-lightbox .gj footer.gj-foot { transition: opacity .14s ease-out .06s; }
 .modal.gj-modal.gj-lightbox.gd-no-enter { animation: none; }
 .modal.gj-modal.gj-lightbox.gd-zoom-open { background-color: transparent; border-color: transparent; box-shadow: none; }
 .modal.gj-modal.gj-lightbox.gd-zoom-open > :not(.modal-content), .gj-lightbox.gd-zoom-open .gj .gj-scroll > small, .gj-lightbox.gd-zoom-open .gj footer.gj-foot { opacity: 0; transition: none; }
-/* 閉じるとき（ui.js の gd-zoom-close）：写真はその場で元のサムネイルへ縮んで戻り、枠と文字はそのあいだに薄れる。
-   写真が枠の外（ページのサムネイルの場所）まで出ていけるよう、切り取りをやめる */
+/* 閉じるとき（ui.js の gd-zoom-close）：枠ごと元のサムネイルへ縮んで戻り、枠の色と文字はそのあいだに薄れる */
 .modal.gj-modal.gj-lightbox.gd-zoom-close { background-color: transparent; border-color: transparent; box-shadow: none; transition-duration: .12s; }
 .modal.gj-modal.gj-lightbox.gd-zoom-close > :not(.modal-content), .gj-lightbox.gd-zoom-close .gj .gj-scroll > small, .gj-lightbox.gd-zoom-close .gj footer.gj-foot { opacity: 0; transition: opacity .1s ease-out; }
-.modal.gj-modal.gj-lightbox.gd-zoom-close, .gj-lightbox.gd-zoom-close .modal-content, .gj-lightbox.gd-zoom-close .gj, .gj-lightbox.gd-zoom-close .gj-scroll, .gj-lightbox.gd-zoom-close .gd-stage { overflow: visible !important; }
 /* 写真が広がる・戻る間は、ページ側の元のサムネイルを隠す */
 img.gd-zoom-source { visibility: hidden !important; }
 .gj-lightbox .gj footer.gj-foot > span { color: var(--text-muted); font-variant-numeric: tabular-nums; min-width: 64px; text-align: center; }

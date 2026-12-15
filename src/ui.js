@@ -906,14 +906,6 @@ export function preview(p, items, index, extra, origin) {
       nearby?.querySelector('[data-gd-path="' + CSS.escape(items[index].path) + '"] img');
     return specific || [...(nearby?.querySelectorAll('img') || [])].find(i => i.src === full?.src);
   };
-  const transform = (a, b) =>
-    'translate(' +
-    (a.x + a.width / 2 - b.x - b.width / 2) +
-    'px,' +
-    (a.y + a.height / 2 - b.y - b.height / 2) +
-    'px) scale(' +
-    Math.min(a.width / b.width, a.height / b.height) +
-    ')';
   // img の箱のうち、写真そのものが映っている部分（object-fit: contain）。広がる・戻る大きさは、箱ではなく写真で合わせる
   const fit = (img, r) => {
     const w = img.naturalWidth,
@@ -921,6 +913,15 @@ export function preview(p, items, index, extra, origin) {
     if (!w || !h) return r;
     const k = Math.min(r.width / w, r.height / h);
     return {x: r.x + (r.width - w * k) / 2, y: r.y + (r.height - h * k) / 2, width: w * k, height: h * k};
+  };
+  // 画面（枠）を動かして、枠の中の写真 photo をサムネイル t に重ねる transform（枠の中心が基準）
+  const toward = (t, photo, box) => {
+    const k = Math.min(t.width / photo.width, t.height / photo.height),
+      cx = box.x + box.width / 2,
+      cy = box.y + box.height / 2;
+    const x = t.x + t.width / 2 - cx - k * (photo.x + photo.width / 2 - cx),
+      y = t.y + t.height / 2 - cy - k * (photo.y + photo.height / 2 - cy);
+    return 'translate(' + x + 'px,' + y + 'px) scale(' + k + ')';
   };
   // 広がる・戻る間は、ページ側の元のサムネイルを隠す（写真がそこから出て、そこへ戻っていくように見える。2枚に見えない）
   const hidden = new Set();
@@ -971,13 +972,16 @@ export function preview(p, items, index, extra, origin) {
       });
       return 140;
     }
-    // 開いている途中で閉じたときは、今見えている大きさから戻す
-    const now = getComputedStyle(photo).transform;
+    // 開いている途中で閉じたときは、今見えている大きさから戻す。写真は枠の中で動かさず、枠ごと縮める
+    const now = getComputedStyle(m.modalEl).transform;
+    m.modalEl.getAnimations().forEach(a => a.cancel());
+    const frame = m.modalEl.getBoundingClientRect(),
+      shown = photo.getBoundingClientRect();
     stage.querySelectorAll('img').forEach(i => i !== photo && i.remove());
-    photo.getAnimations().forEach(a => a.cancel());
     m.modalEl.classList.add('gd-zoom-close');
-    photo.animate(
-      [{transform: now && now !== 'none' ? now : 'none'}, {transform: transform(to, fit(photo, box))}],
+    m.modalEl.style.transformOrigin = '50% 50%';
+    m.modalEl.animate(
+      [{transform: now && now !== 'none' ? now : 'none'}, {transform: toward(to, fit(photo, shown), frame)}],
       {...BACK, fill: 'forwards'}
     );
     photo.animate([{opacity: 1}, {opacity: 1, offset: 0.55}, {opacity: 0}], {
@@ -1070,28 +1074,25 @@ export function preview(p, items, index, extra, origin) {
       for (const k of [i + direction, i - direction, i + 2 * direction])
         if (k >= 0 && k < items.length) prepare(k);
     };
-    // 開くときに写真がサムネイルの場所から広がる動き。広がっている間は、画面の枠・ファイル名・下の操作を隠し、
-    // 写真だけが背景の上を広がる（枠の内側の余白が縮んでいくのが見えない）。広がり終わったら枠をそっと出す
+    // 開くとき：画面（枠）ごと、押したサムネイルの場所から広げる。写真は枠の中で動かず、枠と写真がひとつになって
+    // 一度に広がる（写真が先に広がって、あとから枠が広がる二段にならない）。枠の色は広がりはじめと同時に、
+    // ファイル名と下の操作は少し遅れて出す（styles.css の gd-zoom-open）。広がる大きさは写真そのもので合わせる。
     // 動き出しは穏やかに、あとは減速してぴたりと止まる（最初の1コマで一気に大きくならない）
     const zoomTiming = {duration: 200, easing: 'cubic-bezier(.2,0,0,1)'};
     const settle = () => m.modalEl.classList.remove('gd-zoom-open');
+    let zoomed = false;
     const zoomIn = (node, from) =>
       requestAnimationFrame(() => {
-        // 差し替えで外れた写真（サムネイルの代わり）は何もしない。差し替えた側が締めくくる
-        if (!node.isConnected) return;
+        if (zoomed || !node.isConnected) return;
         const r = node.getBoundingClientRect(),
-          f = from.getBoundingClientRect();
-        if (!r.width || !r.height || !f.width) return settle();
-        node._rect = r;
-        const frames = [
-          {transform: transform(f, fit(node, r)), opacity: 0.9},
-          {transform: 'none', opacity: 1}
-        ];
-        const anim = node.animate(frames, zoomTiming);
-        node.gdZoom = {frames, timing: zoomTiming, anim};
+          f = from.getBoundingClientRect(),
+          box = m.modalEl.getBoundingClientRect();
+        if (!r.width || !r.height || !f.width || !box.width) return settle();
+        zoomed = true;
+        m.modalEl.style.transformOrigin = '50% 50%';
+        m.modalEl.animate([{transform: toward(f, fit(node, r), box)}, {transform: 'none'}], zoomTiming);
         hide(from, zoomTiming.duration);
-        // 写真がほぼ広がったころ（0.1秒、9割ほど）から枠を出しはじめ、写真と重ねて出しきる（後から出てくる感じにしない）
-        setTimeout(settle, 100);
+        settle();
       });
     const render = (i, img) => {
       const x = items[i];
@@ -1103,41 +1104,24 @@ export function preview(p, items, index, extra, origin) {
       if (img) {
         const standIn = opening && stage.querySelector('img.gd-stand-in');
         full = img;
-        // サムネイルの代わりが広がっている途中なら、大きい写真を上に重ね、描かれてから代わりを外す（一瞬消えない）
-        if (standIn?.gdZoom && standIn.gdZoom.anim.playState === 'running') {
+        if (standIn) {
+          // サムネイルの代わりの上に大きい写真を重ね、描かれてから代わりを外す（一瞬消えない。写真は枠の中で動かないので、
+          // 広がっている途中でもそのまま差し替えられる）
+          img.dataset.gdInstant = '';
           stage.append(img);
           requestAnimationFrame(() => requestAnimationFrame(() => standIn.remove()));
-        } else stage.replaceChildren(img);
-        if (standIn?.gdZoom && standIn.gdZoom.anim.playState === 'running') {
-          // サムネイルで始めた広がる動きを、同じところから大きい写真で続ける（差し替えで写真がちらつかないよう、出てくる動きは付けない）
-          img.dataset.gdInstant = '';
-          img._rect = standIn._rect;
-          const rest = img.animate(standIn.gdZoom.frames, standIn.gdZoom.timing),
-            base = standIn.gdZoom.anim;
-          // 同じ時計に合わせる（始まる時刻をそろえる。まだ始まっていなければ、始まったときにそろえる）
-          const sync = () => {
-            if (base.startTime != null) rest.startTime = base.startTime;
-            else rest.currentTime = base.currentTime ?? 0;
-          };
-          sync();
-          base.ready?.then(sync, () => {});
-        } else if (standIn?.gdZoom) {
-          img._rect = standIn._rect;
-          settle();
-        } else if (standIn) {
-          // 大きい写真がすぐに読めたとき（読み込み済み）は、サムネイルの代わりに大きい写真で広げる
-          img.dataset.gdInstant = '';
           zoomIn(img, standIn.gdFrom);
-        } else
+        } else {
+          stage.replaceChildren(img);
           requestAnimationFrame(() => {
             if (!img.isConnected) return;
             const r = img.getBoundingClientRect();
             if (!r.width || !r.height) return;
-            img._rect = r;
             const from = opening && source();
             if (from) return zoomIn(img, from);
             motion(img, [{opacity: 0.55}, {opacity: 1}]);
           });
+        }
       } else {
         settle();
         full = null;

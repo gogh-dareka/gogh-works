@@ -1,6 +1,6 @@
 // v8.1.0：ダイアログは、× を押しても外を押しても同じく薄れて消える（× は Obsidian が開いたときの close を直接呼ぶため、
 // プレビューでも × に「開いたときの close」を付け直して確かめる）。写真を大きく見る画面は、写しを作らず、
-// その場で写真を元のサムネイルの場所へ縮めて戻し（0.18秒）、戻り終わってから閉じる。広がる・戻る間は元のサムネイルを隠す
+// その場で枠ごと元のサムネイルの場所へ縮めて戻し（0.18秒）、戻り終わってから閉じる。開くときも枠ごと広がる。広がる・戻る間は元のサムネイルを隠す
 const {chromium} = require('playwright');
 const url = 'http://127.0.0.1:' + (process.env.PORT || 8765) + '/preview/index.html';
 (async () => {
@@ -51,9 +51,8 @@ const url = 'http://127.0.0.1:' + (process.env.PORT || 8765) + '/preview/index.h
         realImages: [...(g?.querySelectorAll('img') || [])].every(i => i.complete && i.naturalWidth > 0),
         // 写真を大きく見る画面：写しは作らず（ダイアログは1つだけ）、写真はその場で縮んで戻り、元のサムネイルは隠れている
         containers: document.querySelectorAll('.modal-container').length,
-        zoomBack: [...(g?.querySelectorAll('.gd-stage img') || [])].some(i =>
-          i.getAnimations().some(a => a.effect.getTiming().duration === 180)
-        ),
+        // 枠ごと元のサムネイルの場所へ縮んで戻る（写真は枠の中で動かない）
+        zoomBack: !!g?.querySelector('.modal.gd-zoom-close')?.getAnimations().some(a => a.effect.getTiming().duration === 180),
         photoOpacity: (i => (i ? Number(getComputedStyle(i).opacity) : null))(g?.querySelector('.gd-stage img')),
         sourceHidden: !!document.querySelector('.gj-main img.gd-zoom-source')
       };
@@ -83,7 +82,12 @@ const url = 'http://127.0.0.1:' + (process.env.PORT || 8765) + '/preview/index.h
   );
   R.openZoom = await p.evaluate(() => {
     const m = document.querySelector('.modal-container:not(.gd-leaving) .modal.gj-lightbox');
-    return {hidden: m.classList.contains('gd-zoom-open'), photo: !!m.querySelector('.gd-stage img')};
+    return {
+      // 枠ごと広がる（写真が先、枠があとの二段にならない）
+      frame: m.getAnimations().some(a => a.effect.getTiming().duration === 200 && a.effect.getKeyframes()[0].transform !== 'none'),
+      photoStill: [...m.querySelectorAll('.gd-stage img')].every(i => !i.getAnimations().some(a => a.effect.getKeyframes().some(k => k.transform))),
+      photo: !!m.querySelector('.gd-stage img')
+    };
   });
   R.openBg = await p.evaluate(() => {
     const bg = document.querySelector('.modal-container:not(.gd-leaving) > .modal-bg');
@@ -115,8 +119,8 @@ const url = 'http://127.0.0.1:' + (process.env.PORT || 8765) + '/preview/index.h
   R.errors = errs;
   require('./spec')('dialogclose', R, [
     [
-      '開くとき：写真は開いた瞬間からサムネイルの場所から広がり、その間は枠と下の操作を隠す',
-      R => R.openZoom.hidden && R.openZoom.photo
+      '開くとき：開いた瞬間から、枠ごとサムネイルの場所から 0.2秒で広がる（写真は枠の中で動かない）',
+      R => R.openZoom.frame && R.openZoom.photoStill && R.openZoom.photo
     ],
     ['広がり終わると、枠と下の操作が出る', R => !R.openDone.hidden && R.openDone.foot === 1],
     [
@@ -128,7 +132,7 @@ const url = 'http://127.0.0.1:' + (process.env.PORT || 8765) + '/preview/index.h
       R => R.openSource
     ],
     [
-      '写真を大きく見る画面：× では、写しを作らず、写真がその場で元の場所へ 0.18秒で縮んで戻り、戻り終わってから閉じる',
+      '写真を大きく見る画面：× では、写しを作らず、枠ごとその場で元の場所へ 0.18秒で縮んで戻り、戻り終わってから閉じる',
       R =>
         R.lightboxX.containers === 1 &&
         R.lightboxX.zoomBack &&
