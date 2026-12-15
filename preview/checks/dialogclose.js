@@ -67,6 +67,10 @@ const url = 'http://127.0.0.1:' + (process.env.PORT || 8765) + '/preview/index.h
   await p.waitForFunction(() =>
     document.querySelector('.modal-container:not(.gd-leaving) .modal.gj-lightbox')
   );
+  R.openZoom = await p.evaluate(() => {
+    const m = document.querySelector('.modal-container:not(.gd-leaving) .modal.gj-lightbox');
+    return {hidden: m.classList.contains('gd-zoom-open'), photo: !!m.querySelector('.gd-stage img')};
+  });
   R.openBg = await p.evaluate(() => {
     const bg = document.querySelector('.modal-container:not(.gd-leaving) > .modal-bg');
     const a = bg?.getAnimations().find(x => x.animationName === 'gd-bg-in');
@@ -76,6 +80,13 @@ const url = 'http://127.0.0.1:' + (process.env.PORT || 8765) + '/preview/index.h
     };
   });
   await p.waitForTimeout(300);
+  R.openDone = await p.evaluate(() => {
+    const m = document.querySelector('.modal-container:not(.gd-leaving) .modal.gj-lightbox');
+    return {
+      hidden: m.classList.contains('gd-zoom-open'),
+      foot: Number(getComputedStyle(m.querySelector('footer')).opacity)
+    };
+  });
   await closeWith('outside');
   // ふつうのダイアログ：お気に入りの「すべて見る」
   await p.evaluate(() => view.go('ホーム'));
@@ -89,6 +100,11 @@ const url = 'http://127.0.0.1:' + (process.env.PORT || 8765) + '/preview/index.h
   R.dialogX = await closeWith('x');
   R.errors = errs;
   require('./spec')('dialogclose', R, [
+    [
+      '開くとき：写真は開いた瞬間からサムネイルの場所から広がり、その間は枠と下の操作を隠す',
+      R => R.openZoom.hidden && R.openZoom.photo
+    ],
+    ['広がり終わると、枠と下の操作が出る', R => !R.openDone.hidden && R.openDone.foot === 1],
     [
       '開くとき：後ろの暗い背景も 0.18秒でふわっと出る（いきなり暗くならない）',
       R => R.openBg.duration === 180 && R.openBg.opacity < 0.9

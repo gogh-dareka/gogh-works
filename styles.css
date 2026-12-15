@@ -661,6 +661,12 @@
 .gj-lightbox .gj .gd-stage > .gd-stage-note { margin: 0; color: var(--text-muted); font-size: var(--gd-f-caption); }
 .gj-lightbox .gj .gj-scroll > small { flex: none; }
 .gj-lightbox .gj footer.gj-foot { justify-content: center; }
+/* 開くときに写真が広がっている間（ui.js の gd-zoom-open）は、枠と文字を隠して写真だけを見せる。広がり終わったら 0.12秒で出す */
+.modal.gj-modal.gj-lightbox { transition: background-color .12s ease-out, border-color .12s ease-out, box-shadow .12s ease-out; }
+.modal.gj-modal.gj-lightbox > :not(.modal-content), .gj-lightbox .gj .gj-scroll > small, .gj-lightbox .gj footer.gj-foot { transition: opacity .12s ease-out; }
+.modal.gj-modal.gj-lightbox.gd-no-enter { animation: none; }
+.modal.gj-modal.gj-lightbox.gd-zoom-open { background-color: transparent; border-color: transparent; box-shadow: none; }
+.modal.gj-modal.gj-lightbox.gd-zoom-open > :not(.modal-content), .gj-lightbox.gd-zoom-open .gj .gj-scroll > small, .gj-lightbox.gd-zoom-open .gj footer.gj-foot { opacity: 0; transition: none; }
 .gj-lightbox .gj footer.gj-foot > span { color: var(--text-muted); font-variant-numeric: tabular-nums; min-width: 64px; text-align: center; }
 
 /* フォーム（部屋の作成・編集など） */

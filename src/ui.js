@@ -1001,6 +1001,28 @@ export function preview(p, items, index, extra, origin) {
       for (const k of [i + direction, i - direction, i + 2 * direction])
         if (k >= 0 && k < items.length) prepare(k);
     };
+    // 開くときに写真がサムネイルの場所から広がる動き。広がっている間は、画面の枠・ファイル名・下の操作を隠し、
+    // 写真だけが背景の上を広がる（枠の内側の余白が縮んでいくのが見えない）。広がり終わったら枠をそっと出す
+    const zoomTiming = {duration: 160, easing: 'cubic-bezier(.2,.7,.25,1)'};
+    const settle = () => m.modalEl.classList.remove('gd-zoom-open');
+    const zoomIn = (node, from) =>
+      requestAnimationFrame(() => {
+        // 差し替えで外れた写真（サムネイルの代わり）は何もしない。差し替えた側が締めくくる
+        if (!node.isConnected) return;
+        const r = node.getBoundingClientRect(),
+          f = from.getBoundingClientRect();
+        if (!r.width || !r.height || !f.width) return settle();
+        node._rect = r;
+        const frames = [
+          {transform: transform(f, r), opacity: 0.5},
+          {transform: 'none', opacity: 1}
+        ];
+        const anim = node.animate(frames, zoomTiming);
+        node.gdZoom = {frames, timing: zoomTiming, anim};
+        anim.onfinish = () => {
+          if (node.isConnected) settle();
+        };
+      });
     const render = (i, img) => {
       const x = items[i];
       index = i;
@@ -1009,25 +1031,48 @@ export function preview(p, items, index, extra, origin) {
       const opening = first;
       first = false;
       if (img) {
+        const standIn = opening && stage.querySelector('img.gd-stand-in');
         full = img;
-        stage.replaceChildren(img);
-        requestAnimationFrame(() => {
-          if (!img.isConnected) return;
-          const r = img.getBoundingClientRect();
-          if (!r.width || !r.height) return;
-          img._rect = r;
-          const from = opening && source();
-          motion(
-            img,
-            from
-              ? [
-                  {transform: transform(from.getBoundingClientRect(), r), opacity: 0.5},
-                  {transform: 'none', opacity: 1}
-                ]
-              : [{opacity: 0.55}, {opacity: 1}]
-          );
-        });
+        // サムネイルの代わりが広がっている途中なら、大きい写真を上に重ね、描かれてから代わりを外す（一瞬消えない）
+        if (standIn?.gdZoom && standIn.gdZoom.anim.playState === 'running') {
+          stage.append(img);
+          requestAnimationFrame(() => requestAnimationFrame(() => standIn.remove()));
+        } else stage.replaceChildren(img);
+        if (standIn?.gdZoom && standIn.gdZoom.anim.playState === 'running') {
+          // サムネイルで始めた広がる動きを、同じところから大きい写真で続ける（差し替えで写真がちらつかないよう、出てくる動きは付けない）
+          img.dataset.gdInstant = '';
+          img._rect = standIn._rect;
+          const rest = img.animate(standIn.gdZoom.frames, standIn.gdZoom.timing),
+            base = standIn.gdZoom.anim;
+          // 同じ時計に合わせる（始まる時刻をそろえる。まだ始まっていなければ、始まったときにそろえる）
+          const sync = () => {
+            if (base.startTime != null) rest.startTime = base.startTime;
+            else rest.currentTime = base.currentTime ?? 0;
+          };
+          sync();
+          base.ready?.then(sync, () => {});
+          rest.onfinish = () => {
+            if (img.isConnected) settle();
+          };
+        } else if (standIn?.gdZoom) {
+          img._rect = standIn._rect;
+          settle();
+        } else if (standIn) {
+          // 大きい写真がすぐに読めたとき（読み込み済み）は、サムネイルの代わりに大きい写真で広げる
+          img.dataset.gdInstant = '';
+          zoomIn(img, standIn.gdFrom);
+        } else
+          requestAnimationFrame(() => {
+            if (!img.isConnected) return;
+            const r = img.getBoundingClientRect();
+            if (!r.width || !r.height) return;
+            img._rect = r;
+            const from = opening && source();
+            if (from) return zoomIn(img, from);
+            motion(img, [{opacity: 0.55}, {opacity: 1}]);
+          });
       } else {
+        settle();
         full = null;
         stage.replaceChildren();
         el(stage, 'p', tr('画像を読み込めませんでした。'), 'gd-stage-note');
@@ -1080,6 +1125,25 @@ export function preview(p, items, index, extra, origin) {
         return false;
       });
     chrome();
+    // 開くときは、押したサムネイル（読み込み済み）を代わりに使って、押した瞬間から広げはじめる。
+    // 大きい写真は読み込み終わった時点で、同じ動きの途中から差し替える（背景と写真が同じタイミングで動く）
+    const thumbImg = source();
+    if (
+      thumbImg?.complete &&
+      thumbImg.naturalWidth > 0 &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      // gd-no-enter：枠の「ふわっと出る」動きは使わない（広がり終わって枠を出すときに、やり直さない）
+      m.modalEl.classList.add('gd-zoom-open', 'gd-no-enter');
+      const standIn = document.createElement('img');
+      standIn.alt = '';
+      standIn.className = 'gd-stand-in';
+      standIn.gdFrom = thumbImg;
+      standIn.dataset.gdInstant = '';
+      standIn.src = thumbImg.currentSrc || thumbImg.src;
+      stage.replaceChildren(standIn);
+      zoomIn(standIn, thumbImg);
+    }
     go();
   };
   m.open();
