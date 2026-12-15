@@ -1377,3 +1377,5 @@ img.gd-img-wait { visibility: hidden; }
 .gj .gd-table-wrap th { position: sticky; top: 0; background: var(--gd-group); color: var(--text-muted); font-weight: 600; }
 .gj .gd-table-wrap tr:last-child td { border-bottom: 0; }
 .gj .gd-log-table mark { background: color-mix(in srgb, var(--gd-accent) 32%, transparent); color: inherit; }
+/* 飛び出したものを閉じている間（ui.js の floatOut）。押せない */
+.gd-closing, .gd-closing * { pointer-events: none !important; }

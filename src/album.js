@@ -9,6 +9,7 @@ import {batchNotice, commitBatch, storePortrait} from './transactions.js';
 import {
   action,
   chooseFile,
+  closeFloat,
   el,
   input,
   miniDialog,
@@ -199,7 +200,13 @@ export function albumSelection(view, album, room) {
   const move = action(bar, tr('別の部屋へ移す'), () => movePicker(view, room, selected()), 'mod-cta');
   const extra = el(bar, 'div', '', 'gj6-secondary'),
     menu = el(bar, 'details', '', 'gj6-overflow');
-  el(menu, 'summary', tr('その他'));
+  const more = el(menu, 'summary', tr('その他'));
+  // 閉じるときも、⋯ のメニューと同じく短い動きを付ける
+  more.addEventListener('click', e => {
+    if (!menu.open) return;
+    e.preventDefault();
+    closeFloat(menu);
+  });
   const pop = el(menu, 'div');
   const clear = action(bar, tr('選択解除'), () => setRows(all, false), 'gd-quiet gd-bulk-clear');
   view.bulkObserver?.disconnect();
@@ -276,7 +283,7 @@ export function albumSelection(view, album, room) {
       keys.clear();
       anchor = null;
     } else if (item) keys.add(id(item));
-    menu.open = false;
+    closeFloat(menu);
     sync();
     bar.hidden = false;
     bar.inert = !on;
@@ -405,7 +412,7 @@ export function albumSelection(view, album, room) {
       if (key === 'fav')
         for (const path of paths) for (const b of hearts.get(path) || []) renderHeart(b, path);
       notify(tr('対象{0}枚 · 変更{1}枚', paths.length, changed), {kind: changed ? 'success' : 'info'});
-      menu.open = false;
+      closeFloat(menu);
     } finally {
       busy = false;
       sync();

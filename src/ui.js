@@ -373,6 +373,41 @@ export function miniDialog(p, title, draw) {
   m.open();
   return m;
 }
+// 飛び出したもの（⋯ のメニュー・その他・色の編集）を閉じるときの動き（v8.1.0）。
+// 開くとき（0.14秒）より短い 0.1秒で、すっと薄くして消す。閉じている間は押せない。
+// 「視差効果を減らす」が有効なときは、これまでどおりすぐ消す
+export function floatOut(node, done) {
+  const win = node?.ownerDocument?.defaultView;
+  if (!node?.animate || !node.isConnected || win.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    done();
+    return;
+  }
+  node.classList.add('gd-closing');
+  const anim = node.animate(
+    [
+      {opacity: 1, transform: 'none'},
+      {opacity: 0, transform: 'translateY(-2px)'}
+    ],
+    {duration: 100, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards'}
+  );
+  let finished = false;
+  anim.onfinish = anim.oncancel = () => {
+    if (finished) return;
+    finished = true;
+    done();
+    node.classList.remove('gd-closing');
+    anim.cancel();
+  };
+}
+// 「その他」などの details のメニューを、閉じる動きを付けて閉じる
+export function closeFloat(details) {
+  const pop = details?.open && details.querySelector(':scope > div');
+  if (!pop) {
+    if (details) details.open = false;
+    return;
+  }
+  floatOut(pop, () => (details.open = false));
+}
 export function motion(node, frames, duration = 160) {
   if (!node?.animate || node.ownerDocument.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches)
     return;
@@ -445,8 +480,8 @@ export function popMenu(anchor, build, label = '') {
   if (daysPlugin) applyColors(menu, daysPlugin);
   const items = () => [...menu.querySelectorAll('button:not(:disabled)')];
   const close = (restore = false) => {
-    if (!menu.isConnected) return;
-    menu.remove();
+    if (!menu.isConnected || menu.classList.contains('gd-closing')) return;
+    floatOut(menu, () => menu.remove());
     doc.removeEventListener('pointerdown', away, true);
     doc.removeEventListener('keydown', keys, true);
     win.removeEventListener('resize', dismiss);

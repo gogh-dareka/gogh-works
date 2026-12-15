@@ -1,7 +1,7 @@
 import {TYPE} from './constants.js';
 import {emojiText, loadEmojiPack} from './emoji.js';
 import {tr} from './i18n.js';
-import {action, el, input, quietName, tip} from './ui.js';
+import {action, el, floatOut, input, quietName, tip} from './ui.js';
 
 // 「テーマに合わせる」（Obsidian のアクセント色を使う）。設定に保存される名前なので変えない
 export const PALETTE0 = 'テーマに合わせる';
@@ -168,7 +168,7 @@ export function colorEditor(after, initial, {live, apply, cancel}) {
   });
   const foot = el(panel, 'div', '', 'gd-color-foot');
   const close = () => {
-    panel.remove();
+    floatOut(panel, () => panel.remove());
     after.querySelector('[aria-expanded]')?.setAttribute('aria-expanded', 'false');
   };
   action(foot, tr('キャンセル'), () => {
