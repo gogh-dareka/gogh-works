@@ -1029,9 +1029,8 @@ export function preview(p, items, index, extra, origin) {
         ];
         const anim = node.animate(frames, zoomTiming);
         node.gdZoom = {frames, timing: zoomTiming, anim};
-        anim.onfinish = () => {
-          if (node.isConnected) settle();
-        };
+        // 写真がほぼ広がったころ（0.06秒、9割ほど）から枠を出しはじめ、写真と重ねて出しきる（後から出てくる感じにしない）
+        setTimeout(settle, 60);
       });
     const render = (i, img) => {
       const x = items[i];
@@ -1061,9 +1060,6 @@ export function preview(p, items, index, extra, origin) {
           };
           sync();
           base.ready?.then(sync, () => {});
-          rest.onfinish = () => {
-            if (img.isConnected) settle();
-          };
         } else if (standIn?.gdZoom) {
           img._rect = standIn._rect;
           settle();
