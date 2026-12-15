@@ -345,6 +345,9 @@ function leaveMotion(modal) {
       win = container?.ownerDocument?.defaultView;
     const still = !!container?.isConnected && !win?.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const ghost = still ? container.cloneNode(true) : null;
+    // 写しの写真は読み込み直し（展開し直し）になり、最初の数コマ抜けることがあるので、
+    // 閉じたあとに本物の写真（展開済み）を写しへ移す
+    const reals = ghost ? [...container.querySelectorAll('img')] : [];
     let result;
     try {
       result = close(...args);
@@ -357,6 +360,11 @@ function leaveMotion(modal) {
     // 戻っていく写真が上に見えるようにする（写真が2枚にならない）
     const zoom = container.ownerDocument.querySelector('.gd-zoom-ghost');
     if (zoom) ghost.classList.add('gd-zooming');
+    [...ghost.querySelectorAll('img')].forEach((copy, k) => {
+      const real = reals[k];
+      // 元の場所へ戻る動きに使った写真（ページへ移ったもの）はそのまま
+      if (real && !real.isConnected) copy.replaceWith(real);
+    });
     ghost.removeAttribute('id');
     ghost.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
     ghost.querySelectorAll('video').forEach(v => v.removeAttribute('src'));
@@ -901,8 +909,10 @@ export function preview(p, items, index, extra, origin) {
     m.gdClose?.();
     const target = source();
     if (target?.isConnected && full && full._rect) {
+      // 戻っていく写真は、写しではなく本物（展開済み）を使う。写しだと展開し直しで一瞬消えることがある
       const rect = full._rect,
-        ghost = full.cloneNode();
+        ghost = full;
+      ghost.getAnimations().forEach(a => a.cancel());
       ghost.classList.add('gd-zoom-ghost');
       for (const [k, v] of [
         ['x', rect.x],

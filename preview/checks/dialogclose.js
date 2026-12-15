@@ -45,7 +45,13 @@ const url = 'http://127.0.0.1:' + (process.env.PORT || 8765) + '/preview/index.h
         ghost: !!g,
         duration: a?.effect.getTiming().duration ?? null,
         // 写しの中の写真は、表示し直しの動きを繰り返さない（写真だけが先に消えない）
-        imageSteady: !img || img.getAnimations().length === 0
+        imageSteady: !img || img.getAnimations().length === 0,
+        // 写しの中の写真と、元の場所へ戻る写真は、本物（展開済み）を使う
+        realImages: [
+          ...(g?.querySelectorAll('img') || []),
+          ...document.querySelectorAll('.gd-zoom-ghost')
+        ].every(i => i.complete && i.naturalWidth > 0),
+        zoomBack: !!document.querySelector('.gd-zoom-ghost')
       };
     });
     await p.waitForTimeout(400);
