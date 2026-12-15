@@ -28,7 +28,8 @@ const CHECKS = [
   'robust',
   'colors',
   'tiles',
-  'menuclose'
+  'menuclose',
+  'dialogclose'
 ];
 const alive = () =>
   new Promise(res =>

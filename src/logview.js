@@ -217,7 +217,7 @@ export function videoPlayer(p, entry) {
       iconBadge(frame, 'film', 'gd-video-missing');
       el(frame, 'small', tr('この形式は再生できません'), 'gd-video-note');
     });
-    action(foot, tr('閉じる'), () => m.close(), 'mod-cta');
+    action(foot, tr('閉じる'), () => m.close());
   };
   m.onClose = () => m.contentEl.querySelector('video')?.pause();
   m.open();
@@ -359,7 +359,7 @@ function draw(m, p, entry, log, body, foot) {
     const save = action(foot, tr('ダウンロード'), () => savePhotos(p, [entry.file], '', [entry.name]));
     save.classList.add('gd-log-save');
   }
-  action(foot, tr('閉じる'), () => m.close(), 'mod-cta');
+  action(foot, tr('閉じる'), () => m.close());
 }
 function dayTitleLong(date) {
   const d = date.split('-');

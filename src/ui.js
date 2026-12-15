@@ -321,6 +321,18 @@ function leaveMotion(modal) {
   if (modal.gdLeave) return;
   modal.gdLeave = true;
   const close = modal.close.bind(modal);
+  // × は Obsidian が開いたときの close を直接呼ぶので、そのままだと動きなしで消える。
+  // × を押したときも、外を押したときと同じ閉じ方（薄れて消える）にする（v8.1.0）
+  modal.modalEl?.addEventListener(
+    'click',
+    e => {
+      if (!e.target.closest?.('.modal-close-button')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      modal.close();
+    },
+    true
+  );
   modal.close = (...args) => {
     const container = modal.containerEl,
       win = container?.ownerDocument?.defaultView;
@@ -335,8 +347,15 @@ function leaveMotion(modal) {
     container.ownerDocument.body.append(ghost);
     const box = ghost.querySelector('.modal'),
       bg = ghost.querySelector('.modal-bg');
-    const ease = {duration: 140, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards'};
-    const a = box?.animate?.([{opacity: 1}, {opacity: 0, transform: 'translateY(4px) scale(.99)'}], ease);
+    // 写真を大きく見る画面は、画面いっぱいの写真がゆっくり残って見えないよう、短く・すぐ薄れ始める形にし、動かさない
+    const big = box?.classList.contains('gj-lightbox');
+    const ease = big
+      ? {duration: 100, easing: 'cubic-bezier(.2,.6,.35,1)', fill: 'forwards'}
+      : {duration: 140, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards'};
+    const a = box?.animate?.(
+      [{opacity: 1}, big ? {opacity: 0} : {opacity: 0, transform: 'translateY(4px) scale(.99)'}],
+      ease
+    );
     bg?.animate?.([{opacity: getComputedStyle(bg).opacity}, {opacity: 0}], ease);
     if (a) a.onfinish = a.oncancel = () => ghost.remove();
     else ghost.remove();
