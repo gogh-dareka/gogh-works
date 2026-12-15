@@ -795,6 +795,7 @@
 .modal-container.gd-leaving .modal.gj-modal { animation: none; }
 /* 消えていく写しの中の写真は、表示し直しの動き（gd-image-in）を繰り返さない。繰り返すと写真だけが先に消えて見える */
 .modal-container.gd-leaving * { animation: none !important; }
+.modal-container.gd-leaving.gd-zooming .gd-stage img { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .gj *, .gj *::before, .gj *::after, .modal.gj-modal { animation-duration: 1ms !important; transition-duration: 1ms !important; }
   .gj button:active, .gj button.gj-tile:active > img { transform: none !important; }

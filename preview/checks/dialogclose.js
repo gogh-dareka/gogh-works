@@ -1,5 +1,5 @@
 // v8.1.0：ダイアログは、× を押しても外を押しても同じく薄れて消える（× は Obsidian が開いたときの close を直接呼ぶため、
-// プレビューでも × に「開いたときの close」を付け直して確かめる）。写真を大きく見る画面は、短く（0.1秒）動かさずに消える
+// プレビューでも × に「開いたときの close」を付け直して確かめる）。写真を大きく見る画面も同じ動きで、写真は元の場所へ縮んで戻る（写しの写真は隠す）
 const {chromium} = require('playwright');
 const url = 'http://127.0.0.1:' + (process.env.PORT || 8765) + '/preview/index.html';
 (async () => {
@@ -27,12 +27,14 @@ const url = 'http://127.0.0.1:' + (process.env.PORT || 8765) + '/preview/index.h
     };
   });
   const closeWith = async how => {
+    // × は押した瞬間（pointerdown）だけを送る。click は送らないので、gogh days の閉じ方に回るのは
+    // Obsidian の close からの道だけ（実際の Obsidian と同じく、click を横取りする道は通らない）
     if (how === 'x') {
-      const box = await p.evaluate(() => {
-        const r = [...document.querySelectorAll('.modal .modal-close-button')].pop().getBoundingClientRect();
-        return {x: r.x + r.width / 2, y: r.y + r.height / 2};
-      });
-      await p.mouse.click(box.x, box.y);
+      await p.evaluate(() =>
+        [...document.querySelectorAll('.modal .modal-close-button')]
+          .pop()
+          .dispatchEvent(new PointerEvent('pointerdown', {bubbles: true}))
+      );
     } else await p.evaluate(() => [...document.querySelectorAll('.modal-bg')].pop().click());
     await p.waitForTimeout(30);
     const during = await p.evaluate(() => {
@@ -73,14 +75,14 @@ const url = 'http://127.0.0.1:' + (process.env.PORT || 8765) + '/preview/index.h
   R.errors = errs;
   require('./spec')('dialogclose', R, [
     [
-      '写真を大きく見る画面：× でも薄れて消える（0.1秒）',
-      R => R.lightboxX.ghost && R.lightboxX.duration === 100 && R.lightboxX.gone && R.lightboxX.imageSteady
+      '写真を大きく見る画面：× でも薄れて消える（ほかのダイアログと同じ 0.14秒）',
+      R => R.lightboxX.ghost && R.lightboxX.duration === 140 && R.lightboxX.gone && R.lightboxX.imageSteady
     ],
     [
       '写真を大きく見る画面：外を押しても同じ',
       R =>
         R.lightboxOutside.ghost &&
-        R.lightboxOutside.duration === 100 &&
+        R.lightboxOutside.duration === 140 &&
         R.lightboxOutside.gone &&
         R.lightboxOutside.imageSteady
     ],

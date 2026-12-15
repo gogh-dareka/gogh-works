@@ -318,12 +318,12 @@ export function pointerPick(target) {
 // ダイアログを閉じるときも、開くとき（styles.css の gd-modal-in）と同じくらい短く、薄れて消える（v8.1.0）。
 // 閉じる処理（onClose など）は待たせずにすぐ済ませ、見た目だけを写し（中身は押せない）で消していく
 // Obsidian のダイアログの閉じ方。× は Obsidian が、開いたときの close を直接呼ぶ（ダイアログに付けた閉じ方を通らない）ので、
-// gogh days のダイアログ（gdClose を持つもの）だけ、元の close を gogh days の閉じ方に回す。ほかのプラグインのダイアログには触らない
+// gogh days のダイアログ（gdFade を持つもの）だけ、元の close を gogh days の閉じ方に回す。ほかのプラグインのダイアログには触らない
 const nativeClose = Modal.prototype.close;
 export function installModalClose() {
   if (Modal.prototype.close?.gdPatched) return () => {};
   const patched = function (...args) {
-    return this.gdClose && !this.gdClosing ? this.gdClose(...args) : nativeClose.apply(this, args);
+    return this.gdFade && !this.gdClosing ? this.gdFade(...args) : nativeClose.apply(this, args);
   };
   patched.gdPatched = true;
   Modal.prototype.close = patched;
@@ -353,28 +353,27 @@ function leaveMotion(modal) {
     }
     if (!ghost || container.isConnected) return result;
     ghost.classList.add('gd-leaving');
+    // 写真を大きく見る画面で、写真が元の場所へ縮んで戻る動き（gd-zoom-ghost）があるときは、写しの写真は隠し、
+    // 戻っていく写真が上に見えるようにする（写真が2枚にならない）
+    const zoom = container.ownerDocument.querySelector('.gd-zoom-ghost');
+    if (zoom) ghost.classList.add('gd-zooming');
     ghost.removeAttribute('id');
     ghost.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
     ghost.querySelectorAll('video').forEach(v => v.removeAttribute('src'));
-    container.ownerDocument.body.append(ghost);
+    if (zoom) zoom.before(ghost);
+    else container.ownerDocument.body.append(ghost);
     const box = ghost.querySelector('.modal'),
       bg = ghost.querySelector('.modal-bg');
-    // 写真を大きく見る画面は、画面いっぱいの写真がゆっくり残って見えないよう、短く・すぐ薄れ始める形にし、動かさない
-    const big = box?.classList.contains('gj-lightbox');
-    const ease = big
-      ? {duration: 100, easing: 'cubic-bezier(.2,.6,.35,1)', fill: 'forwards'}
-      : {duration: 140, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards'};
-    const a = box?.animate?.(
-      [{opacity: 1}, big ? {opacity: 0} : {opacity: 0, transform: 'translateY(4px) scale(.99)'}],
-      ease
-    );
+    const ease = {duration: 140, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards'};
+    const a = box?.animate?.([{opacity: 1}, {opacity: 0, transform: 'translateY(4px) scale(.99)'}], ease);
     bg?.animate?.([{opacity: getComputedStyle(bg).opacity}, {opacity: 0}], ease);
     if (a) a.onfinish = a.oncancel = () => ghost.remove();
     else ghost.remove();
     setTimeout(() => ghost.remove(), 400);
     return result;
   };
-  modal.close = modal.gdClose = leave;
+  // gdClose は写真を大きく見る画面が後片付けに使っている名前なので、別の名前にする
+  modal.close = modal.gdFade = leave;
   // × を押したときは、Obsidian の処理より先に受け取って、同じ閉じ方にする（念のため）
   modal.containerEl?.addEventListener(
     'click',
