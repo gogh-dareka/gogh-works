@@ -790,6 +790,9 @@
 /* ───────── 13. 動き ───────── */
 .modal.gj-modal { animation: gd-modal-in .18s var(--gd-ease); }
 @keyframes gd-modal-in { from { opacity: 0; transform: translateY(6px) scale(.99); } to { opacity: 1; transform: none; } }
+/* 後ろの暗い背景も、本体と同じ長さでふわっと出す（Obsidian のままだと一瞬で出て、閉じる動きと対にならない）。gogh days のダイアログだけ */
+.modal-container:has(> .modal.gj-modal) > .modal-bg { animation: gd-bg-in .18s cubic-bezier(.2, .7, .25, 1); }
+@keyframes gd-bg-in { from { opacity: 0; } }
 /* 閉じるときの写し（ui.js の leaveMotion）。押せない */
 .modal-container.gd-leaving, .modal-container.gd-leaving * { pointer-events: none !important; }
 .modal-container.gd-leaving .modal.gj-modal { animation: none; }
@@ -797,7 +800,7 @@
 .modal-container.gd-leaving * { animation: none !important; }
 .modal-container.gd-leaving.gd-zooming .gd-stage img { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
-  .gj *, .gj *::before, .gj *::after, .modal.gj-modal { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+  .gj *, .gj *::before, .gj *::after, .modal.gj-modal, .modal-container:has(> .modal.gj-modal) > .modal-bg { animation-duration: 1ms !important; transition-duration: 1ms !important; }
   .gj button:active, .gj button.gj-tile:active > img { transform: none !important; }
   .gj .gd-wall-photo:hover img { transform: none; }
 }

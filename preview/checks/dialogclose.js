@@ -62,6 +62,21 @@ const url = 'http://127.0.0.1:' + (process.env.PORT || 8765) + '/preview/index.h
   await p.evaluate(() => document.querySelector('details[data-day="2026-11-29"] .gd-album-photo').click());
   await p.waitForTimeout(800);
   R.lightboxOutside = await closeWith('outside');
+  // 開くとき：後ろの暗い背景も、本体と同じ 0.18秒でふわっと出る
+  await p.evaluate(() => document.querySelector('details[data-day="2026-11-29"] .gd-album-photo').click());
+  await p.waitForFunction(() =>
+    document.querySelector('.modal-container:not(.gd-leaving) .modal.gj-lightbox')
+  );
+  R.openBg = await p.evaluate(() => {
+    const bg = document.querySelector('.modal-container:not(.gd-leaving) > .modal-bg');
+    const a = bg?.getAnimations().find(x => x.animationName === 'gd-bg-in');
+    return {
+      duration: a?.effect.getTiming().duration ?? null,
+      opacity: bg && Number(getComputedStyle(bg).opacity)
+    };
+  });
+  await p.waitForTimeout(300);
+  await closeWith('outside');
   // ふつうのダイアログ：お気に入りの「すべて見る」
   await p.evaluate(() => view.go('ホーム'));
   await p.waitForTimeout(1000);
@@ -74,6 +89,10 @@ const url = 'http://127.0.0.1:' + (process.env.PORT || 8765) + '/preview/index.h
   R.dialogX = await closeWith('x');
   R.errors = errs;
   require('./spec')('dialogclose', R, [
+    [
+      '開くとき：後ろの暗い背景も 0.18秒でふわっと出る（いきなり暗くならない）',
+      R => R.openBg.duration === 180 && R.openBg.opacity < 0.9
+    ],
     [
       '写真を大きく見る画面：× でも薄れて消える（ほかのダイアログと同じ 0.14秒）',
       R => R.lightboxX.ghost && R.lightboxX.duration === 140 && R.lightboxX.gone && R.lightboxX.imageSteady
